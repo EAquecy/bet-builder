@@ -107,7 +107,7 @@ function Slate() {
       {shown.length > 0 && view === 'cards' && (
         <p className="mb-4 flex items-start gap-2 text-sm text-mute">
           <span className="mt-1 h-3 w-6 shrink-0 rounded bg-sun" aria-hidden />
-          Highlighted lines are the likeliest on each card, with at least a {pct(LIKELY, 0)} chance in the model. Likely does not mean certain, or good value at the price.
+          Each card has the eight picks that set that match apart, chosen from about 200. Highlighted ones are the likeliest, at {pct(LIKELY, 0)} or more. Likely does not mean certain, or good value at the price. Goalscorer chances assume the player starts.
         </p>
       )}
 

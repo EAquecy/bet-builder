@@ -40,6 +40,14 @@ export function scoreGrid(homeMean: number, awayMean: number): Grid {
   return normalize(grid)
 }
 
+/** Counts such as shots or cards, where each side varies around its own average. */
+export function countGrid(homeMean: number, awayMean: number, spread: number): Grid {
+  const max = Math.ceil(Math.max(homeMean, awayMean) * 2.5 + 8)
+  const h = negativeBinomial(homeMean, spread, max)
+  const a = negativeBinomial(awayMean, spread, max)
+  return normalize(h.map((x) => a.map((y) => x * y)))
+}
+
 export function cornerGrid(homeMean: number, awayMean: number): Grid {
   const h = negativeBinomial(homeMean, CORNER_VARIANCE_RATIO, MAX_CORNERS)
   const a = negativeBinomial(awayMean, CORNER_VARIANCE_RATIO, MAX_CORNERS)

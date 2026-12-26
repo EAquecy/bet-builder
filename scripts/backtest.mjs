@@ -15,7 +15,7 @@ export function evaluate(seasons, chosen, detail = false, only = null, onMatch =
     const options = chosen ?? (id === 'championship' ? SECOND_TIER_OPTIONS : RATING_OPTIONS)
     for (const season of seasons) {
       if (!league[season] || !league[season - 1]) continue
-      const all = Object.entries(league).flatMap(([s, rows]) => (Number(s) <= season ? rows.map(([date, home, away, h, a]) => ({ date, home, away, ft: [h, a], s: Number(s) })) : []))
+      const all = Object.entries(league).flatMap(([s, rows]) => (Number(s) <= season ? rows.map(([date, home, away, h, a, hh, ha]) => ({ date, home, away, ft: [h, a], ht: ha === undefined ? null : [hh, ha], s: Number(s) })) : []))
       const target = all.filter((m) => m.s === season)
       const past = all.filter((m) => m.s < season)
       const established = new Set(past.filter((m) => m.s === season - 1).flatMap((m) => [m.home, m.away]))

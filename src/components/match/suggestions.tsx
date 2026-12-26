@@ -33,7 +33,7 @@ function Slip({ s, onLog }: { s: Suggestion; onLog: (s: Suggestion) => void }) {
               <Shirt kit={kits[0]} className="size-7 shrink-0" />{match.home.short} vs {match.away.short}<Shirt kit={kits[1]} className="size-7 shrink-0" />
             </h4>
           ) : (
-            <h4 className="font-display text-xl leading-tight font-bold">{s.picks.length} matches</h4>
+            <h4 className="font-display text-xl leading-tight font-bold">{s.title}</h4>
           )}
           <ul className="mt-2 space-y-1.5 text-[0.9375rem]">
             {s.picks.map(({ match: m, leg }) => (

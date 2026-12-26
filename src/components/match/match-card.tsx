@@ -12,6 +12,7 @@ import { ActionBadge } from './badges'
 const STATUS = { scheduled: null, started: 'In play', finished: 'Finished', postponed: 'Postponed' } as const
 
 export function MatchCard({ match, analysis, tz, onOpen }: { match: Match; analysis: Analysis; tz: string; onOpen: () => void }) {
+  const score = analysis.likeliestScore
   const [homeKit, awayKit] = matchKits(match.home.short, match.away.short)
   return (
     <button type="button" onClick={onOpen} className="group flex w-full flex-col overflow-hidden rounded-2xl bg-surface text-left shadow-[0_4px_0_rgb(5_34_18/0.4)] transition-transform hover:-translate-y-1">
@@ -33,11 +34,12 @@ export function MatchCard({ match, analysis, tz, onOpen }: { match: Match; analy
           <span className="ml-auto">{STATUS[match.status] ?? (match.odds ? <ActionBadge action={analysis.action} /> : <Badge>No odds</Badge>)}</span>
         </span>
         <span className="mb-2.5 font-display text-2xl leading-tight font-bold text-balance">{match.home.short} vs {match.away.short}</span>
+        <span className="-mt-2 mb-2.5 text-sm text-mute">Likeliest score <span className="num">{score.h}:{score.a}</span></span>
         <span className="flex flex-col gap-0.5 text-[0.9375rem] leading-snug">
           {analysis.card.map((line) => (
             <span key={line.label} className={cx('-mx-2 flex items-baseline justify-between gap-2 rounded-md px-2 py-0.5', line.likely && 'bg-sun')}>
-              <span><span className={line.likely ? 'text-ink' : 'text-mute'}>{line.label}:</span> <span className="font-semibold">{line.value}</span></span>
-              {line.likely && <span className="num text-sm font-semibold"><span className="sr-only">Chance </span>{pct(line.p, 0)}</span>}
+              <span className="font-semibold">{line.label}{line.note && <span className={cx('text-sm font-normal', line.likely ? 'text-ink' : 'text-mute')}> ({line.note})</span>}</span>
+              <span className={cx('num text-sm', line.likely ? 'font-semibold' : 'text-mute')}><span className="sr-only">Chance </span>{pct(line.p, 0)}</span>
             </span>
           ))}
         </span>

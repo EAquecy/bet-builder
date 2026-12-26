@@ -1,3 +1,6 @@
+import type { PlayerForm } from './public/players'
+import type { StatForecast, StatKey } from './public/team-stats'
+
 export const LEAGUES = [
   { id: 'epl', name: 'Premier League', short: 'EPL' },
   { id: 'championship', name: 'Championship', short: 'CHA' },
@@ -77,6 +80,8 @@ export interface TeamContext {
   continuity: number | null
   signings: Signing[]
   absences: Absence[]
+  /** Regular starters who shoot most, when the league has player data. */
+  scorers?: PlayerForm[]
   previous: ScheduleEntry | null
   next: ScheduleEntry[]
 }
@@ -132,6 +137,8 @@ export interface Match {
   home: TeamContext
   away: TeamContext
   odds: MatchOdds | null
+  /** Corners, shots, cards and fouls expected from each side. Missing when the source has too few matches. */
+  stats?: Partial<Record<StatKey, StatForecast>>
   h2h: H2HMeeting[]
   /** False until injuries, coaches, schedule and H2H have been loaded for a live match. */
   detailed: boolean

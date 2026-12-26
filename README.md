@@ -19,14 +19,14 @@ With no configuration the app shows **real matches from free sources**. No key o
 
 | Source | Supplies |
 | --- | --- |
-| [football-data.co.uk](https://www.football-data.co.uk) | Results, corners, xG and bookmaker prices for this season and last, plus upcoming fixtures. Its owner offers it for private, non-commercial use, so keep this app personal. |
+| [football-data.co.uk](https://www.football-data.co.uk) | Results, corners, shots, cards, fouls, xG and bookmaker prices for this season and last, plus upcoming fixtures. Its owner offers it for private, non-commercial use, so keep this app personal. |
 | [openfootball](https://github.com/openfootball/football.json) | Fixture dates and four past seasons of results. Public domain. |
-| [open-matchday](https://github.com/oladeeayo/open-matchday) | Cymru Premier fixtures and results. Non-commercial use, credit required. |
+| [open-matchday](https://github.com/oladeeayo/open-matchday) | Player statistics for goalscorers in every league but the Cymru Premier, and that league's fixtures, results and odds. Non-commercial use, credit required. |
 | `data/briefing.json` | Injuries, suspensions and coach changes, gathered once a day from public reports with a link to each source. |
 
 A match appears only when a source confirms its kickoff time. If injuries were not checked, the match says so and its error band is wider. Squad continuity and new-signing output have no free source, so they are left out. You can type your own bookmaker's odds on the Verdict tab.
 
-The Cymru Premier is thinner than the rest: results from round 7 on, and no odds, injuries, xG, table or coach details. Its corner lines use league averages. The app marks these gaps.
+The Cymru Premier is thinner than the rest: results from round 7 on, and no injuries, players, xG, table or coach details. It has win, draw and loss odds but no corner, card or shot picks. The app marks these gaps.
 
 SofaScore and LiveScore are not used: neither offers a public data feed.
 
@@ -72,22 +72,31 @@ The team ratings have been. `node scripts/backtest.mjs` rates teams before each 
 
 The ratings clearly help with results and barely help with goal totals. In the Championship alone the gain on results is small (1.052 against 1.065). Lines rated 75% or more happened 85% of the time, against 82% predicted.
 
-### Highlights and suggested bet builders
+### Markets, card picks and suggested bet builders
 
-Cards highlight up to three lines with a chance of 75% or more. The Risk level view suggests combinations in two sections: Safe (likelier picks) and Daring (long shots). Picks from one match share one scoreline grid, so their correlation is counted. Different matches are multiplied as unrelated. Corners are left out because corner chances have not been backtested.
+`src/lib/model/markets.ts` prices about 200 selections named after SportyBet's markets: results, goals, halves, combinations, corners, bookings, shots and fouls. Each card shows eight: the result, a likely goalscorer when there is one, and the picks where the match differs most from an ordinary one. Picks that repeat or contradict each other are skipped.
 
-`BACKTEST=1 npx vitest run tests/builders.backtest.test.ts --disable-console-intercept` replays the suggestions on 2025-26, using team ratings alone:
+The Risk level view suggests Safe and Daring combinations. Picks from one match share one set of possible scores, so their correlation is counted. Different matches are multiplied as unrelated.
 
-| Suggestion | Estimated | Landed | Count |
+Every test below predicts a match only from earlier ones. Card picks and combinations use team ratings alone.
+
+| Test | Estimated | Happened | Count |
 | --- | --- | --- | --- |
-| Safe, one match | 68% | 70% | 2,443 |
-| Safe, 2 matches | 73% | 77% | 188 |
-| Safe, 3 matches | 59% | 67% | 135 |
-| Daring, one match | 12% | 13% | 2,443 |
-| Daring, 4 winners | 15% | 22% | 161 |
-| Daring, 4 goal lines | 10% | 12% | 161 |
+| Goal-based card picks, 2025-26 | 76% | 76% | 19,544 |
+| Safe, one match | 71% | 71% | 2,443 |
+| Daring, one match | 20% | 19% | 2,443 |
+| Likeliest scorer to score, 2026-27, four leagues not used for tuning | 23% | 24% | 907 |
+| Corners rated 60% or more, 2026-27 | 67% | 66% | 3,175 |
+| Shots rated 60% or more | 71% | 74% | 4,087 |
+| Bookings rated 60% or more | 71% | 71% | 5,117 |
+| Fouls rated 60% or more | 72% | 70% | 4,037 |
 
-This checks the chances, not profit. Scotland and Wales were not part of the test.
+- `BACKTEST=1 npx vitest run tests/builders.backtest.test.ts --disable-console-intercept`
+- `node scripts/backtest-stats.mjs <folder>` and `node scripts/backtest-players.mjs <folder>`; each file explains which downloads it needs.
+
+These check the chances, not profit. Small groups are noisy: GG/NG picks landed 54% against 60% estimated, over 184 picks. Wales was not part of any test.
+
+Left out for lack of data: player passes, tackles, fouls and cards, throw-ins, goal kicks, offsides, woodwork, minute-by-minute markets, first and last goal, and the 1UP and 2UP offers.
 
 ## Two notes on the formulas
 

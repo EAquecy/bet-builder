@@ -1,13 +1,15 @@
 import type { Absence, Match, OverUnder, QuoteSet, TeamContext } from '@/lib/data/types'
 import { devigPower } from '@/lib/quant/odds'
 import { edgeVerdict, expectedValue, probabilityGap } from '@/lib/quant/edge'
-import { cornerGrid, impliedGoalMeans, outcomes, probability, scoreGrid, type Event, type Grid } from './distributions'
+import { onTargetChance, scoringChance, type PlayerForm } from '@/lib/data/public/players'
+import type { StatKey } from '@/lib/data/public/team-stats'
+import { cornerGrid, impliedGoalMeans, outcomes, probability, scoreGrid, type Grid } from './distributions'
+import { buildLegs, chance, countModel, matchStates, pickForCard, type Counts, type Leg, type States } from './markets'
 import { highestRisk, rotationAudit, type RotationAudit, type RotationRisk } from './schedule'
 import { tacticalEdge, type TacticalEdge } from './tactics'
 
 const HOME_CORNERS = 5.5
 const AWAY_CORNERS = 4.5
-const FIRST_HALF_SHARE = 0.45
 /** Weight on the market when blending. The closing market is hard to beat, so the model gets the smaller say. */
 const MARKET_WEIGHT = 0.5
 /** Price slippage and account costs, as probability. */
@@ -35,26 +37,21 @@ export interface PricedOutcome {
   ev: number | null
 }
 
-export type LegGroup = 'result' | 'goals' | 'homeGoals' | 'awayGoals' | 'corners' | 'homeCorners' | 'awayCorners'
-
-export interface Leg {
-  id: string
-  group: LegGroup
-  label: string
-  kind: 'score' | 'corners'
-  event: Event
-  model: number
-  /** Market's fair view of the same leg, when there is a market. */
-  market: number | null
-  odds: number | null
-}
-
 export interface CardPick {
   label: string
-  value: string
   p: number
+  /** Goals and appearances for a scorer. */
+  note?: string
   /** One of the card's likeliest lines, picked by `markLikely`. */
   likely?: boolean
+}
+
+export interface PlayerPick {
+  team: string
+  form: PlayerForm
+  /** Chance of at least one goal, and of at least one shot on target, if the player starts. */
+  score: number
+  onTarget: number
 }
 
 export interface Analysis {
@@ -65,7 +62,11 @@ export interface Analysis {
   goals: { home: number; away: number }
   marketGoals: { home: number; away: number } | null
   corners: { home: number; away: number; estimated: boolean }
-  grids: { model: Grid; market: Grid | null; corners: Grid; marketCorners: Grid | null }
+  states: { model: States; market: States | null }
+  counts: Counts
+  marketCorners: Grid | null
+  likeliestScore: { h: number; a: number; p: number }
+  players: PlayerPick[]
   outcomes: PricedOutcome[]
   /** The 1X2 outcome with the largest probability gap. */
   best: PricedOutcome | null
@@ -105,131 +106,39 @@ function h2hAssessment(match: Match): { reliability: number | null; verdict: str
   return { reliability, verdict, tilt: reliability >= 0.15 ? Math.max(-0.04, Math.min(0.04, diff * reliability * 0.1)) : 0 }
 }
 
-/** Highest over line that is still likelier than the threshold, with an under line when none is. */
-function pickLine(grid: Grid, value: (h: number, a: number) => number, lines: number[], threshold = 0.55) {
-  let pick = { side: 'over' as 'over' | 'under', line: lines[0]!, p: probability(grid, (h, a) => value(h, a) > lines[0]!) }
-  if (pick.p < threshold) {
-    const line = lines[1] ?? lines[0]!
-    return { side: 'under' as const, line, p: probability(grid, (h, a) => value(h, a) < line) }
-  }
-  for (const line of lines.slice(1)) {
-    const p = probability(grid, (h, a) => value(h, a) > line)
-    if (p >= threshold) pick = { side: 'over', line, p }
-  }
-  return pick
-}
-
-function resultPick(grid: Grid, home: string, away: string): { value: string; p: number; event: Event } {
-  const [h, d, a] = outcomes(grid)
-  const homeSide = h >= a
-  const win = homeSide ? h : a
-  const name = homeSide ? home : away
-  if (win >= 0.5) return { value: `${name} win`, p: win, event: homeSide ? (x, y) => x > y : (x, y) => x < y }
-  return { value: `${name} win/draw`, p: win + d, event: homeSide ? (x, y) => x >= y : (x, y) => x <= y }
-}
-
-function buildCard(match: Match, grid: Grid, half: Grid, corners: Grid): CardPick[] {
-  const { home, away } = match
-  const ft = resultPick(grid, home.short, away.short)
-  const ht = resultPick(half, home.short, away.short)
-  const total = pickLine(grid, (h, a) => h + a, [1.5, 2.5, 3.5, 4.5])
-  const htTotal = pickLine(half, (h, a) => h + a, [0.5, 1.5, 2.5])
-  const homeGoals = pickLine(grid, (h) => h, [0.5, 1.5, 2.5, 3.5])
-  const awayGoals = pickLine(grid, (_, a) => a, [0.5, 1.5, 2.5, 3.5])
-  const cornerPick = pickLine(corners, (h, a) => h + a, [6.5, 7.5, 8.5, 9.5, 10.5, 11.5])
-
-  const fits = (pick: { side: 'over' | 'under'; line: number }, v: number) =>
-    pick.side === 'over' ? v > pick.line : v < pick.line
-  // The correct score is the likeliest one that agrees with every other goals pick on the card.
-  let score = { h: 1, a: 1, p: -1 }
-  for (const strict of [true, false]) {
-    grid.forEach((row, h) =>
-      row.forEach((p, a) => {
-        if (!ft.event(h, a) || p <= score.p) return
-        if (strict && !(fits(total, h + a) && fits(homeGoals, h) && fits(awayGoals, a))) return
-        score = { h, a, p }
-      }),
-    )
-    if (score.p >= 0) break
-  }
-  const winner = score.h > score.a ? home.short : score.h < score.a ? away.short : 'Draw'
-  // Team lines lead with the side expected to score more, as in "Arsenal over / Chelsea over".
-  const teamLines = [
-    { name: home.short, pick: homeGoals, mean: probability(grid, (h, a) => h > a) },
-    { name: away.short, pick: awayGoals, mean: probability(grid, (h, a) => h < a) },
-  ].sort((x, y) => y.mean - x.mean)
-
-  return [
-    { label: 'FT', value: ft.value, p: ft.p },
-    { label: '1st half', value: ht.value, p: ht.p },
-    { label: 'FT over goals', value: `${total.side} ${total.line}`, p: total.p },
-    { label: 'HT goals', value: `${htTotal.side} ${htTotal.line}`, p: htTotal.p },
-    ...teamLines.map(({ name, pick }) => ({ label: `${name} ${pick.side}`, value: String(pick.line), p: pick.p })),
-    { label: 'FT (corners)', value: `${cornerPick.side} ${cornerPick.line}`, p: cornerPick.p },
-    { label: 'Correct score', value: `${score.h}:${score.a} ${winner}`, p: score.p },
-  ]
-}
-
 /** Lines at or above this chance are highlighted, three at most. */
 export const LIKELY = 0.75
 
-/** A corner line built on league averages says little about these two teams, so it is never highlighted. */
-export function markLikely(card: CardPick[], cornersEstimated: boolean): CardPick[] {
-  const top = card
-    .filter((c) => c.p >= LIKELY && !(cornersEstimated && c.label === 'FT (corners)'))
-    .sort((a, b) => b.p - a.p)
-    .slice(0, 3)
+export function markLikely(card: CardPick[]): CardPick[] {
+  const top = card.filter((c) => c.p >= LIKELY).sort((a, b) => b.p - a.p).slice(0, 3)
   return card.map((c) => (top.includes(c) ? { ...c, likely: true } : c))
 }
 
-const fairOver = (quote: OverUnder) => devigPower([quote.over, quote.under]).p[0]!
-
-export function buildLegs(
-  match: Match,
-  model: Grid,
-  market: Grid | null,
-  corners: Grid,
-  marketCorners: Grid | null,
-): Leg[] {
-  const { home, away } = match
-  const best = match.odds?.best
-  const legs: Leg[] = []
-  const add = (leg: Omit<Leg, 'model' | 'market'>) => {
-    const [m, k] = leg.kind === 'score' ? [model, market] : [corners, marketCorners]
-    legs.push({ ...leg, model: probability(m, leg.event), market: k && probability(k, leg.event) })
-  }
-  const result: [string, Event, number | null][] = [
-    [`${home.short} win`, (h, a) => h > a, best?.h2h[0] ?? null],
-    ['Draw', (h, a) => h === a, best?.h2h[1] ?? null],
-    [`${away.short} win`, (h, a) => h < a, best?.h2h[2] ?? null],
-    // Double chance is priced by splitting the stake across its two 1X2 outcomes.
-    [`${home.short} or draw`, (h, a) => h >= a, best ? 1 / (1 / best.h2h[0] + 1 / best.h2h[1]) : null],
-    [`${away.short} or draw`, (h, a) => h <= a, best ? 1 / (1 / best.h2h[2] + 1 / best.h2h[1]) : null],
-  ]
-  for (const [label, event, odds] of result) add({ id: `result:${label}`, group: 'result', kind: 'score', label, event, odds })
-
-  const lines = (
-    group: LegGroup,
-    kind: Leg['kind'],
-    name: string,
-    value: (h: number, a: number) => number,
-    wanted: number[],
-    quotes: OverUnder[] | undefined,
-  ) => {
-    for (const line of new Set([...wanted, ...(quotes ?? []).map((x) => x.line)])) {
-      const quote = quotes?.find((x) => x.line === line)
-      add({ id: `${group}:o${line}`, group, kind, label: `${name}over ${line}`, event: (h, a) => value(h, a) > line, odds: quote?.over ?? null })
-      add({ id: `${group}:u${line}`, group, kind, label: `${name}under ${line}`, event: (h, a) => value(h, a) < line, odds: quote?.under ?? null })
-    }
-  }
-  lines('goals', 'score', 'Goals ', (h, a) => h + a, [1.5, 2.5, 3.5], best?.totals)
-  lines('homeGoals', 'score', `${home.short} goals `, (h) => h, [0.5, 1.5], best?.homeTotals)
-  lines('awayGoals', 'score', `${away.short} goals `, (_, a) => a, [0.5, 1.5], best?.awayTotals)
-  lines('corners', 'corners', 'Corners ', (h, a) => h + a, [9.5], best?.corners)
-  lines('homeCorners', 'corners', `${home.short} corners `, (h) => h, [4.5], best?.homeCorners)
-  lines('awayCorners', 'corners', `${away.short} corners `, (_, a) => a, [4.5], best?.awayCorners)
-  return legs
+const sameName = (x: string, y: string) => {
+  const words = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f’']/g, '').toLowerCase().split(/[\s.-]+/).filter(Boolean)
+  const [a, b] = [words(x), words(y)]
+  return a.at(-1) === b.at(-1) && (a.length === 1 || b.length === 1 || a[0]![0] === b[0]![0])
 }
+
+/** Regular starters who are not on the injury list, with their chances today. */
+function playerPicks(team: TeamContext, expected: number, leagueGoals: { home: number; away: number }): PlayerPick[] {
+  const scale = expected / ((team.attack * (leagueGoals.home + leagueGoals.away)) / 2)
+  return (team.scorers ?? [])
+    .filter((p) => !team.absences.some((a) => sameName(a.player, p.name)))
+    .map((form) => ({ team: team.short, form, score: scoringChance(form, scale), onTarget: onTargetChance(form, scale) }))
+}
+
+/** A scorer needs at least this chance to take one of the eight places on the card. */
+const CARD_SCORER = 0.3
+
+function buildCard(legs: readonly Leg[], states: States, players: readonly PlayerPick[]): CardPick[] {
+  const scorer = players.reduce<PlayerPick | null>((a, x) => (x.score > (a?.score ?? CARD_SCORER) ? x : a), null)
+  const [result, ...rest] = pickForCard(legs, states, scorer ? 7 : 8).map((l): CardPick => ({ label: l.label, p: l.model }))
+  const others = [...rest, ...(scorer ? [{ label: `${scorer.form.name} to score`, note: `${scorer.form.goals} in ${scorer.form.appearances}`, p: scorer.score }] : [])]
+  return markLikely([result!, ...others.sort((a, b) => b.p - a.p)])
+}
+
+const fairOver = (quote: OverUnder) => devigPower([quote.over, quote.under]).p[0]!
 
 /** Half and whole goal handicap for the home side closest to an even bet. Whole lines refund on a push. */
 function fairHandicap(grid: Grid) {
@@ -286,10 +195,13 @@ export function analyse(match: Match): Analysis {
   const goals = { home: blend(raw.home, marketGoals?.home), away: blend(raw.away, marketGoals?.away) }
 
   const grid = scoreGrid(goals.home, goals.away)
-  const half = scoreGrid(goals.home * FIRST_HALF_SHARE, goals.away * FIRST_HALF_SHARE)
   const marketGrid = marketGoals && scoreGrid(marketGoals.home, marketGoals.away)
   const corners = cornerMeans(home, away)
-  const cornersGrid = cornerGrid(corners.home, corners.away)
+  const forecast = match.stats?.corners
+  const cornersGrid = forecast ? countModel(forecast).grid : cornerGrid(corners.home, corners.away)
+  // Without figures for these two teams, count markets are left out.
+  const counts: Counts = Object.fromEntries(Object.entries(match.stats ?? {}).map(([k, f]) => [k, countModel(f)]))
+  if (!forecast && !corners.estimated) counts.corners = { grid: cornersGrid, usual: cornerGrid(HOME_CORNERS, AWAY_CORNERS) }
 
   // The market's corner view: scale both means until the main line matches its fair price.
   let marketCorners: Grid | null = null
@@ -333,6 +245,11 @@ export function analyse(match: Match): Analysis {
     (match.teamNews.checked ? 0 : 0.01) +
     (match.shortHistory ? 0.015 : 0)
 
+  const states = matchStates(grid)
+  const marketStates = marketGrid && matchStates(marketGrid)
+  const legs = buildLegs({ home: home.short, away: away.short, states, market: marketStates, counts, marketCorners, odds })
+  const players = [...playerPicks(home, goals.home, match.leagueGoals), ...playerPicks(away, goals.away, match.leagueGoals)].sort((a, b) => b.score - a.score)
+  const likeliestScore = grid.flatMap((row, h) => row.map((p, a) => ({ h, a, p }))).reduce((x, y) => (y.p > x.p ? y : x))
   const { action, reason } = decide(match, best, errorBand, worst, doubtful)
 
   return {
@@ -343,14 +260,18 @@ export function analyse(match: Match): Analysis {
     goals,
     marketGoals,
     corners,
-    grids: { model: grid, market: marketGrid, corners: cornersGrid, marketCorners },
+    states: { model: states, market: marketStates },
+    counts,
+    marketCorners,
+    likeliestScore,
+    players,
     outcomes: priced,
     best,
     errorBand,
     action,
     actionReason: reason,
-    card: markLikely(buildCard(match, grid, half, cornersGrid), corners.estimated),
-    legs: buildLegs(match, grid, marketGrid, cornersGrid, marketCorners),
+    card: buildCard(legs, states, players),
+    legs,
     handicap: fairHandicap(grid),
   }
 }
@@ -394,20 +315,22 @@ export interface BuilderQuote {
   estimatedQuote: number | null
 }
 
-export function priceBuilder(analysis: Analysis, legs: readonly Leg[]): BuilderQuote {
-  const joint = (score: Grid, corners: Grid) => {
-    const all = (kind: Leg['kind']): Event => {
-      const events = legs.filter((l) => l.kind === kind).map((l) => l.event)
-      return (h, a) => events.every((e) => e(h, a))
-    }
-    return probability(score, all('score')) * probability(corners, all('corners'))
-  }
-  const { grids } = analysis
-  const jointModel = joint(grids.model, grids.corners)
-  const needsCorners = legs.some((l) => l.kind === 'corners')
-  const jointMarket =
-    grids.market && (!needsCorners || grids.marketCorners) ? joint(grids.market, grids.marketCorners ?? grids.corners) : null
+export function priceBuilder(analysis: Pick<Analysis, 'states' | 'counts' | 'marketCorners'>, legs: readonly Leg[]): BuilderQuote {
+  const kinds = [...new Set(legs.map((l) => l.kind))]
+  // Goals, corners, shots and cards are treated as unrelated to each other.
+  const joint = (score: States, grid: (kind: StatKey) => Grid | null | undefined) =>
+    kinds.reduce<number | null>((total, kind) => {
+      const own = legs.filter((l) => l.kind === kind)
+      if (total === null) return null
+      if (kind === 'player') return total * own.reduce((a, l) => a * l.model, 1)
+      if (kind === 'score') return total * chance(score, (...s) => own.every((l) => l.event(...s)))
+      const counts = grid(kind)
+      return counts ? total * probability(counts, (h, a) => own.every((l) => l.event(h, a, 0, 0))) : null
+    }, 1)
+  const { states, counts, marketCorners } = analysis
+  const jointModel = joint(states.model, (k) => counts[k]?.grid)!
   const priced = legs.every((l) => l.odds !== null && l.market !== null)
+  const jointMarket = priced && states.market ? joint(states.market, (k) => (k === 'corners' ? marketCorners : null)) : null
   const marginKept = priced ? 1 - legs.reduce((a, l) => a * l.market! * l.odds!, 1) : null
   return {
     jointModel,
@@ -417,3 +340,5 @@ export function priceBuilder(analysis: Analysis, legs: readonly Leg[]): BuilderQ
     estimatedQuote: marginKept !== null && jointMarket ? (1 - marginKept) / jointMarket : null,
   }
 }
+
+export type { Leg, LegGroup } from './markets'

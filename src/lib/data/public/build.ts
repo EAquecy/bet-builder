@@ -5,6 +5,7 @@ import type { H2HMeeting, LeagueId, Match, QuoteSet, ScheduleEntry, TeamContext 
 import type { Briefing, BriefingMatch } from './briefing'
 import { RATING_OPTIONS, SECOND_TIER_OPTIONS, rateTeams, startingRatings } from './ratings'
 import { seasonOf, type MatchRecord } from './records'
+import { STATS, forecastStat, type StatRow } from './team-stats'
 
 type Played = MatchRecord & { ft: [number, number] }
 const isPlayed = (r: MatchRecord): r is Played => r.ft !== null
@@ -92,6 +93,7 @@ export function leagueSlate(league: LeagueId, leagueLabel: string, records: read
   const starts = startingRatings(new Set([...current, ...fixtures.values()].flatMap((r) => [r.home, r.away])), lastSeason, divisionAbove, options)
   const rated = rateTeams(played, today, options, starts)
   const positions = fresh && !PARTIAL_RESULTS.has(league) ? table(current) : new Map<string, number>()
+  const counted = played.flatMap((r): StatRow[] => (r.stats || r.corners ? [{ date: r.date, home: r.home, away: r.away, stats: { ...r.stats, ...(r.corners ? { corners: r.corners } : {}) } }] : []))
   const warnings = fresh ? [] : [`${leagueLabel}: ${latest ? `the newest result in the free feed is from ${longDate(latest)}` : 'the free feed has no results for this season'}, so recent form is missing from the ratings.`]
 
   const matches = [...fixtures.values()].map(({ home, away, kickoff, record }): Match => {
@@ -112,20 +114,24 @@ export function leagueSlate(league: LeagueId, leagueLabel: string, records: read
     const odds = record?.odds ?? (quote && { sharp: quote, best: quote })
     const gaps = [`Squad continuity and new-signing output have no free source. ${PARTIAL_RESULTS.has(league) ? 'Neither does xG for this league.' : 'Head-to-head xG is available from the 2026-27 season on.'}`, 'The schedule covers league matches only, so cup and European ties are missing from the fatigue check.']
     if (!lastSeason.size) gaps.push('Ratings use only this season’s results since September, and past meetings before that are missing. The error band is wider as a result.')
-    if (!h.corners || !a.corners) gaps.push('No corner data, so corner lines use league averages.')
+    if (!h.corners || !a.corners) gaps.push('No corner, shot, card or foul figures, so those markets are left out.')
     if (!report?.teamNews) gaps.push('Injuries and suspensions have not been checked for this match.')
     if (h.coach && a.coach && !(h.coach.formation && a.coach.formation)) gaps.push('At least one coach has no style profile, so the tactical matchup is left out.')
     for (const t of [h, a]) if (!t.coach) gaps.push(`${t.name}: no current coach is on file, so the tactical matchup is left out.`)
     if (record?.odds) gaps.push('Prices are gathered a day or more before kickoff. Check the current price before relying on the edge.')
     if (!odds) gaps.push('No free source has a price for this match. Add your bookmaker’s odds on the Verdict tab to check for an edge.')
     else if (!record?.odds && report?.odds) gaps.push(`The odds were published on ${longDate(report.odds.published)}. Check the current price before relying on the edge.`)
+    const stats = Object.fromEntries(STATS.flatMap((key) => {
+      const f = forecastStat(counted, key, home, away)
+      return f ? [[key, f]] : []
+    }))
     const started = Date.parse(kickoff) <= now.getTime()
     return {
       id: `pb-${league}-${h.id}-${a.id}`, source: 'public', league, kickoff, venue: null,
       status: record?.ft ? 'finished' : started ? 'started' : 'scheduled',
       lineupsConfirmed: report?.lineupsConfirmed ?? false,
       teamNews: report?.teamNews ? { checked: true, at: briefing!.checkedAt, sources: report.sources } : { checked: false },
-      leagueGoals: rated.goals, shortHistory: !lastSeason.size, home: h, away: a, odds, h2h: meetings(played, home, away, season), detailed: true, gaps,
+      leagueGoals: rated.goals, shortHistory: !lastSeason.size, home: h, away: a, odds, stats, h2h: meetings(played, home, away, season), detailed: true, gaps,
     }
   })
   return { matches, warnings }

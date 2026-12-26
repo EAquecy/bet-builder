@@ -3,6 +3,7 @@ import { dateIn } from '@/lib/data/dates'
 import { sampleDay, sampleMatch } from '@/lib/data/sample'
 import { analyse, priceBuilder } from '@/lib/model/analyse'
 import { cornerGrid, impliedGoalMeans, outcomes, probability, scoreGrid } from '@/lib/model/distributions'
+import { buildLegs, chance, matchStates } from '@/lib/model/markets'
 import { TRUMP_RULES, tacticalEdge } from '@/lib/model/tactics'
 import { COACHES, findCoach } from '@/lib/data/coaches'
 
@@ -25,27 +26,48 @@ describe('distributions', () => {
 })
 
 describe('prediction card', () => {
-  it.each(slate.map((x) => [x.match.id, x] as const))('%s has the eight lines and a consistent score', (_, { match, a }) => {
-    const { home, away } = match
+  it.each(slate.map((x) => [x.match.id, x] as const))('%s has eight different, compatible picks', (_, { a }) => {
     expect(a.card).toHaveLength(8)
-    expect(a.card[0]!.label).toBe('FT')
-    expect(a.card[1]!.label).toBe('1st half')
-    expect(a.card[2]!.label).toBe('FT over goals')
-    expect(a.card[3]!.label).toBe('HT goals')
-    expect(a.card[6]!.label).toBe('FT (corners)')
-    const [h, g] = a.card[7]!.value.split(' ')[0]!.split(':').map(Number) as [number, number]
-    const [side, line] = a.card[2]!.value.split(' ')
-    expect(side === 'over' ? h + g > Number(line) : h + g < Number(line)).toBe(true)
-    for (const c of a.card.slice(4, 6)) {
-      const goals = c.label.startsWith(home.short) ? h : g
-      expect(c.label.endsWith('over') ? goals > Number(c.value) : goals < Number(c.value)).toBe(true)
-    }
-    const ft = a.card[0]!.value
-    if (ft === `${home.short} win`) expect(h).toBeGreaterThan(g)
-    if (ft === `${away.short} win`) expect(g).toBeGreaterThan(h)
+    expect(new Set(a.card.map((c) => c.label)).size).toBe(8)
+    const legs = a.card.map((c) => a.legs.find((l) => l.label === c.label)!)
+    expect(legs[0]!.group).toBe('result')
+    for (const [i, x] of legs.entries()) for (const y of legs.slice(i + 1)) if (x.kind === y.kind) expect(priceBuilder(a, [x, y]).jointModel).toBeGreaterThan(0.05)
+  })
+  it('varies the picks from match to match', () => {
+    expect(new Set(slate.flatMap((x) => x.a.card.map((c) => x.a.legs.find((l) => l.label === c.label)!.group))).size).toBeGreaterThan(10)
   })
   it('shows every action type on the sample slate', () => {
     expect(new Set(slate.map((x) => x.a.action))).toEqual(new Set(['BET', 'PASS', 'WAIT FOR LINEUPS']))
+  })
+})
+
+describe('markets', () => {
+  const states = matchStates(scoreGrid(1.6, 1.1))
+  it('splits scores into halves without changing the full-time chances', () => {
+    expect(chance(states, () => true)).toBeCloseTo(1, 6)
+    expect(chance(states, (h, a) => h > a)).toBeCloseTo(outcomes(scoreGrid(1.6, 1.1))[0], 3)
+    expect(states.reduce((t, [, , h1, a1, p]) => t + p * (h1 + a1), 0) / 2.7).toBeCloseTo(0.448, 2)
+  })
+  it('settles each market by its rule', () => {
+    const legs = buildLegs({ home: 'A', away: 'B', states, market: null, counts: {}, marketCorners: null, odds: null })
+    const wins = (id: string, ...s: [number, number, number, number]) => legs.find((l) => l.id === id)!.event(...s)
+    // Final score 2-1 after 0-1 at half-time.
+    const s: [number, number, number, number] = [2, 1, 0, 1]
+    expect(wins('htft:20', ...s)).toBe(true)
+    expect(wins('either:home', ...s) && wins('either:away', ...s)).toBe(true)
+    expect(wins('halves:2', ...s)).toBe(true)
+    expect(wins('both:yes', ...s)).toBe(true)
+    expect(wins('range:2-3', ...s)).toBe(true)
+    expect(wins('handicap:A-1.5', ...s)).toBe(false)
+    expect(wins('handicap:B1.5', ...s)).toBe(true)
+    expect(wins('half2:A win', ...s)).toBe(true)
+    expect(wins('mix:Bgg', ...s)).toBe(true)
+    expect(wins('dcBtts:A or drawng', ...s)).toBe(false)
+  })
+  it('treats a draw as a refund for draw no bet', () => {
+    const legs = buildLegs({ home: 'A', away: 'B', states, market: null, counts: {}, marketCorners: null, odds: null })
+    const p = (id: string) => legs.find((l) => l.id === id)!.model
+    expect(p('dnb:home') + p('dnb:away')).toBeCloseTo(1, 10)
   })
 })
 
@@ -53,7 +75,7 @@ describe('bet builder', () => {
   const { a } = slate[1]!
   const leg = (id: string) => a.legs.find((l) => l.id === id)!
   it('prices correlated legs above their product', () => {
-    const legs = [leg('result:Man City win'), leg('homeGoals:o1.5')]
+    const legs = [leg('result:Man City win'), leg('homeGoals:Man City goals o1.5')]
     const q = priceBuilder(a, legs)
     expect(q.jointModel).toBeGreaterThan(q.independent)
     expect(q.marginKept).toBeGreaterThan(0)
@@ -62,7 +84,7 @@ describe('bet builder', () => {
     expect(priceBuilder(a, [leg('goals:u2.5'), leg('goals:o3.5')]).jointModel).toBe(0)
   })
   it('matches the single-leg probability for one leg', () => {
-    expect(priceBuilder(a, [leg('corners:o9.5')]).jointModel).toBeCloseTo(leg('corners:o9.5').model, 10)
+    expect(priceBuilder(a, [leg('corners:Corners o9.5')]).jointModel).toBeCloseTo(leg('corners:Corners o9.5').model, 10)
   })
 })
 

@@ -22,9 +22,9 @@ const CLUBS: Record<LeagueId, string[][]> = {
     ['West Brom', 'West Bromwich Albion FC'], ['West Ham', 'West Ham United FC'], ['Wigan', 'Wigan Athletic FC'], ['Wolves', 'Wolverhampton Wanderers FC'], ['Wrexham', 'Wrexham AFC'],
   ],
   laliga: [
-    ['Athletic Club', 'Ath Bilbao'], ['Osasuna', 'CA Osasuna'], ['Atlético', 'Club Atlético de Madrid', 'Ath Madrid'], ['Alavés', 'Deportivo Alavés', 'Alaves'],
+    ['Athletic Club', 'Ath Bilbao'], ['Osasuna', 'CA Osasuna'], ['Atlético', 'Club Atlético de Madrid', 'Atlético Madrid', 'Ath Madrid'], ['Alavés', 'Deportivo Alavés', 'Alaves'],
     ['Elche', 'Elche CF'], ['Barcelona', 'FC Barcelona'], ['Getafe', 'Getafe CF'], ['Levante', 'Levante UD'], ['Málaga', 'Málaga CF', 'Malaga'],
-    ['Celta Vigo', 'RC Celta de Vigo', 'Celta'], ['Deportivo La Coruña', 'RC Deportivo La Coruña', 'La Coruna'], ['Espanyol', 'RCD Espanyol de Barcelona', 'Espanol'],
+    ['Celta Vigo', 'RC Celta de Vigo', 'Celta'], ['Deportivo La Coruña', 'RC Deportivo La Coruña', 'Deportivo', 'La Coruna'], ['Espanyol', 'RCD Espanyol de Barcelona', 'Espanol'],
     ['Rayo Vallecano', 'Rayo Vallecano de Madrid', 'Vallecano'], ['Real Betis', 'Real Betis Balompié', 'Betis'], ['Real Madrid', 'Real Madrid CF'],
     ['Racing Santander', 'Real Racing Club de Santander', 'Santander'], ['Real Sociedad', 'Real Sociedad de Fútbol', 'Sociedad'], ['Sevilla', 'Sevilla FC'],
     ['Valencia', 'Valencia CF'], ['Villarreal', 'Villarreal CF'], ['Leganés', 'CD Leganés', 'Leganes'], ['Cádiz', 'Cádiz CF', 'Cadiz'], ['Girona', 'Girona FC'],
@@ -33,17 +33,17 @@ const CLUBS: Record<LeagueId, string[][]> = {
   ],
   seriea: [
     ['AC Milan', 'Milan'], ['Monza', 'AC Monza'], ['Fiorentina', 'ACF Fiorentina'], ['Roma', 'AS Roma'], ['Atalanta', 'Atalanta BC'], ['Bologna', 'Bologna FC 1909'],
-    ['Cagliari', 'Cagliari Calcio'], ['Como', 'Como 1907'], ['Inter', 'FC Internazionale Milano'], ['Frosinone', 'Frosinone Calcio'], ['Genoa', 'Genoa CFC'],
+    ['Cagliari', 'Cagliari Calcio'], ['Como', 'Como 1907'], ['Inter', 'FC Internazionale Milano', 'Internazionale'], ['Frosinone', 'Frosinone Calcio'], ['Genoa', 'Genoa CFC'],
     ['Juventus', 'Juventus FC'], ['Parma', 'Parma Calcio 1913'], ['Lazio', 'SS Lazio'], ['Napoli', 'SSC Napoli'], ['Torino', 'Torino FC'], ['Lecce', 'US Lecce'],
     ['Sassuolo', 'US Sassuolo Calcio'], ['Udinese', 'Udinese Calcio'], ['Venezia', 'Venezia FC'], ['Pisa', 'AC Pisa 1909'], ['Empoli', 'Empoli FC'],
     ['Verona', 'Hellas Verona FC'], ['Spezia', 'Spezia Calcio'], ['Sampdoria', 'UC Sampdoria'], ['Cremonese', 'US Cremonese'], ['Salernitana', 'US Salernitana 1919'],
   ],
   bundesliga: [
-    ['Köln', '1. FC Köln', 'FC Koln'], ['Union Berlin', '1. FC Union Berlin'], ['Mainz', '1. FSV Mainz 05'], ['Leverkusen', 'Bayer 04 Leverkusen'],
+    ['Köln', '1. FC Köln', 'FC Koln', 'FC Cologne'], ['Union Berlin', '1. FC Union Berlin'], ['Mainz', '1. FSV Mainz 05'], ['Leverkusen', 'Bayer 04 Leverkusen', 'Bayer Leverkusen'],
     ['Dortmund', 'Borussia Dortmund'], ['Mönchengladbach', 'Borussia Mönchengladbach', "M'gladbach"], ['Frankfurt', 'Eintracht Frankfurt', 'Ein Frankfurt'],
-    ['Augsburg', 'FC Augsburg'], ['Bayern', 'FC Bayern München', 'Bayern Munich'], ['Schalke', 'FC Schalke 04', 'Schalke 04'], ['Hamburg', 'Hamburger SV'],
-    ['Leipzig', 'RB Leipzig'], ['Freiburg', 'SC Freiburg'], ['Paderborn', 'SC Paderborn 07'], ['Elversberg', 'SV 07 Elversberg'], ['Werder Bremen', 'SV Werder Bremen'],
-    ['Hoffenheim', 'TSG 1899 Hoffenheim'], ['Stuttgart', 'VfB Stuttgart'], ['Heidenheim', '1. FC Heidenheim 1846'], ['St. Pauli', 'FC St. Pauli 1910', 'St Pauli'],
+    ['Augsburg', 'FC Augsburg'], ['Bayern', 'FC Bayern München', 'Bayern Munich'], ['Schalke', 'FC Schalke 04', 'Schalke 04'], ['Hamburg', 'Hamburger SV', 'Hamburg SV'],
+    ['Leipzig', 'RB Leipzig'], ['Freiburg', 'SC Freiburg'], ['Paderborn', 'SC Paderborn 07'], ['Elversberg', 'SV 07 Elversberg', 'SV Elversberg'], ['Werder Bremen', 'SV Werder Bremen'],
+    ['Hoffenheim', 'TSG 1899 Hoffenheim', 'TSG Hoffenheim'], ['Stuttgart', 'VfB Stuttgart'], ['Heidenheim', '1. FC Heidenheim 1846'], ['St. Pauli', 'FC St. Pauli 1910', 'St Pauli'],
     ['Hertha', 'Hertha BSC'], ['Holstein Kiel'], ['Darmstadt', 'SV Darmstadt 98'], ['Bochum', 'VfL Bochum 1848'], ['Wolfsburg', 'VfL Wolfsburg'],
   ],
   ligue1: [
@@ -55,12 +55,12 @@ const CLUBS: Record<LeagueId, string[][]> = {
     ['Clermont', 'Clermont Foot 63'], ['Metz', 'FC Metz'], ['Nantes', 'FC Nantes'], ['Montpellier', 'Montpellier HSC'], ['Reims', 'Stade de Reims'],
   ],
   ligaportugal: [
-    ['Académico de Viseu', 'Académico de Viseu FC', 'Academico Viseu', 'Ac. Viseu'], ['Nacional', 'CD Nacional'], ['Santa Clara', 'CD Santa Clara'],
+    ['Académico de Viseu', 'Académico de Viseu FC', 'Academico Viseu', 'Ac. Viseu'], ['Nacional', 'CD Nacional', 'C.D. Nacional'], ['Santa Clara', 'CD Santa Clara'],
     ['Estrela da Amadora', 'CF Estrela da Amadora', 'Estrela'], ['Marítimo', 'CS Marítimo', 'Maritimo'], ['Casa Pia', 'Casa Pia AC'], ['Alverca', 'FC Alverca'],
-    ['Arouca', 'FC Arouca'], ['Famalicão', 'FC Famalicão', 'Famalicao'], ['Porto', 'FC Porto'], ['Estoril', 'GD Estoril Praia', 'GD Estoril'],
+    ['Arouca', 'FC Arouca'], ['Famalicão', 'FC Famalicão', 'FC Famalicao', 'Famalicao'], ['Porto', 'FC Porto'], ['Estoril', 'GD Estoril Praia', 'GD Estoril'],
     ['Gil Vicente', 'Gil Vicente FC'], ['Moreirense', 'Moreirense FC'], ['Rio Ave', 'Rio Ave FC'], ['Benfica', 'Sport Lisboa e Benfica', 'SL Benfica'],
     ['Braga', 'Sporting Clube de Braga', 'Sporting Braga', 'Sp Braga'], ['Sporting', 'Sporting Clube de Portugal', 'Sporting CP', 'Sp Lisbon'],
-    ['Vitória SC', 'Vitória Guimarães', 'Guimaraes'], ['AVS'], ['Boavista', 'Boavista FC'], ['Tondela', 'CD Tondela'], ['Vizela', 'FC Vizela'], ['Chaves', 'GD Chaves'],
+    ['Vitória SC', 'Vitória Guimarães', 'Vitória de Guimaraes', 'Guimaraes'], ['AVS'], ['Boavista', 'Boavista FC'], ['Tondela', 'CD Tondela'], ['Vizela', 'FC Vizela'], ['Chaves', 'GD Chaves'],
     ['Paços de Ferreira', 'Pacos Ferreira'], ['Portimonense', 'Portimonense SC'], ['Farense', 'SC Farense'],
   ],
   scotland: [
@@ -75,7 +75,7 @@ const CLUBS: Record<LeagueId, string[][]> = {
 }
 
 const lookup = new Map(
-  Object.entries(CLUBS).flatMap(([league, clubs]) => clubs.flatMap((names) => names.map((n) => [`${league}:${n}`, names[0]!] as const))),
+  Object.entries(CLUBS).flatMap(([league, clubs]) => clubs.flatMap((names) => names.flatMap((n) => [n, n.replace(/ A?FC$/, '')].map((x) => [`${league}:${x}`, names[0]!] as const)))),
 )
 
 export const isKnownClub = (league: LeagueId, name: string) => lookup.has(`${league}:${name.trim()}`)

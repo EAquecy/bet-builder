@@ -1,6 +1,8 @@
 /** Turns openfootball JSON and football-data.co.uk CSV into one record shape. No network access here. */
 import type { LeagueId, MatchOdds, QuoteSet } from '../types'
 import { clubName } from './clubs'
+import type { PlayerRow } from './players'
+import type { StatRow } from './team-stats'
 
 export interface MatchRecord {
   league: LeagueId
@@ -16,6 +18,8 @@ export interface MatchRecord {
   corners: [number, number] | null
   xg: [number, number] | null
   odds: MatchOdds | null
+  /** Shots, cards and fouls. Corners are kept separately above. */
+  stats?: StatRow['stats']
 }
 
 const LEAGUE_TZ: Record<LeagueId, string> = {
@@ -100,6 +104,16 @@ function csvOdds(row: Row): MatchOdds | null {
   return sharp && best ? { sharp, best } : null
 }
 
+function csvStats(row: Row): StatRow['stats'] {
+  const [yellow, red] = [pair(row, 'HY', 'AY'), pair(row, 'HR', 'AR')]
+  const stats = {
+    shots: pair(row, 'HS', 'AS') ?? undefined, shotsOnTarget: pair(row, 'HST', 'AST') ?? undefined, fouls: pair(row, 'HF', 'AF') ?? undefined,
+    // SportyBet counts a yellow card as one booking and a red as two.
+    cards: yellow && red ? ([yellow[0] + 2 * red[0], yellow[1] + 2 * red[1]] as [number, number]) : undefined,
+  }
+  return Object.values(stats).some(Boolean) ? stats : null
+}
+
 export function fromCsv(text: string): MatchRecord[] {
   return parseCsv(text).flatMap((row) => {
     const league = DIVISIONS[row.Div ?? '']
@@ -111,7 +125,7 @@ export function fromCsv(text: string): MatchRecord[] {
       // Every kickoff in these files is in UK time.
       kickoff: /^\d{1,2}:\d{2}$/.test(row.Time ?? '') ? zonedTime(date, row.Time!, 'Europe/London') : null,
       home: clubName(league, row.HomeTeam), away: clubName(league, row.AwayTeam),
-      ft: pair(row, 'FTHG', 'FTAG'), ht: pair(row, 'HTHG', 'HTAG'), corners: pair(row, 'HC', 'AC'), xg: xgPair(row), odds: csvOdds(row),
+      ft: pair(row, 'FTHG', 'FTAG'), ht: pair(row, 'HTHG', 'HTAG'), corners: pair(row, 'HC', 'AC'), xg: xgPair(row), odds: csvOdds(row), stats: csvStats(row),
     }]
   })
 }
@@ -129,6 +143,23 @@ export function fromMatchday(league: LeagueId, text: string): MatchRecord[] {
   })
 }
 
+/** Best prices from open-matchday, keyed by "date|home|away". Used where football-data.co.uk has no odds. */
+export function matchdayOdds(league: LeagueId, text: string): Record<string, MatchOdds> {
+  return Object.fromEntries(parseCsv(text).flatMap((row) => {
+    const h2h = [number(row, 'home_odds'), number(row, 'draw_odds'), number(row, 'away_odds')] as [number, number, number]
+    if (!row.date || !row.home || !row.away || !h2h.every((x) => x > 1)) return []
+    const quotes: QuoteSet = { source: `the best of ${row.n_books} bookmakers`, h2h, totals: [], homeTotals: [], awayTotals: [], corners: [], homeCorners: [], awayCorners: [] }
+    return [[`${row.date}|${clubName(league, row.home)}|${clubName(league, row.away)}`, { sharp: quotes, best: quotes }]]
+  }))
+}
+
+export function matchdayPlayers(league: LeagueId, text: string): PlayerRow[] {
+  return parseCsv(text).flatMap((row) => (row.date && row.team && row.name ? [{
+    date: row.date, team: clubName(league, row.team), name: row.name, starter: row.starter === '1',
+    minutes: number(row, 'minutes') || 0, goals: number(row, 'goals') || 0, onTarget: number(row, 'sot') || 0,
+  }] : []))
+}
+
 /** In these leagues the same side can host the same opponent twice in a season. */
 const REPEATS = new Set<LeagueId>(['scotland', 'cymru'])
 
@@ -140,7 +171,7 @@ export function mergeRecords(...lists: readonly (readonly MatchRecord[])[]): Mat
     const old = byFixture.get(key)
     byFixture.set(key, old ? {
       ...old, ...(r.kickoff || r.ft ? { date: r.date, kickoff: r.kickoff ?? (r.date === old.date ? old.kickoff : null) } : {}),
-      ft: r.ft ?? old.ft, ht: r.ht ?? old.ht, corners: r.corners ?? old.corners, xg: r.xg ?? old.xg, odds: r.odds ?? old.odds,
+      ft: r.ft ?? old.ft, ht: r.ht ?? old.ht, corners: r.corners ?? old.corners, xg: r.xg ?? old.xg, odds: r.odds ?? old.odds, stats: r.stats ?? old.stats,
     } : r)
   }
   return [...byFixture.values()]
