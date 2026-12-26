@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { dateIn } from '@/lib/data/dates'
 import { sampleDay, sampleMatch } from '@/lib/data/sample'
 import { analyse, priceBuilder } from '@/lib/model/analyse'
-import { cornerGrid, impliedGoalMeans, outcomes, probability, scoreGrid } from '@/lib/model/distributions'
-import { buildLegs, chance, matchStates, RUN, runsOf } from '@/lib/model/markets'
+import { countGrid, cornerGrid, impliedGoalMeans, outcomes, probability, scoreGrid } from '@/lib/model/distributions'
+import { buildLegs, chance, matchStates, RUN, runsOf, leadPicks, type Counts } from '@/lib/model/markets'
 import { TRUMP_RULES, tacticalEdge } from '@/lib/model/tactics'
 import { COACHES, findCoach } from '@/lib/data/coaches'
 
@@ -56,6 +56,13 @@ describe('markets', () => {
     expect(chance(states, () => true)).toBeCloseTo(1, 6)
     expect(chance(states, (h, a) => h > a)).toBeCloseTo(outcomes(scoreGrid(1.6, 1.1))[0], 3)
     expect(states.reduce((t, [, , h1, a1, p]) => t + p * (h1 + a1), 0) / 2.7).toBeCloseTo(0.448, 2)
+  })
+  it('leads with the result, goals, a side’s goals and corners', () => {
+    const corners = { grid: countGrid(6, 4, 1.4), usual: countGrid(5.4, 4.6, 1.4) }
+    const groups = (counts: Counts) => leadPicks(buildLegs({ home: 'A', away: 'B', states, market: null, counts, marketCorners: null, odds: null }), states).map((l) => l.group)
+    const withCorners = groups({ corners })
+    expect(withCorners.slice(0, 4).map((g) => g.replace(/^(home|away)/, 'team'))).toEqual(['result', 'goals', 'teamGoals', 'corners'])
+    expect(groups({})).toEqual(withCorners.filter((g) => g !== 'corners'))
   })
   it('prices bets on the order of the goals', () => {
     const legs = buildLegs({ home: 'A', away: 'B', states, market: null, counts: {}, marketCorners: null, odds: null })

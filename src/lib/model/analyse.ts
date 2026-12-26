@@ -4,7 +4,7 @@ import { edgeVerdict, expectedValue, probabilityGap } from '@/lib/quant/edge'
 import { PLAYER_LINES, playerChance, type PlayerForm, type PlayerLineId } from '@/lib/data/public/players'
 import type { StatKey } from '@/lib/data/public/team-stats'
 import { cornerGrid, impliedGoalMeans, outcomes, probability, scoreGrid, type Grid } from './distributions'
-import { buildLegs, chance, countModel, matchStates, pickForCard, sectionOf, standout, worthACard, type Counts, type Leg, type States } from './markets'
+import { buildLegs, chance, countModel, leadPicks, matchStates, pickForCard, sectionOf, standout, worthACard, type Counts, type Leg, type States } from './markets'
 import { highestRisk, rotationAudit, type RotationAudit, type RotationRisk } from './schedule'
 import { tacticalEdge, type TacticalEdge } from './tactics'
 
@@ -175,9 +175,10 @@ const canMark = (match: Match, leg: Leg) => match.league !== 'cymru' || (!leg.or
 function buildCard(legs: readonly Leg[], states: States, players: readonly PlayerPick[]): CardPick[] {
   const scorer = players.reduce<PlayerPick | null>((a, x) => (x.score > (a?.score ?? CARD_SCORER) ? x : a), null)
   const prop = propPick(players, scorer)
-  const [result, ...rest] = pickForCard(legs, states, 8 - Number(Boolean(scorer)) - Number(Boolean(prop))).map((l): CardPick => ({ id: l.id, label: l.label, p: l.model, ...(l.odds && !l.derived ? { odds: l.odds } : {}) }))
-  const others = [...rest, ...(scorer ? [{ id: `player:${scorer.team}:${scorer.form.name}`, label: `${scorer.form.name} to score`, note: `${scorer.form.goals} in ${scorer.form.appearances}`, p: scorer.score }] : []), ...(prop ? [prop] : [])]
-  return markLikely([result!, ...others.sort((a, b) => b.p - a.p)])
+  const lead = leadPicks(legs, states)
+  const picks = pickForCard(legs, states, 8 - Number(Boolean(scorer)) - Number(Boolean(prop)), lead).map((l): CardPick => ({ id: l.id, label: l.label, p: l.model, ...(l.odds && !l.derived ? { odds: l.odds } : {}) }))
+  const others = [...picks.slice(lead.length), ...(scorer ? [{ id: `player:${scorer.team}:${scorer.form.name}`, label: `${scorer.form.name} to score`, note: `${scorer.form.goals} in ${scorer.form.appearances}`, p: scorer.score }] : []), ...(prop ? [prop] : [])]
+  return markLikely([...picks.slice(0, lead.length), ...others.sort((a, b) => b.p - a.p)])
 }
 
 const fairOver = (quote: OverUnder) => devigPower([quote.over, quote.under]).p[0]!

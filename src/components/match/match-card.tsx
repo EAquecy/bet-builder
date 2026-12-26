@@ -20,7 +20,7 @@ function Odds({ price, className }: { price: Price; className?: string }) {
 }
 
 const box = 'size-4 shrink-0 accent-pos'
-/** The result and the likeliest picks. The rest open on request, which keeps a full Saturday short enough to scan. */
+/** The result, total goals, a side's goals and corners, which most people look for first. The rest open on request, which keeps a full Saturday short enough to scan. */
 const FIRST = 4
 
 function Picks({ analysis, ticked, onTick }: { analysis: Analysis; ticked: string[]; onTick: (ids: string[]) => void }) {

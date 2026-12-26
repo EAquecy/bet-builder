@@ -419,14 +419,38 @@ const COMMONPLACE = 0.8
 export const standout = (p: number, usual: number) => logit(p) - logit(usual) + 1.5 * (p - 0.55)
 export const worthACard = (p: number, usual: number) => p >= CARD_RANGE[0] && p <= CARD_RANGE[1] && usual <= COMMONPLACE
 
-/**
- * The result pick, then the picks where this match differs most from an ordinary one.
- * Picks that repeat or contradict an earlier one are skipped.
- */
-export function pickForCard(legs: readonly Leg[], states: States, count: number): Leg[] {
+/** A side to win when it is likelier than not, otherwise the better side or a draw. */
+function resultPick(legs: readonly Leg[]): Leg {
   const results = legs.filter((l) => l.group === 'result')
   const favourite = results[0]!.model >= results[2]!.model ? 0 : 2
-  const chosen = [results[favourite]!.model >= 0.5 ? results[favourite]! : results[favourite === 0 ? 3 : 4]!]
+  return results[favourite]!.model >= 0.5 ? results[favourite]! : results[favourite === 0 ? 3 : 4]!
+}
+
+/**
+ * What most people look for first: the result, total goals, goals by the side with the clearer pick, corners, then goals by the other side.
+ * Without corner figures the other side's goals move up.
+ */
+export function leadPicks(legs: readonly Leg[], states: States): Leg[] {
+  const lead = [resultPick(legs)]
+  const best = (group: LegGroup): Leg | undefined =>
+    legs
+      .filter((l) => l.group === group && worthACard(l.model, l.usual) && !lead.some((x) => overlap(x, l, states) < -0.35))
+      .sort((a, b) => standout(b.model, b.usual) - standout(a.model, a.usual))[0]
+  const add = (l: Leg | undefined) => { if (l) lead.push(l) }
+  add(best('goals'))
+  const teams = (['homeGoals', 'awayGoals'] as const).flatMap((g) => best(g) ?? []).sort((a, b) => standout(b.model, b.usual) - standout(a.model, a.usual))
+  add(teams[0])
+  add(best('corners'))
+  add(teams[1])
+  return lead
+}
+
+/**
+ * Starts from `start`, which is the result unless given, and adds the picks where this match differs most from an ordinary one.
+ * Picks that repeat or contradict an earlier one are skipped.
+ */
+export function pickForCard(legs: readonly Leg[], states: States, count: number, start: readonly Leg[] = [resultPick(legs)]): Leg[] {
+  const chosen = [...start]
   const score = (l: Leg) => standout(l.model, l.usual)
   const pool = legs
     .filter((l) => l.kind !== 'player' && !l.refund && GROUPS[l.group][2] !== 'none' && worthACard(l.model, l.usual))
@@ -437,7 +461,7 @@ export function pickForCard(legs: readonly Leg[], states: States, count: number)
       const theme = GROUPS[leg.group][2]
       // Shots, shots on target and saves rise and fall together, and so do fouls and bookings. The totals treat different counts as unrelated.
       if (leg.kind !== 'score' && chosen.some((x) => x.kind !== leg.kind && GROUPS[x.group][2] === theme)) continue
-      if (chosen.includes(leg) || chosen.filter((x) => GROUPS[x.group][2] === theme).length >= perTheme) continue
+      if (chosen.includes(leg) || (leg.group === 'result' && chosen.some((x) => x.group === 'result')) || chosen.filter((x) => GROUPS[x.group][2] === theme).length >= perTheme) continue
       if (chosen.some((x) => { const r = overlap(x, leg, states); return r > limit || r < -0.35 })) continue
       chosen.push(leg)
     }

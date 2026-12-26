@@ -120,7 +120,7 @@ function Slate({ saved }: { saved: SavedCard[] }) {
         <details className="mb-4 text-sm text-mute">
           <summary className="w-fit"><span className="rounded bg-sun px-1.5 py-0.5 text-xs font-semibold text-night">Yellow</span> likeliest picks, <span className="num font-semibold text-ink">~</span> our estimated odds. <span className="underline">How to read a card</span></summary>
           <ul className="mt-2 max-w-prose list-disc space-y-1 pl-5">
-            <li>Each match has eight picks, chosen from about 300 bets, including corners, fouls, offsides, first goal and player shots. The first four are the result and the likeliest ones. Up to three with a chance of {pct(LIKELY, 0)} or more are marked yellow. The percentage is the chance we give a pick, and player picks assume the player starts.</li>
+            <li>Each match has eight picks, chosen from about 300 bets, including corners, fouls, offsides, first goal and player shots. The first four are the result, total goals, one side’s goals and corners. Up to three with a chance of {pct(LIKELY, 0)} or more are marked yellow. The percentage is the chance we give a pick, and player picks assume the player starts.</li>
             <li>The small scores next to the league are the two likeliest wins for the stronger side and the likeliest draw.</li>
             <li>Odds with ~ are our estimate of what a bookmaker would pay. Odds without it are the best bookmaker price we found, usually a day old. Neither is SportyBet’s own price.</li>
             <li>Tick picks to total their odds. Picks in one match affect each other, so the total is not just the odds multiplied, and a bookmaker may not let you combine them all.</li>
