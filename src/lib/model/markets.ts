@@ -1,4 +1,4 @@
-/** Every market the app can price, and the eight that say most about a match. Names follow SportyBet's. */
+/** Every market the app can price, and the ones that say most about a match. Names follow SportyBet's. */
 import { countGrid, probability, scoreGrid, type Grid } from './distributions'
 import type { Match, OverUnder } from '@/lib/data/types'
 import type { StatKey } from '@/lib/data/public/team-stats'

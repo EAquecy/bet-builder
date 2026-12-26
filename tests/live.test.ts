@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { findEvent, mapCoach, mapFixture, mapInjuries, mapOdds, mapSchedule, ratings, type AfFixture, type OaEvent } from '@/lib/data/live/map'
-import { analyse } from '@/lib/model/analyse'
+import { CARD_SIZE, analyse } from '@/lib/model/analyse'
 
 const fixture = (over: Partial<{ id: number; date: string; status: string; league: number; name: string; home: [number, string]; away: [number, string]; goals: [number, number] }> = {}): AfFixture => ({
   fixture: { id: over.id ?? 1, date: over.date ?? '2026-12-26T15:00:00+00:00', status: { short: over.status ?? 'NS' }, venue: { name: 'Ground' } },
@@ -45,7 +45,7 @@ describe('live adapters', () => {
     expect(analyse(priced).best).not.toBeNull()
     const bare = analyse(mapFixture(fixture(), new Map(), null)!)
     expect(bare).toMatchObject({ action: 'PASS', best: null })
-    expect(bare.card).toHaveLength(8)
+    expect(bare.card).toHaveLength(CARD_SIZE)
   })
   it('never recommends a bet once a match has started', () => {
     expect(analyse(mapFixture(fixture({ status: '1H' }), new Map(), mapOdds(event))!).action).toBe('PASS')

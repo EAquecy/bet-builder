@@ -156,17 +156,20 @@ function playerPicks(team: TeamContext, expected: number, leagueGoals: { home: n
     }))
 }
 
-/** A scorer needs at least this chance to take one of the eight places on the card. */
+/** Picks on each match card. */
+export const CARD_SIZE = 10
+/** A scorer needs at least this chance to take a place on the card. */
 const CARD_SCORER = 0.3
 /** Tested well enough on past matches for a place on the card. Bookings are close to a coin with a known bias, so they stay off it. */
 const CARD_PROPS: PlayerLineId[] = ['shots1', 'shots2', 'shots3', 'onTarget1', 'onTarget2', 'fouls1', 'fouls2']
 
-/** The player bet that stands out most, for someone other than the scorer already on the card. */
-function propPick(players: readonly PlayerPick[], scorer: PlayerPick | null): CardPick | null {
+/** The two player bets that stand out most, on different players and different things, for anyone but the scorer already on the card. */
+function propPicks(players: readonly PlayerPick[], scorer: PlayerPick | null): CardPick[] {
   const all = players.filter((x) => x !== scorer).flatMap((x) => x.lines.filter((l) => CARD_PROPS.includes(l.id) && worthACard(l.p, l.usual)).map((l) => ({ x, l })))
-  if (!all.length) return null
-  const { x, l } = all.reduce((a, b) => (standout(b.l.p, b.l.usual) > standout(a.l.p, a.l.usual) ? b : a))
-  return { id: `player:${x.team}:${x.form.name}:${l.id}`, label: `${x.form.name} ${l.text}`, p: l.p }
+  const kind = (id: string) => (id.startsWith('fouls') ? 'fouls' : 'shots')
+  const [first, ...rest] = all.sort((a, b) => standout(b.l.p, b.l.usual) - standout(a.l.p, a.l.usual))
+  const second = first && rest.find(({ x, l }) => x !== first.x && kind(l.id) !== kind(first.l.id))
+  return [first, second].flatMap((pick) => (pick ? [{ id: `player:${pick.x.team}:${pick.x.form.name}:${pick.l.id}`, label: `${pick.x.form.name} ${pick.l.text}`, p: pick.l.p }] : []))
 }
 
 /** Results for the Cymru Premier come without half-time scores or goal times, so these picks could never be marked. */
@@ -174,10 +177,10 @@ const canMark = (match: Match, leg: Leg) => match.league !== 'cymru' || (!leg.or
 
 function buildCard(legs: readonly Leg[], states: States, players: readonly PlayerPick[]): CardPick[] {
   const scorer = players.reduce<PlayerPick | null>((a, x) => (x.score > (a?.score ?? CARD_SCORER) ? x : a), null)
-  const prop = propPick(players, scorer)
+  const props = propPicks(players, scorer)
   const lead = leadPicks(legs, states)
-  const picks = pickForCard(legs, states, 8 - Number(Boolean(scorer)) - Number(Boolean(prop)), lead).map((l): CardPick => ({ id: l.id, label: l.label, p: l.model, ...(l.odds && !l.derived ? { odds: l.odds } : {}) }))
-  const others = [...picks.slice(lead.length), ...(scorer ? [{ id: `player:${scorer.team}:${scorer.form.name}`, label: `${scorer.form.name} to score`, note: `${scorer.form.goals} in ${scorer.form.appearances}`, p: scorer.score }] : []), ...(prop ? [prop] : [])]
+  const picks = pickForCard(legs, states, CARD_SIZE - Number(Boolean(scorer)) - props.length, lead).map((l): CardPick => ({ id: l.id, label: l.label, p: l.model, ...(l.odds && !l.derived ? { odds: l.odds } : {}) }))
+  const others = [...picks.slice(lead.length), ...(scorer ? [{ id: `player:${scorer.team}:${scorer.form.name}`, label: `${scorer.form.name} to score`, note: `${scorer.form.goals} in ${scorer.form.appearances}`, p: scorer.score }] : []), ...props]
   return markLikely([...picks.slice(0, lead.length), ...others.sort((a, b) => b.p - a.p)])
 }
 

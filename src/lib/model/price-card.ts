@@ -1,4 +1,4 @@
-/** Odds for the eight picks on a card, and for any set of them together. */
+/** Odds for the picks on a card, and for any set of them together. */
 import type { Analysis, CardPick } from './analyse'
 import { eachOutcome, type Leg } from './markets'
 

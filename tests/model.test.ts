@@ -26,9 +26,9 @@ describe('distributions', () => {
 })
 
 describe('prediction card', () => {
-  it.each(slate.map((x) => [x.match.id, x] as const))('%s has eight different, compatible picks', (_, { a }) => {
-    expect(a.card).toHaveLength(8)
-    expect(new Set(a.card.map((c) => c.label)).size).toBe(8)
+  it.each(slate.map((x) => [x.match.id, x] as const))('%s has ten different, compatible picks', (_, { a }) => {
+    expect(a.card).toHaveLength(10)
+    expect(new Set(a.card.map((c) => c.label)).size).toBe(10)
     const legs = a.card.map((c) => a.legs.find((l) => l.label === c.label)!)
     expect(legs[0]!.group).toBe('result')
     for (const [i, x] of legs.entries()) for (const y of legs.slice(i + 1)) if (x.kind === y.kind) expect(priceBuilder(a, [x, y]).jointModel).toBeGreaterThan(0.05)

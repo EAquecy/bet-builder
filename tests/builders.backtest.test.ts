@@ -25,7 +25,7 @@ it.runIf(process.env.BACKTEST)('picks land about as often as estimated', async (
     const states = matchStates(grid)
     const legs = buildLegs({ home: 'Home', away: 'Away', states, market: null, counts: {}, marketCorners: null, odds: null }).filter((l) => !l.order) // The past results do not say in which order goals fell.
     const score: Score = [...m.ft, ...m.ht]
-    for (const l of pickForCard(legs, states, 8)) {
+    for (const l of pickForCard(legs, states, 10)) {
       count(`card: ${l.group}`, l.model, l.event(...score, 0))
       count('card: all', l.model, l.event(...score, 0))
       if (l.model >= 0.75) count('card: 75% or more', l.model, l.event(...score, 0))

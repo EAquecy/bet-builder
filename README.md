@@ -48,7 +48,7 @@ SofaScore and LiveScore are not used: neither offers a public data feed.
 
 `npm run predictions` does two things, once a day after the briefing:
 
-- Saves today's eight picks per match to `data/picks/<date>.json`, with the expected goals, chances and odds behind them. Only matches that have not kicked off are saved, and a saved match stays as it is. The one exception is `npm run predictions -- --renew`, for use after a change to the app: it saves matches again if they are at least ten minutes from kickoff. Git keeps the earlier version. The commit time shows when it was saved.
+- Saves today's ten picks per match to `data/picks/<date>.json`, with the expected goals, chances and odds behind them. Only matches that have not kicked off are saved, and a saved match stays as it is. The one exception is `npm run predictions -- --renew`, for use after a change to the app: it saves matches again if they are at least ten minutes from kickoff. Git keeps the earlier version. The commit time shows when it was saved.
 - Marks earlier picks in `data/results/<date>.json`, using football-data.co.uk and open-matchday. A mark is kept once given. It keeps looking for a missing result for 14 days.
 
 Cards show the saved picks for the rest of the day, so the history marks what was on screen. A player who did not play counts as neither right nor wrong. A kind of pick is judged only after 50 matches. The record is evidence for changing the model, which it never does by itself.
@@ -84,7 +84,7 @@ The ratings clearly help with results and barely help with goal totals. In the C
 
 ### Markets, card picks and suggested bet builders
 
-`src/lib/model/markets.ts` prices about 300 selections named after SportyBet's markets: results, goals, halves, combinations, corners, bookings, first and last goal, leading at any time (1UP and 2UP), shots, saves, offsides and fouls. `src/lib/data/public/players.ts` adds goals, assists, shots, fouls and bookings for each regular starter. Each card shows eight. It leads with what most people look for: the result, total goals, goals by one side, corners, then goals by the other side unless that would clash with the result. The rest are a likely goalscorer when there is one, one other player pick that stands out, and the picks where the match differs most from an ordinary one. Picks that repeat or contradict each other are skipped.
+`src/lib/model/markets.ts` prices about 300 selections named after SportyBet's markets: results, goals, halves, combinations, corners, bookings, first and last goal, leading at any time (1UP and 2UP), shots, saves, offsides and fouls. `src/lib/data/public/players.ts` adds goals, assists, shots, fouls and bookings for each regular starter. Each card has ten picks. It leads with what most people look for: the result, total goals, goals by one side, corners, then goals by the other side unless that would clash with the result. The rest are a likely goalscorer when there is one, up to two other player picks that stand out, and the picks where the match differs most from an ordinary one. Picks that repeat or contradict each other are skipped.
 
 The first four picks show at once and the rest open on request. Each card also lists the favored side's two likeliest winning scores and the likeliest draw. The single likeliest score is 1:1 in about three matches out of four, because a win is spread over many scores. Over 3,131 past matches the top winning score landed 11% of the time, the same as 1:1.
 
