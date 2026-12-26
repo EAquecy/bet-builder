@@ -54,6 +54,21 @@ export interface PlayerPick {
   onTarget: number
 }
 
+export interface Score {
+  h: number
+  a: number
+  p: number
+}
+
+export interface LikelyScores {
+  /** The side with the better chance of winning. */
+  favorite: string
+  /** That side's three likeliest winning scores. */
+  wins: Score[]
+  /** The likeliest draw. Often also the likeliest score of all, even when one side is favored. */
+  draw: Score
+}
+
 export interface Analysis {
   tactics: TacticalEdge
   rotation: { home: RotationAudit; away: RotationAudit; worst: RotationRisk | null }
@@ -65,7 +80,7 @@ export interface Analysis {
   states: { model: States; market: States | null }
   counts: Counts
   marketCorners: Grid | null
-  likeliestScore: { h: number; a: number; p: number }
+  scores: LikelyScores
   players: PlayerPick[]
   outcomes: PricedOutcome[]
   /** The 1X2 outcome with the largest probability gap. */
@@ -249,7 +264,9 @@ export function analyse(match: Match): Analysis {
   const marketStates = marketGrid && matchStates(marketGrid)
   const legs = buildLegs({ home: home.short, away: away.short, states, market: marketStates, counts, marketCorners, odds })
   const players = [...playerPicks(home, goals.home, match.leagueGoals), ...playerPicks(away, goals.away, match.leagueGoals)].sort((a, b) => b.score - a.score)
-  const likeliestScore = grid.flatMap((row, h) => row.map((p, a) => ({ h, a, p }))).reduce((x, y) => (y.p > x.p ? y : x))
+  const ranked = grid.flatMap((row, h) => row.map((p, a): Score => ({ h, a, p }))).sort((x, y) => y.p - x.p)
+  const homeFavored = probs[0] >= probs[2]
+  const scores = { favorite: homeFavored ? home.short : away.short, wins: ranked.filter((s) => (homeFavored ? s.h > s.a : s.h < s.a)).slice(0, 3), draw: ranked.find((s) => s.h === s.a)! }
   const { action, reason } = decide(match, best, errorBand, worst, doubtful)
 
   return {
@@ -263,7 +280,7 @@ export function analyse(match: Match): Analysis {
     states: { model: states, market: marketStates },
     counts,
     marketCorners,
-    likeliestScore,
+    scores,
     players,
     outcomes: priced,
     best,

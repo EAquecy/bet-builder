@@ -76,6 +76,8 @@ The ratings clearly help with results and barely help with goal totals. In the C
 
 `src/lib/model/markets.ts` prices about 200 selections named after SportyBet's markets: results, goals, halves, combinations, corners, bookings, shots and fouls. Each card shows eight: the result, a likely goalscorer when there is one, and the picks where the match differs most from an ordinary one. Picks that repeat or contradict each other are skipped.
 
+Each card also lists the favored side's three likeliest winning scores and the likeliest draw. The single likeliest score is 1:1 in about three matches out of four, because a win is spread over many scores. Over 3,131 past matches the top winning score landed 11% of the time, the same as 1:1.
+
 The Risk level view suggests Safe and Daring combinations. Picks from one match share one set of possible scores, so their correlation is counted. Different matches are multiplied as unrelated.
 
 Every test below predicts a match only from earlier ones. Card picks and combinations use team ratings alone.

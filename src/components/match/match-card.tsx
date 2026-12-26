@@ -12,7 +12,7 @@ import { ActionBadge } from './badges'
 const STATUS = { scheduled: null, started: 'In play', finished: 'Finished', postponed: 'Postponed' } as const
 
 export function MatchCard({ match, analysis, tz, onOpen }: { match: Match; analysis: Analysis; tz: string; onOpen: () => void }) {
-  const score = analysis.likeliestScore
+  const { scores } = analysis
   const [homeKit, awayKit] = matchKits(match.home.short, match.away.short)
   return (
     <button type="button" onClick={onOpen} className="group flex w-full flex-col overflow-hidden rounded-2xl bg-surface text-left shadow-[0_4px_0_rgb(5_34_18/0.4)] transition-transform hover:-translate-y-1">
@@ -34,7 +34,12 @@ export function MatchCard({ match, analysis, tz, onOpen }: { match: Match; analy
           <span className="ml-auto">{STATUS[match.status] ?? (match.odds ? <ActionBadge action={analysis.action} /> : <Badge>No odds</Badge>)}</span>
         </span>
         <span className="mb-2.5 font-display text-2xl leading-tight font-bold text-balance">{match.home.short} vs {match.away.short}</span>
-        <span className="-mt-2 mb-2.5 text-sm text-mute">Likeliest score <span className="num">{score.h}:{score.a}</span></span>
+        <span className="-mt-2 mb-3 text-sm text-mute">
+          <span className="block">Likeliest {scores.favorite} wins:{scores.wins.map((s, i) => (
+            <span key={`${s.h}:${s.a}`}> <span className="whitespace-nowrap"><span className={cx('num', i === 0 && 'font-semibold text-ink')}>{s.h}:{s.a}</span> ({pct(s.p, 0)}){i < scores.wins.length - 1 && ','}</span></span>
+          ))}</span>
+          <span className="block">Likeliest draw: <span className="num">{scores.draw.h}:{scores.draw.a}</span> ({pct(scores.draw.p, 0)})</span>
+        </span>
         <span className="flex flex-col gap-0.5 text-[0.9375rem] leading-snug">
           {analysis.card.map((line) => (
             <span key={line.label} className={cx('-mx-2 flex items-baseline justify-between gap-2 rounded-md px-2 py-0.5', line.likely && 'bg-sun')}>

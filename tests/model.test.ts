@@ -33,6 +33,15 @@ describe('prediction card', () => {
     expect(legs[0]!.group).toBe('result')
     for (const [i, x] of legs.entries()) for (const y of legs.slice(i + 1)) if (x.kind === y.kind) expect(priceBuilder(a, [x, y]).jointModel).toBeGreaterThan(0.05)
   })
+  it.each(slate.map((x) => [x.match.id, x] as const))('%s lists winning scores for the favored side, likeliest first', (_, { match, a }) => {
+    const { favorite, wins, draw } = a.scores
+    const home = a.outcomes.find((o) => o.side === 'home')!.model >= a.outcomes.find((o) => o.side === 'away')!.model
+    expect(favorite).toBe(home ? match.home.short : match.away.short)
+    expect(wins).toHaveLength(3)
+    for (const s of wins) expect(home ? s.h > s.a : s.a > s.h).toBe(true)
+    expect(wins.map((s) => s.p)).toEqual(wins.map((s) => s.p).sort((x, y) => y - x))
+    expect(draw.h).toBe(draw.a)
+  })
   it('varies the picks from match to match', () => {
     expect(new Set(slate.flatMap((x) => x.a.card.map((c) => x.a.legs.find((l) => l.label === c.label)!.group))).size).toBeGreaterThan(10)
   })
