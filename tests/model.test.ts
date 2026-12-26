@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dateIn } from '@/lib/data/dates'
 import { sampleDay, sampleMatch } from '@/lib/data/sample'
-import { analyse, priceBuilder } from '@/lib/model/analyse'
+import { analyse, priceBuilder, tellingScores } from '@/lib/model/analyse'
 import { countGrid, cornerGrid, impliedGoalMeans, outcomes, probability, scoreGrid } from '@/lib/model/distributions'
 import { buildLegs, chance, matchStates, RUN, runsOf, leadPicks, type Counts } from '@/lib/model/markets'
 import { TRUMP_RULES, tacticalEdge } from '@/lib/model/tactics'
@@ -42,11 +42,20 @@ describe('prediction card', () => {
     expect(wins.map((s) => s.p)).toEqual(wins.map((s) => s.p).sort((x, y) => y - x))
     expect(draw.h).toBe(draw.a)
   })
+  it('shows scores that fit the match, not the same ones everywhere', () => {
+    const top = (h: number, a: number) => tellingScores(scoreGrid(h, a)).map((s) => `${s.h}:${s.a}`)
+    expect(top(1.5, 1.2)).toContain('1:1')
+    expect(top(2.9, 0.8)).toEqual(expect.arrayContaining(['3:0', '4:0']))
+    expect(top(1.0, 2.0)).toContain('0:3')
+    expect(top(1.2, 0.9)).toContain('0:0')
+  })
   it('varies the picks from match to match', () => {
     expect(new Set(slate.flatMap((x) => x.a.card.map((c) => x.a.legs.find((l) => l.label === c.label)!.group))).size).toBeGreaterThan(10)
   })
-  it('shows every action type on the sample slate', () => {
-    expect(new Set(slate.map((x) => x.a.action))).toEqual(new Set(['BET', 'PASS', 'WAIT FOR LINEUPS']))
+  it('calls a bet only when a price is far better than the market average', () => {
+    const generous = slate.flatMap(({ match }) => (match.odds ? [analyse({ ...match, odds: { ...match.odds, best: { ...match.odds.best, h2h: match.odds.best.h2h.map((d) => d * 1.3) as [number, number, number] } } }).action] : []))
+    expect(new Set(slate.map((x) => x.a.action))).toEqual(new Set(['PASS']))
+    expect(new Set(generous)).toEqual(new Set(['BET', 'WAIT FOR LINEUPS']))
   })
 })
 

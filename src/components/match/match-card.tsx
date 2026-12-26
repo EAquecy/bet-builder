@@ -4,7 +4,7 @@ import { ChevronDown, ChevronRight, Info } from 'lucide-react'
 import { useId, useMemo, useState, type ReactNode } from 'react'
 import { kickoffTime } from '@/lib/data/dates'
 import { leagueName, type Match } from '@/lib/data/types'
-import type { Analysis } from '@/lib/model/analyse'
+import { timesUsual, type Analysis } from '@/lib/model/analyse'
 import { priceCard, type Price } from '@/lib/model/price-card'
 import { matchKits } from '@/lib/kits'
 import { pct } from '@/lib/format'
@@ -126,6 +126,8 @@ interface Props {
 
 export function MatchCard({ match, analysis, tz, onOpen, ticked, onTick }: Props) {
   const { scores } = analysis
+  const shown = scores.top ?? [...scores.wins.slice(0, 2), scores.draw]
+  const clearest = shown.reduce((a, s) => (timesUsual(s) > timesUsual(a) ? s : a))
   const kits = matchKits(match.home.short, match.away.short)
   const sides = [match.home, match.away].map((team, i) => (
     <span key={team.id} className={cx('flex min-w-0 flex-col items-center gap-0.5', i === 1 && 'order-last')}>
@@ -148,9 +150,17 @@ export function MatchCard({ match, analysis, tz, onOpen, ticked, onTick }: Props
       </h2>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2 text-xs text-mute">
         <span className="font-medium">{leagueName(match.league)}{STATUS[match.status] && `, ${STATUS[match.status]!.toLowerCase()}`}</span>
-        <span className="num ml-auto flex gap-x-2.5" title="Likeliest scores">
-          <span className="sr-only">Likeliest scores: </span>
-          {[...scores.wins.slice(0, 2), scores.draw].map((s) => <span key={`${s.h}:${s.a}`}><span className="font-semibold text-ink">{s.h}:{s.a}</span> {pct(s.p, 0)}</span>)}
+        <span className="num ml-auto flex gap-x-2.5">
+          <span className="sr-only">Scores that fit this match: </span>
+          {shown.map((s) => <span key={`${s.h}:${s.a}`}><span className="font-semibold text-ink">{s.h}:{s.a}</span> {pct(s.p, 0)}</span>)}
+          <Tip title="Goals we expect" label={`Goals we expect in ${match.home.short} vs ${match.away.short}`} className="-mx-1.5 -my-2 grid w-6 cursor-help place-items-center text-faint hover:text-pos" text={
+            <>
+              <span className="block">{match.home.short} <span className="num font-semibold text-ink">{scores.goals[0].toFixed(1)}</span>, {match.away.short} <span className="num font-semibold text-ink">{scores.goals[1].toFixed(1)}</span></span>
+              <span className="mt-1 block">The chance of {clearest.h}:{clearest.a} is {pct(clearest.p, 0)}{timesUsual(clearest) >= 1.15 ? `, ${timesUsual(clearest).toFixed(1)} times that of an ordinary match` : ', about the same as in an ordinary match'}.</span>
+            </>
+          }>
+            <Info size={14} aria-hidden />
+          </Tip>
         </span>
       </div>
       <Picks match={match} analysis={analysis} ticked={ticked} onTick={onTick} />

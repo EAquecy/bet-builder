@@ -72,7 +72,7 @@ export function PricingTab({ match, analysis, ownOdds, onOwnOdds }: { match: Mat
 
       <OwnOddsPanel match={match} value={ownOdds} onChange={onOwnOdds} />
 
-      <Panel title="How the model got here" note="Each step multiplies a side’s expected goals. The result is then blended half and half with the market’s implied goals.">
+      <Panel title="How the model got here" note="Each step multiplies a side’s expected goals. The result then counts for 15%, and the goals implied by the bookmakers’ odds for the rest.">
         <table className="w-full text-sm">
           <thead className="border-b border-line">
             <tr>

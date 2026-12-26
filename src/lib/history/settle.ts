@@ -18,7 +18,7 @@ export function savePrediction(match: Match, now: Date): SavedMatch {
   return {
     id: match.id, league: match.league, home: match.home.short, away: match.away.short, kickoff: match.kickoff, savedAt: now.toISOString(),
     card: a.card.map(({ id, label, p, note, odds }) => ({ id, label, p: round(p), ...(note ? { note } : {}), ...(odds ? { odds } : {}) })),
-    scores: { favorite: a.scores.favorite, wins: a.scores.wins.map(score), draw: score(a.scores.draw) },
+    scores: { favorite: a.scores.favorite, wins: a.scores.wins.map(score), draw: score(a.scores.draw), top: a.scores.top?.map(score) },
     chances: a.outcomes.map((o) => round(o.model)) as [number, number, number],
     goals: pairOf(a.goals), ratingGoals: pairOf(rating), marketGoals: a.marketGoals && pairOf(a.marketGoals), odds: match.odds?.best.h2h ?? null,
     stats: Object.fromEntries(Object.entries(match.stats ?? {}).map(([k, f]) => [k, { home: round(f.home), away: round(f.away), spread: round(f.spread), average: { home: round(f.average.home), away: round(f.average.away) } }])),

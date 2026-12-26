@@ -31,7 +31,7 @@ function useToday(tz: string) {
 }
 
 /** The picks saved this morning. Cards show these all day, so the history marks exactly what was on screen. */
-export type SavedCard = Pick<SavedMatch, 'id' | 'kickoff' | 'card' | 'scores'>
+export type SavedCard = Pick<SavedMatch, 'id' | 'kickoff' | 'card' | 'scores' | 'goals'>
 
 export function MatchCenter({ saved }: { saved: SavedCard[] }) {
   const { ready } = useApp()
@@ -66,7 +66,7 @@ function Slate({ saved }: { saved: SavedCard[] }) {
   const rows = useMemo(() => data?.matches.map((match) => {
     const analysis = analyse(match)
     const kept = saved.find((s) => s.id === match.id && s.kickoff.slice(0, 10) === match.kickoff.slice(0, 10))
-    return { match, analysis: kept ? { ...analysis, card: markLikely(kept.card), scores: kept.scores } : analysis }
+    return { match, analysis: kept ? { ...analysis, card: markLikely(kept.card), scores: { ...kept.scores, goals: kept.goals } } : analysis }
   }) ?? [], [data, saved])
   const shown = rows.filter(
     ({ match, analysis }) =>
@@ -122,7 +122,7 @@ function Slate({ saved }: { saved: SavedCard[] }) {
           <ul className="mt-2 max-w-prose list-disc space-y-1 pl-5">
             <li>Each match has {CARD_SIZE} picks, chosen from about 300 bets, including corners, fouls, offsides, first goal and player shots. The first four are the result, total goals, one side’s goals and corners. Up to three with a chance of {pct(LIKELY, 0)} or more are marked yellow. The percentage is the chance we give a pick, and player picks assume the player starts.</li>
             <li>The info sign beside a pick shows where that bet is on SportyBet. Hover over it, or tap it on a phone.</li>
-            <li>The small scores next to the league are the two likeliest wins for the stronger side and the likeliest draw.</li>
+            <li>The three scores next to the league are the ones that fit this match best: likely here, and more so than in an ordinary match. The percentage is the chance of that exact score. The info sign beside them gives the goals we expect from each side.</li>
             <li>Odds with ~ are our estimate of what a bookmaker would pay. Odds without it are the best bookmaker price we found, usually a day old. Neither is SportyBet’s own price.</li>
             <li>Tick picks to total their odds. Picks in one match affect each other, so the total is not just the odds multiplied, and a bookmaker may not let you combine them all.</li>
             <li>A value bet is a result whose odds pay more than we think they should. It is often an outsider that will probably lose, so it can differ from the card’s first pick.</li>

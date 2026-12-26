@@ -67,7 +67,7 @@ Cards show the saved picks for the rest of the day, so the history marks what wa
 
 1. Expected goals start from team attack and defence ratings plus home advantage.
 2. Tactical matchup, absences, fatigue and head to head each apply a small multiplier.
-3. The result is blended half and half with the goals implied by the sharp market.
+3. The result is blended with the goals implied by the bookmakers' average odds, which count for 85%. Without odds, the ratings stand alone.
 4. A Dixon-Coles scoreline grid gives every goals market. Corners use a separate distribution and are treated as independent of goals.
 5. A price is a `BET` only when the probability gap is larger than the model's error band plus costs.
 
@@ -80,13 +80,24 @@ The team ratings have been. `node scripts/backtest.mjs` rates teams before each 
 | Win, draw, loss | 0.981 | 1.056 |
 | Over 2.5 goals | 0.682 | 0.686 |
 
+The odds predict better still, which is why they carry most of the weight. `npx tsx scripts/backtest-odds.mjs <folder>` compares blends. The weight was chosen on 8,588 matches from 2022-23 to 2024-25 and checked on 4,091 from 2025-26 and 2026-27 (log loss, lower is better):
+
+| Weight on the odds | Exact score | Win, draw, loss | Over 2.5 goals |
+| --- | --- | --- | --- |
+| None | 2.926 | 0.999 | 0.684 |
+| 50% (used until 26 December 2026) | 2.902 | 0.985 | 0.677 |
+| 85% | 2.895 | 0.980 | 0.675 |
+| 100% | 2.894 | 0.979 | 0.674 |
+
+Expected goals are not pulled toward the average: sides expected to score 2.2 scored 2.2 or 2.3, whichever blend is used. Spreading them further apart made predictions worse. The remaining 15% keeps injuries and team news in the forecast.
+
 The ratings clearly help with results and barely help with goal totals. In the Championship alone the gain on results is small (1.052 against 1.065). Lines rated 75% or more happened 85% of the time, against 82% predicted.
 
 ### Markets, card picks and suggested bet builders
 
 `src/lib/model/markets.ts` prices about 300 selections named after SportyBet's markets: results, goals, halves, combinations, corners, bookings, first and last goal, leading at any time (1UP and 2UP), shots, saves, offsides and fouls. `src/lib/data/public/players.ts` adds goals, assists, shots, fouls and bookings for each regular starter. Each card has ten picks. It leads with what most people look for: the result, total goals, goals by one side, corners, then goals by the other side unless that would clash with the result. The rest are a likely goalscorer when there is one, up to two other player picks that stand out, and the picks where the match differs most from an ordinary one. Picks that repeat or contradict each other are skipped.
 
-The first four picks show at once and the rest open on request. Each card also lists the favored side's two likeliest winning scores and the likeliest draw. The single likeliest score is 1:1 in about three matches out of four, because a win is spread over many scores. Over 3,131 past matches the top winning score landed 11% of the time, the same as 1:1.
+The first four picks show at once and the rest open on request. Each card also shows three scores that fit the match: likely here, and more so than in an ordinary match. On 4,091 past matches one of the three landed 31% of the time, against 34% for the three likeliest, which are nearly the same everywhere. The single likeliest score is 1:1 in about three matches out of four, because a win is spread over many scores. Over 3,131 past matches the top winning score landed 11% of the time, the same as 1:1.
 
 Every pick shows odds. A plain figure is the best bookmaker price in the free feeds, which cover only win, draw, loss and some goal lines. A figure with `~` is an estimate: the odds implied by the model's chance, less a typical bookmaker margin (5% on goals and results, 8% on corners, shots, bookings and fouls, 9% on scorers, taken from one SportyBet match page). Ticking picks adds them up in `src/lib/model/price-card.ts`. The total uses the chance that all of them land together, not the product of their odds, and is always an estimate for two or more picks.
 
