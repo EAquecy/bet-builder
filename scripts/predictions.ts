@@ -1,7 +1,7 @@
 /**
  * Saves today's predictions before kickoff and marks earlier ones against the results.
  * Run with `npm run predictions`, then commit data/picks and data/results. Safe to run again: saved predictions stay as they are.
- * After a change to the app, `npm run predictions -- --renew` saves today's matches again if they are still well before kickoff.
+ * After a change to the app, `npm run predictions -- --renew` saves today's matches again in each league whose first game is still well before kickoff.
  */
 import { LEAGUES, type LeagueId } from '../src/lib/data/types'
 import { csvSeasons } from '../src/lib/data/public/build'
@@ -25,7 +25,9 @@ async function save() {
   if (slate.mode !== 'public') throw new Error('Only real matches are saved.')
   for (const w of slate.warnings) console.warn('Warning:', w)
   const day = readPicks(today) ?? { date: today, matches: [] }
-  const kept = day.matches.filter((m) => !renew || Date.parse(m.kickoff) - RENEW_BEFORE <= now.getTime() || !slate.matches.some((x) => x.id === m.id))
+  // Once a league's first game is close, its long slip on the Bet Builder page may be in use, so the whole league stays as it is.
+  const begun = new Set(day.matches.filter((m) => Date.parse(m.kickoff) - RENEW_BEFORE <= now.getTime()).map((m) => m.league))
+  const kept = day.matches.filter((m) => !renew || begun.has(m.league) || !slate.matches.some((x) => x.id === m.id))
   const known = new Set(kept.map((m) => m.id))
   const fresh = slate.matches.filter((m) => !known.has(m.id) && Date.parse(m.kickoff) > now.getTime()).map((m) => savePrediction(m, now))
   if (fresh.length) writePicks({ date: today, matches: [...kept, ...fresh].sort((a, b) => a.kickoff.localeCompare(b.kickoff)) })

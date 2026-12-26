@@ -1,4 +1,5 @@
 /** One bet builder per match, made from the picks on its card that are highly likely. */
+import type { Match } from '@/lib/data/types'
 import { onSportyBet } from '@/lib/sportybet'
 import { LIKELY, type CardPick } from './analyse'
 import type { Total } from './price-card'
@@ -41,6 +42,9 @@ export function singlePick(card: readonly CardPick[], home: string, away: string
   const at = best && onSportyBet(best.id, home, away)
   return at ? [{ ...best, path: at.path.slice(2) }] : []
 }
+
+/** A slip stays up, with every game on it, until all of them have been played. */
+export const slipStays = (statuses: readonly Match['status'][]) => statuses.some((s) => s === 'scheduled' || s === 'started')
 
 /** Odds and chance for picks across matches. Different matches do not affect each other, so both multiply. */
 export function slipTotal(totals: readonly Total[]): Total | null {
