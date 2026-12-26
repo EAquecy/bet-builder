@@ -1,15 +1,15 @@
 'use client'
 
-import { useMemo } from 'react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
+import { useId, useMemo, useState, type ReactNode } from 'react'
 import { kickoffTime } from '@/lib/data/dates'
 import { leagueName, type Match } from '@/lib/data/types'
 import type { Analysis } from '@/lib/model/analyse'
 import { priceCard, type Price } from '@/lib/model/price-card'
 import { matchKits } from '@/lib/kits'
 import { pct } from '@/lib/format'
-import { Badge, cx } from '../ui'
+import { cx } from '../ui'
 import { Shirt } from '../kit'
-import { ActionBadge } from './badges'
 
 const STATUS = { scheduled: null, started: 'In play', finished: 'Finished', postponed: 'Postponed' } as const
 
@@ -19,49 +19,65 @@ function Odds({ price, className }: { price: Price; className?: string }) {
   return <span className={cx('num', className)} title={price.estimated ? 'Our estimate' : 'Best bookmaker price found'}><span className="sr-only">{price.estimated ? 'Estimated odds ' : 'Bookmaker odds '}</span>{oddsText(price)}</span>
 }
 
-const box = 'size-4.5 shrink-0 accent-pos'
+const box = 'size-4 shrink-0 accent-pos'
+/** The result and the likeliest picks. The rest open on request, which keeps a full Saturday short enough to scan. */
+const FIRST = 4
 
 function Picks({ analysis, ticked, onTick }: { analysis: Analysis; ticked: string[]; onTick: (ids: string[]) => void }) {
   const { card } = analysis
-  const chosen = card.filter((c) => ticked.includes(c.id))
-  const { prices, total: totalOf } = useMemo(() => priceCard(analysis, card), [analysis, card])
-  const all = totalOf(card.map((c) => c.id))
-  const total = totalOf(ticked)
-  const full = chosen.length === card.length
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  const { prices } = usePrices(analysis)
+  const hidden = card.slice(FIRST)
+  const hiddenTicks = hidden.filter((c) => ticked.includes(c.id)).length
   return (
     <>
-      <ul className="flex flex-col gap-0.5 text-[0.9375rem] leading-snug">
-        {card.map((line, i) => (
-          <li key={line.id}>
-            <label className={cx('-mx-2 flex cursor-pointer items-center gap-2 rounded-md px-2 py-1', line.likely ? 'bg-sun' : 'hover:bg-raised')}>
-              <input type="checkbox" className={box} checked={ticked.includes(line.id)} onChange={(e) => onTick(e.target.checked ? [...ticked, line.id] : ticked.filter((x) => x !== line.id))} />
-              <span className="min-w-0 flex-1 font-semibold">{line.label}{line.note && <span className={cx('text-sm font-normal', line.likely ? 'text-ink' : 'text-mute')}> ({line.note})</span>}</span>
-              <span className={cx('num text-sm', line.likely ? 'text-ink' : 'text-mute')}><span className="sr-only">Chance </span>{pct(line.p, 0)}</span>
-              <Odds price={prices[i]!} className="w-13 text-right text-sm font-semibold" />
-            </label>
-          </li>
-        ))}
+      <ul id={id} className="px-1.5 pt-1.5">
+        {(open ? card : card.slice(0, FIRST)).map((line, i) => {
+          const on = ticked.includes(line.id)
+          return (
+            <li key={line.id}>
+              <label className={cx('flex min-h-8 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1 text-sm leading-tight', on ? 'bg-pos/10' : 'hover:bg-canvas')}>
+                <input type="checkbox" className={box} checked={on} onChange={() => onTick(on ? ticked.filter((x) => x !== line.id) : [...ticked, line.id])} />
+                <span className="min-w-0 flex-1 font-medium">{line.label}{line.note && <span className="font-normal text-mute"> ({line.note})</span>}</span>
+                <span className={cx('num rounded px-1.5 py-0.5 text-xs', line.likely ? 'bg-sun font-semibold text-night' : 'text-mute')}><span className="sr-only">Chance </span>{pct(line.p, 0)}</span>
+                <Odds price={prices[i]!} className="w-12 text-right font-semibold" />
+              </label>
+            </li>
+          )
+        })}
       </ul>
-      <div className="mt-3 rounded-xl border border-line bg-canvas px-3 py-2.5 text-sm">
-        <label className="flex cursor-pointer items-center gap-2">
-          <input type="checkbox" className={box} checked={full} ref={(el) => { if (el) el.indeterminate = chosen.length > 0 && !full }} onChange={() => onTick(full ? [] : card.map((c) => c.id))} />
-          <span className="flex-1 font-semibold">All {card.length} together</span>
-          {all ? <Odds price={all} className="font-semibold" /> : <span className="text-mute">Cannot all land</span>}
-        </label>
-        <div aria-live="polite" className="mt-2 border-t border-line pt-2">
-          {!chosen.length ? (
-            <p className="text-mute">Tick picks to see their total odds.</p>
-          ) : !total ? (
-            <p className="text-neg">These picks cannot all land. Untick one.</p>
-          ) : (
-            <div className="flex items-center justify-between gap-3">
-              <p><span className="font-semibold">Your {chosen.length} {chosen.length === 1 ? 'pick' : 'picks'}</span> <span className="block text-xs text-mute"><span className="num">{pct(total.p, total.p < 0.1 ? 1 : 0)}</span> chance {chosen.length === 1 ? 'it lands' : 'they all land'}</span></p>
-              <Odds price={total} className="rounded-lg bg-night px-2.5 py-1 text-lg font-bold text-sun" />
-            </div>
-          )}
-        </div>
-      </div>
+      {hidden.length > 0 && (
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="mx-1.5 mb-1.5 flex min-h-8 items-center gap-2.5 rounded-lg px-2.5 text-left text-sm font-medium text-pos hover:bg-canvas">
+          <ChevronDown size={16} className={cx('shrink-0 transition-transform', open && 'rotate-180')} aria-hidden />
+          {open ? 'Show fewer' : `${hidden.length} more picks`}{!open && hiddenTicks > 0 && <span className="font-normal text-mute">{hiddenTicks} ticked</span>}
+        </button>
+      )}
     </>
+  )
+}
+
+const usePrices = (analysis: Analysis) => useMemo(() => priceCard(analysis, analysis.card), [analysis])
+
+/** Total odds for the ticked picks, or for all of them while none is ticked. */
+function Slip({ analysis, ticked, onTick, children }: { analysis: Analysis; ticked: string[]; onTick: (ids: string[]) => void; children: ReactNode }) {
+  const { card } = analysis
+  const ids = card.map((c) => c.id)
+  const n = ids.filter((x) => ticked.includes(x)).length
+  const full = n === ids.length
+  const total = usePrices(analysis).total(n ? ticked : ids)
+  return (
+    <div className={cx('mt-auto flex min-h-12 items-center gap-3 border-t px-4 py-2 text-sm', n ? 'on-grass border-transparent bg-night' : 'border-line bg-canvas')}>
+      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
+        <input type="checkbox" className={box} aria-label={full ? 'Untick all picks' : `Tick all ${ids.length} picks`} checked={full} ref={(el) => { if (el) el.indeterminate = n > 0 && !full }} onChange={() => onTick(full ? [] : ids)} />
+        <span aria-live="polite" className="min-w-0 leading-tight">
+          <span className="font-semibold">{!n || full ? `All ${ids.length}` : `${n} ${n === 1 ? 'pick' : 'picks'}`}</span>{' '}
+          {total ? <Odds price={total} className={cx('font-bold', n ? 'text-lg text-sun' : '')} /> : <span>cannot all land</span>}
+          {total && n > 0 && <span className="ml-2 whitespace-nowrap text-mute"><span className="num">{pct(total.p, total.p < 0.1 ? 1 : 0)}</span> chance</span>}
+        </span>
+      </label>
+      {children}
+    </div>
   )
 }
 
@@ -77,43 +93,42 @@ interface Props {
 
 export function MatchCard({ match, analysis, tz, onOpen, ticked, onTick }: Props) {
   const { scores } = analysis
-  const [homeKit, awayKit] = matchKits(match.home.short, match.away.short)
+  const kits = matchKits(match.home.short, match.away.short)
+  const sides = [match.home, match.away].map((team, i) => (
+    <span key={team.id} className={cx('flex min-w-0 flex-col items-center gap-0.5', i === 1 && 'order-last')}>
+      <Shirt kit={kits[i]!} className="h-11" />
+      <span className="w-full truncate text-center font-display text-lg leading-tight font-bold">{team.short}</span>
+    </span>
+  ))
   return (
-    <article className="flex w-full flex-col overflow-hidden rounded-2xl bg-surface shadow-[0_4px_0_rgb(5_34_18/0.4)]">
-      <span className="relative block w-full bg-[#2f9c4c]">
-        <svg viewBox="0 0 320 96" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full" aria-hidden>
-          <path d="M0 0h40v96H0zM80 0h40v96H80zM160 0h40v96h-40zM240 0h40v96h-40z" fill="#37a956" />
-          <path d="M6 6h308v84H6zM160 6v84M6 24h34v48H6M314 24h-34v48h34" fill="none" stroke="#fff" strokeWidth="2" opacity="0.8" />
-          <circle cx="160" cy="48" r="33" fill="#0d3b22" stroke="#fff" strokeWidth="2" />
+    <article className="flex w-full min-w-0 flex-col overflow-hidden rounded-2xl bg-surface shadow-[0_3px_0_rgb(5_34_18/0.4)]">
+      <h2 className="relative bg-[#104a26] text-white">
+        <svg viewBox="0 0 400 88" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden>
+          <path d="M0 0h50v88H0zM100 0h50v88h-50zM200 0h50v88h-50zM300 0h50v88h-50z" fill="#14572d" />
+          <path d="M200 0v88" stroke="#fff" strokeWidth="1.5" opacity="0.35" />
         </svg>
-        <span className="relative grid h-28 grid-cols-[1fr_auto_1fr] items-center">
-          <Shirt kit={homeKit} className="shirt shirt-home h-19 justify-self-center" />
-          <span className="num w-20 text-center text-lg font-bold text-sun">{kickoffTime(match.kickoff, tz)}</span>
-          <Shirt kit={awayKit} className="shirt shirt-away h-19 justify-self-center" />
+        <span className="sr-only">{match.home.short} vs {match.away.short}</span>
+        <span className="relative grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 px-2 pt-2.5 pb-2" aria-hidden>
+          {sides}
+          <span className="num grid size-15 place-items-center rounded-full border-[1.5px] border-white/60 bg-night text-base font-bold text-sun">{kickoffTime(match.kickoff, tz)}</span>
         </span>
-      </span>
-      <div className="flex w-full flex-1 flex-col p-4">
-        <span className="mb-1.5 flex w-full items-center gap-2 text-xs text-mute">
-          <span className="truncate">{leagueName(match.league)}</span>
-          <span className="ml-auto">{STATUS[match.status] ?? (match.odds ? <ActionBadge action={analysis.action} /> : <Badge>No odds</Badge>)}</span>
+      </h2>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2 text-xs text-mute">
+        <span className="font-medium">{leagueName(match.league)}{STATUS[match.status] && `, ${STATUS[match.status]!.toLowerCase()}`}</span>
+        <span className="num ml-auto flex gap-x-2.5" title="Likeliest scores">
+          <span className="sr-only">Likeliest scores: </span>
+          {[...scores.wins.slice(0, 2), scores.draw].map((s) => <span key={`${s.h}:${s.a}`}><span className="font-semibold text-ink">{s.h}:{s.a}</span> {pct(s.p, 0)}</span>)}
         </span>
-        <h2 className="mb-2.5 text-2xl leading-tight text-balance">{match.home.short} vs {match.away.short}</h2>
-        <span className="-mt-2 mb-3 text-sm text-mute">
-          <span className="block">Likeliest {scores.favorite} wins:{scores.wins.map((s, i) => (
-            <span key={`${s.h}:${s.a}`}> <span className="whitespace-nowrap"><span className={cx('num', i === 0 && 'font-semibold text-ink')}>{s.h}:{s.a}</span> ({pct(s.p, 0)}){i < scores.wins.length - 1 && ','}</span></span>
-          ))}</span>
-          <span className="block">Likeliest draw: <span className="num">{scores.draw.h}:{scores.draw.a}</span> ({pct(scores.draw.p, 0)})</span>
-        </span>
-        <Picks analysis={analysis} ticked={ticked} onTick={onTick} />
-        <div className="mt-auto pt-3.5">
-          {analysis.action !== 'PASS' && analysis.best?.odds && (
-            <p className="mb-2 rounded-md border border-pos/40 px-2 py-1.5 text-sm">
-              Good value: <span className="font-semibold">{analysis.best.label}</span> at <span className="num font-semibold">{analysis.best.odds.toFixed(2)}</span>
-            </p>
-          )}
-          <button type="button" onClick={onOpen} aria-label={`Open analysis of ${match.home.short} vs ${match.away.short}`} className="py-1 text-sm font-semibold text-pos hover:underline">Open analysis</button>
-        </div>
       </div>
+      <Picks analysis={analysis} ticked={ticked} onTick={onTick} />
+      {analysis.action !== 'PASS' && analysis.best?.odds && (
+        <p className="mx-4 mb-2.5 rounded-md bg-pos/10 px-2.5 py-1.5 text-sm">
+          Good value: <span className="font-semibold">{analysis.best.label}</span> at <span className="num font-semibold">{analysis.best.odds.toFixed(2)}</span>{analysis.action === 'WAIT FOR LINEUPS' && ', but wait for lineups'}
+        </p>
+      )}
+      <Slip analysis={analysis} ticked={ticked} onTick={onTick}>
+        <button type="button" onClick={onOpen} aria-label={`Analysis of ${match.home.short} vs ${match.away.short}`} className="flex shrink-0 items-center gap-0.5 py-1 font-semibold text-pos hover:underline">Analysis<ChevronRight size={16} aria-hidden /></button>
+      </Slip>
     </article>
   )
 }

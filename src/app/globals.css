@@ -86,6 +86,3 @@
 }
 .recharts-surface:focus { outline: none; }
 
-.shirt { transition: transform 200ms ease-out; }
-button:hover .shirt-home { transform: translateX(4px) rotate(-6deg); }
-button:hover .shirt-away { transform: translateX(-4px) rotate(6deg); }

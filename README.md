@@ -86,7 +86,7 @@ The ratings clearly help with results and barely help with goal totals. In the C
 
 `src/lib/model/markets.ts` prices about 200 selections named after SportyBet's markets: results, goals, halves, combinations, corners, bookings, shots and fouls. Each card shows eight: the result, a likely goalscorer when there is one, and the picks where the match differs most from an ordinary one. Picks that repeat or contradict each other are skipped.
 
-Each card also lists the favored side's three likeliest winning scores and the likeliest draw. The single likeliest score is 1:1 in about three matches out of four, because a win is spread over many scores. Over 3,131 past matches the top winning score landed 11% of the time, the same as 1:1.
+Four picks show at first, the result and the likeliest, and the rest open on request. Each card also lists the favored side's two likeliest winning scores and the likeliest draw. The single likeliest score is 1:1 in about three matches out of four, because a win is spread over many scores. Over 3,131 past matches the top winning score landed 11% of the time, the same as 1:1.
 
 Every pick shows odds. A plain figure is the best bookmaker price in the free feeds, which cover only win, draw, loss and some goal lines. A figure with `~` is an estimate: the odds implied by the model's chance, less a typical bookmaker margin (5% on goals and results, 8% on corners, shots, bookings and fouls, 9% on scorers, taken from one SportyBet match page). Ticking picks adds them up in `src/lib/model/price-card.ts`. The total uses the chance that all of them land together, not the product of their odds, and is always an estimate for two or more picks.
 

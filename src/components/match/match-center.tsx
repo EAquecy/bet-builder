@@ -42,8 +42,8 @@ function Skeleton() {
   return (
     <div aria-busy="true" aria-label="Loading today’s matches">
       <div className="mb-6 h-8 w-72 animate-pulse rounded bg-surface" />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {Array.from({ length: 6 }, (_, i) => <div key={i} className="h-96 animate-pulse rounded-2xl bg-surface" />)}
+      <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,21.5rem),1fr))]">
+        {Array.from({ length: 6 }, (_, i) => <div key={i} className="h-72 animate-pulse rounded-2xl bg-surface" />)}
       </div>
     </div>
   )
@@ -79,7 +79,7 @@ function Slate({ saved }: { saved: SavedCard[] }) {
 
   return (
     <>
-      <div className="relative -mx-4 -mt-6 mb-5 flex h-52 items-end overflow-hidden sm:-mx-6 sm:h-60">
+      <div className="relative -mx-4 -mt-6 mb-5 flex h-36 items-end overflow-hidden sm:-mx-6 sm:h-44">
         <Stadium />
         <h1 className="relative m-4 max-w-[calc(100%-2rem)] rounded-xl bg-night px-4 py-2 text-2xl font-extrabold text-balance text-white sm:mx-6 sm:text-4xl">Today’s Slate — {slateTitle(today)}</h1>
       </div>
@@ -117,16 +117,16 @@ function Slate({ saved }: { saved: SavedCard[] }) {
       )}
 
       {shown.length > 0 && view === 'cards' && (
-        <>
-        <p className="mb-2 flex items-start gap-2 text-sm text-mute">
-          <span className="mt-1 h-3 w-6 shrink-0 rounded bg-sun" aria-hidden />
-          Each card has the eight picks that set that match apart, chosen from about 200. Highlighted ones are the likeliest, at {pct(LIKELY, 0)} or more. Likely does not mean certain, or good value at the price. Goalscorer chances assume the player starts.
-        </p>
-        <p className="mb-4 flex items-start gap-2 text-sm text-mute">
-          <span className="num w-6 shrink-0 text-center font-bold text-ink" aria-hidden>~</span>
-          Tick picks to add up their odds. Odds with ~ are our estimate of what a bookmaker would pay. Odds without it are the best bookmaker price we found, usually a day old. Neither is SportyBet’s own price. Picks in one match affect each other, so the total is not just the odds multiplied, and a bookmaker may not let you combine them all.
-        </p>
-        </>
+        <details className="mb-4 text-sm text-mute">
+          <summary className="w-fit"><span className="rounded bg-sun px-1.5 py-0.5 text-xs font-semibold text-night">Yellow</span> likeliest picks, <span className="num font-semibold text-ink">~</span> our estimated odds. <span className="underline">How to read a card</span></summary>
+          <ul className="mt-2 max-w-prose list-disc space-y-1 pl-5">
+            <li>Each match has eight picks, chosen from about 200. The first four are the result and the likeliest ones. Up to three with a chance of {pct(LIKELY, 0)} or more are marked yellow. The percentage is the chance we give a pick, and goalscorer chances assume the player starts.</li>
+            <li>The small scores next to the league are the two likeliest wins for the stronger side and the likeliest draw.</li>
+            <li>Odds with ~ are our estimate of what a bookmaker would pay. Odds without it are the best bookmaker price we found, usually a day old. Neither is SportyBet’s own price.</li>
+            <li>Tick picks to total their odds. Picks in one match affect each other, so the total is not just the odds multiplied, and a bookmaker may not let you combine them all.</li>
+            <li>Likely does not mean certain, or good value at the price.</li>
+          </ul>
+        </details>
       )}
 
       {error ? (
@@ -147,7 +147,7 @@ function Slate({ saved }: { saved: SavedCard[] }) {
       ) : view === 'risk' ? (
         <Suggestions rows={shown} />
       ) : view === 'cards' ? (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid items-start gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,21.5rem),1fr))]">
           {shown.map(({ match, analysis }) => (
             <MatchCard key={match.id} match={match} analysis={analysis} tz={timezone} onOpen={() => setOpenId(match.id)} ticked={ticked[match.id] ?? NONE} onTick={(ids) => setTicked((now) => ({ ...now, [match.id]: ids }))} />
           ))}
