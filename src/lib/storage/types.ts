@@ -37,11 +37,11 @@ export interface SettingsRepository {
   save(settings: Settings): Promise<void>
 }
 
-/** SportyBet booking codes the user made and typed in, by match id. */
+/** SportyBet booking codes the user made and typed in, by match, or by league slip and day. */
 export interface CodesRepository {
   list(): Promise<Record<string, string>>
   /** An empty code removes the saved one. */
-  save(matchId: string, code: string): Promise<void>
+  save(id: string, code: string): Promise<void>
 }
 
 export interface Repositories {

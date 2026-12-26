@@ -19,10 +19,10 @@ export const localRepositories: Repositories = {
     async list() {
       return read<Record<string, string>>(CODES, {}) ?? {}
     },
-    async save(matchId, code) {
+    async save(id, code) {
       const all = await this.list()
-      if (code) all[matchId] = code
-      else delete all[matchId]
+      if (code) all[id] = code
+      else delete all[id]
       localStorage.setItem(CODES, JSON.stringify(all))
     },
   },

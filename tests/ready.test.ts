@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readyBuilder } from '@/lib/model/ready'
+import { readyBuilder, slipPicks, slipTotal } from '@/lib/model/ready'
 
 const pick = (id: string, p: number) => ({ id, label: id, p })
 
@@ -13,5 +13,19 @@ describe('ready-made bet builder', () => {
   })
   it('leaves out bets that are not in the Bet Builder', () => {
     expect(readyBuilder([pick('fouls:Fouls o19.5', 0.9), pick('goals:o1.5', 0.8), pick('btts:yes', 0.7)], 'Hull', 'Leeds').map((x) => x.id)).not.toContain('fouls:Fouls o19.5')
+  })
+})
+
+describe('league slip', () => {
+  const slip = (...card: ReturnType<typeof pick>[]) => slipPicks(readyBuilder(card, 'Hull', 'Leeds')).map((x) => x.p)
+  it('takes the two likeliest picks from a game', () => {
+    expect(slip(pick('result:Hull win', 0.76), pick('goals:o1.5', 0.8), pick('corners:Corners o7.5', 0.9))).toEqual([0.8, 0.9])
+  })
+  it('takes one pick when the next is not highly likely', () => {
+    expect(slip(pick('result:Hull win', 0.6), pick('goals:o1.5', 0.8))).toEqual([0.8])
+  })
+  it('multiplies odds and chances across games', () => {
+    expect(slipTotal([{ odds: 1.5, p: 0.6, estimated: false }, { odds: 2, p: 0.5, estimated: true }])).toEqual({ odds: 3, p: 0.3, estimated: true })
+    expect(slipTotal([])).toBeNull()
   })
 })
