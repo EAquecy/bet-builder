@@ -51,7 +51,7 @@ SofaScore and LiveScore are not used: neither offers a public data feed.
 - Saves today's ten picks per match to `data/picks/<date>.json`, with the expected goals, chances and odds behind them. Only matches that have not kicked off are saved, and a saved match stays as it is. The one exception is `npm run predictions -- --renew`, for use after a change to the app: it saves matches again if they are at least ten minutes from kickoff. Git keeps the earlier version. The commit time shows when it was saved.
 - Marks earlier picks in `data/results/<date>.json`, using football-data.co.uk and open-matchday. A mark is kept once given. It keeps looking for a missing result for 14 days.
 
-Cards show the saved picks for the rest of the day, so the history marks what was on screen. A player who did not play counts as neither right nor wrong. A kind of pick is judged only after 50 matches. The record is evidence for changing the model, which it never does by itself.
+Cards show the saved picks until the match is over, so the history marks what was on screen. A match then moves to the history: when a feed has its result, or 2 hours and 15 minutes after kickoff, because no free source says when a match ends. Its picks wait there for the daily run to mark them, since the free results come out once a day at most. A player who did not play counts as neither right nor wrong. A kind of pick is judged only after 50 matches. The record is evidence for changing the model, which it never does by itself.
 
 ## Screens
 

@@ -42,7 +42,10 @@ function Slate({ saved }: { saved: SavedCard[] }) {
   /** Ticked picks per match, kept here so that switching views or filters does not lose them. */
   const [ticked, setTicked] = useState<Record<string, string[]>>({})
   const [openId, setOpenId] = useState<string | null>(null)
-  const { today, rows, data, error, retry } = useSlate(saved)
+  const { today, rows: all, data, error, retry } = useSlate(saved)
+  // A finished match moves to Prediction History, where its saved picks are. One without saved picks has nowhere to go.
+  const moved = all.filter(({ match }) => match.status === 'finished' && saved.some((s) => s.id === match.id && s.kickoff.slice(0, 10) === match.kickoff.slice(0, 10)))
+  const rows = all.filter((r) => !moved.includes(r))
 
   // The price filter judges the win, draw and loss odds, which the Risk level combinations do not depend on.
   const valueOnly = edge === 'ev' && view !== 'risk'
@@ -52,7 +55,7 @@ function Slate({ saved }: { saved: SavedCard[] }) {
       (!valueOnly || analysis.action !== 'PASS') &&
       (risk === 'all' || analysis.rotation.worst === risk),
   )
-  const open = rows.find((r) => r.match.id === openId)
+  const open = all.find((r) => r.match.id === openId)
   const filtered = league !== 'all' || valueOnly || risk !== 'all'
 
   return (
@@ -86,6 +89,10 @@ function Slate({ saved }: { saved: SavedCard[] }) {
         {data && <span className="num ml-auto text-sm text-mute">{shown.length} of {rows.length} matches</span>}
       </div>
 
+      {moved.length > 0 && (
+        <p className="mb-4 text-sm text-mute">{moved.length} finished {moved.length === 1 ? 'match has' : 'matches have'} moved to <Link href="/history" className="font-semibold text-ink underline">Prediction History</Link>.</p>
+      )}
+
       {valueOnly && shown.length > 0 && (
         <div className="mb-4">
           <Notice tone="pos" title={`${shown.length} of ${rows.length} matches ${shown.length === 1 ? 'has' : 'have'} good value`}>
@@ -118,7 +125,7 @@ function Slate({ saved }: { saved: SavedCard[] }) {
         <Skeleton />
       ) : shown.length === 0 ? (
         <div className="rounded-2xl border border-line bg-surface px-5 py-14 text-center">
-          <p className="font-medium">{!rows.length ? 'No matches today in these leagues' : valueOnly ? 'No good value here right now' : 'No matches fit these filters'}</p>
+          <p className="font-medium">{moved.length > 0 && !rows.length ? 'Today’s matches have all finished' : !rows.length ? 'No matches today in these leagues' : valueOnly ? 'No good value here right now' : 'No matches fit these filters'}</p>
           {valueOnly && <p className="mt-1 text-sm text-mute">No odds pay clearly more than the model thinks they should.</p>}
           {filtered && rows.length > 0 && (
             <Button className="mt-4" onClick={() => { setLeague('all'); setEdge('all'); setRisk('all') }}>Clear filters</Button>

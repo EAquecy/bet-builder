@@ -46,15 +46,19 @@ function Builders({ saved }: { saved: SavedCard[] }) {
 const vs = ({ match }: SlateRow) => `${match.home.short} v ${match.away.short}`
 
 function League({ slipId, name, rows, tz }: { slipId: string; name: string; rows: SlateRow[]; tz: string }) {
-  // The page can stay open past kickoff, so the clock decides as well as the feed.
-  const isOpen = ({ match }: SlateRow) => match.status === 'scheduled' && Date.parse(match.kickoff) > new Date().getTime()
-  const open = rows.filter(isOpen)
-  const closed = rows.filter((r) => !isOpen(r))
+  const open = rows.filter((r) => r.match.status === 'scheduled')
+  const playing = rows.filter((r) => r.match.status === 'started')
+  const finished = rows.filter((r) => r.match.status === 'finished')
   return (
     <section className="mb-8">
       <h2 className="mb-3 text-2xl font-bold">{name}</h2>
       {open.length > 0 && <Slip key={slipId} id={slipId} name={name} singles={!BUILDER_LEAGUES.includes(open[0]!.match.league)} rows={open} tz={tz} />}
-      {closed.length > 0 && <p className={cx('text-sm text-mute', open.length > 0 && 'mt-3')}>Already started: {closed.map(vs).join(', ')}. Their picks are in <Link href="/history" className="underline">Prediction History</Link>.</p>}
+      {(playing.length > 0 || finished.length > 0) && (
+        <p className={cx('text-sm text-mute', open.length > 0 && 'mt-3')}>
+          {playing.length > 0 && <>In play: {playing.map(vs).join(', ')}. </>}
+          {finished.length > 0 && <>Finished: {finished.map(vs).join(', ')}. Their picks are in <Link href="/history" className="underline">Prediction History</Link>.</>}
+        </p>
+      )}
     </section>
   )
 }

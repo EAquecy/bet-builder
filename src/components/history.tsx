@@ -2,11 +2,13 @@
 
 import { Check, Clock, Minus, X } from 'lucide-react'
 import { useState } from 'react'
-import { dateIn, slateTitle } from '@/lib/data/dates'
+import { slateTitle } from '@/lib/data/dates'
+import { isOver } from '@/lib/data/status'
 import { LEAGUES, leagueName } from '@/lib/data/types'
 import { pct } from '@/lib/format'
 import { MIN_MATCHES, tally, type ReviewedDay, type ReviewedMatch, type ReviewedPick, type TypeRecord } from '@/lib/history/review'
 import { useApp, type LeagueFilter } from './app-state'
+import { useNow } from './use-now'
 import { Badge, PageTitle, Panel, cx, td, th, type Tone } from './ui'
 
 const MARKS = {
@@ -98,12 +100,13 @@ function Day({ day, open }: { day: ReviewedDay; open: boolean }) {
 }
 
 export function History({ days, types }: { days: ReviewedDay[]; types: TypeRecord[] }) {
-  const { ready, timezone } = useApp()
+  const { ready } = useApp()
+  const now = useNow()
   const [league, setLeague] = useState<LeagueFilter>('all')
   if (!ready) return <div aria-busy="true" aria-label="Loading prediction history" className="h-96 animate-pulse rounded-2xl bg-surface" />
-  const today = dateIn(timezone)
-  const waiting = days.filter((d) => d.date >= today).reduce((a, d) => a + d.matches.length, 0)
-  const past = days.filter((d) => d.date < today)
+  // A match appears once it is over, the same day. Its marks follow when the free feeds publish the result.
+  const past = days.map((d) => ({ ...d, matches: d.matches.filter((m) => m.result || isOver(m.saved.kickoff, now)) })).filter((d) => d.matches.length)
+  const waiting = days.reduce((a, d) => a + d.matches.length, 0) - past.reduce((a, d) => a + d.matches.length, 0)
   const shown = past.map((d) => ({ ...d, matches: d.matches.filter((m) => league === 'all' || m.saved.league === league) })).filter((d) => d.matches.length)
   const present = LEAGUES.filter((l) => past.some((d) => d.matches.some((m) => m.saved.league === l.id)))
   return (
@@ -117,14 +120,14 @@ export function History({ days, types }: { days: ReviewedDay[]; types: TypeRecor
           </select>
         )}
       >
-        Every pick is saved before kickoff, never changed afterwards, and marked once the result is in. The percentage beside a pick is the chance we gave it.
+        Matches move here when they finish. Every pick is saved before kickoff, never changed afterwards, and marked the next morning, or as soon after that as the result is in our free sources. The percentage beside a pick is the chance we gave it.
       </PageTitle>
       {types.length > 0 && <Learning types={types} />}
       {shown.length > 0 ? shown.map((d, i) => <Day key={d.date} day={d} open={i === 0} />) : (
         <div className="rounded-2xl border border-line bg-surface px-5 py-14 text-center">
           <p className="font-medium">The history starts today</p>
           <p className="mx-auto mt-1 max-w-prose text-sm text-mute">
-            {waiting ? `Today’s picks for ${waiting} matches are saved. They appear here tomorrow with green ticks and red crosses, once the results are in.` : 'Picks appear here the day after they are made, once the results are in.'}
+            {waiting ? `The picks for ${waiting} matches are saved. Each match moves here when it finishes.` : 'Each match moves here when it finishes.'}
           </p>
         </div>
       )}

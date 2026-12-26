@@ -9,7 +9,7 @@ import { priceCard, type Price } from '@/lib/model/price-card'
 import { matchKits } from '@/lib/kits'
 import { pct } from '@/lib/format'
 import { onSportyBet } from '@/lib/sportybet'
-import { Tip, cx } from '../ui'
+import { Badge, Tip, cx } from '../ui'
 import { Shirt } from '../kit'
 
 const STATUS = { scheduled: null, started: 'In play', finished: 'Finished', postponed: 'Postponed' } as const
@@ -149,7 +149,8 @@ export function MatchCard({ match, analysis, tz, onOpen, ticked, onTick }: Props
         </span>
       </h2>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2 text-xs text-mute">
-        <span className="font-medium">{leagueName(match.league)}{STATUS[match.status] && `, ${STATUS[match.status]!.toLowerCase()}`}</span>
+        <span className="font-medium">{leagueName(match.league)}</span>
+        {STATUS[match.status] && <Badge tone={match.status === 'started' ? 'warn' : 'plain'}>{STATUS[match.status]}</Badge>}
         <span className="num ml-auto flex gap-x-2.5">
           <span className="sr-only">Scores that fit this match: </span>
           {shown.map((s) => <span key={`${s.h}:${s.a}`}><span className="font-semibold text-ink">{s.h}:{s.a}</span> {pct(s.p, 0)}</span>)}
