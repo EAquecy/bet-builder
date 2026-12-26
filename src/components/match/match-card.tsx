@@ -31,7 +31,6 @@ function Where({ id, label, match }: { id: string; label: string; match: Match }
     <>
       <span className="block">{at.path.slice(0, -1).join(' › ')}</span>
       <span className="block font-semibold text-ink">{at.path.at(-1)}</span>
-      {at.path[0] === 'All' && <span className="mt-1 block">Only seen under All on the match page, so it may not be in the Bet Builder.</span>}
       {at.note && <span className="mt-1 block">{at.note}</span>}
     </>
   ) : 'We have not seen this bet on SportyBet yet.'

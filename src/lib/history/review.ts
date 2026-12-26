@@ -26,7 +26,7 @@ export interface ReviewedDay {
 }
 
 const STAT_NAMES: Record<StatKey, [one: string, many: string]> = {
-  corners: ['corner', 'corners'], shots: ['shot', 'shots'], shotsOnTarget: ['shot on target', 'shots on target'], cards: ['booking point', 'booking points'], fouls: ['foul', 'fouls'],
+  corners: ['corner', 'corners'], shots: ['shot', 'shots'], shotsOnTarget: ['shot on target', 'shots on target'], cards: ['booking', 'bookings'], fouls: ['foul', 'fouls'],
   offsides: ['offside', 'offsides'], saves: ['save', 'saves'], reds: ['red card', 'red cards'],
 }
 const countOf = (n: number, key: StatKey) => `${n} ${STAT_NAMES[key][n === 1 ? 0 : 1]}`
@@ -40,7 +40,7 @@ function topicOf(id: string): Topic {
   if (group === 'player') return 'player'
   if (!isGroup(group)) return 'goals'
   if (sectionOf(group) === 'Corners') return 'corners'
-  if (group === 'cardResult') return 'cards'
+  if (group === 'cardResult' || group === 'points') return 'cards'
   if (group === 'shots' || group === 'shotsOnTarget' || group === 'cards' || group === 'fouls' || group === 'offsides' || group === 'saves' || group === 'reds') return group
   if (sectionOf(group) === 'Halves') return 'halves'
   return sectionOf(group) === 'Main' || group === 'lead' ? 'result' : 'goals'
@@ -61,6 +61,10 @@ function actual(id: string, saved: SavedMatch, r: MatchResult): string | null {
   }
   if (topic === 'halves') return r.ht ? `half-time ${score(r.ht)}, final ${score(r.ft)}` : `final ${score(r.ft)}`
   if (topic === 'result' || topic === 'goals') return `final ${score(r.ft)}`
+  if (id.startsWith('points:') && r.yellows && r.reds) {
+    const [y, reds] = [r.yellows[0]!, r.reds]
+    return `${(y[0] + y[1]) * 10 + (reds[0] + reds[1]) * 25} booking points`
+  }
   const n = r.stats[topic]
   if (!n) return null
   // Team lines start with the club's name.

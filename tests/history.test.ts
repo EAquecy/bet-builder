@@ -39,8 +39,18 @@ describe('marking', () => {
     const csv = finalRows('epl', 'Div,Date,HomeTeam,AwayTeam,FTHG,FTAG,HTHG,HTAG,HY,AY,HR,AR,HC,AC\nE0,26/12/2026,Man United,Tottenham,2,1,1,0,1,2,0,1,5,6', 'csv')
     const other = finalRows('epl', 'date,home,away,ft_home,ft_away,ht_home,ht_away,home_corners,away_corners,home_xg,away_xg\n2026-12-26,Man Utd,Spurs,2,1,1,0,9,9,1.5,0.7', 'matchday')
     const m = { ...saved, home: 'Man United', away: 'Tottenham' }
-    expect(findFinal(m, [...csv, ...other])).toEqual({ ft: [2, 1], ht: [1, 0], xg: [1.5, 0.7], reds: [0, 1], stats: { corners: [5, 6], cards: [1, 4], reds: [0, 1] } })
+    expect(findFinal(m, [...csv, ...other])).toEqual({ ft: [2, 1], ht: [1, 0], xg: [1.5, 0.7], reds: [0, 1], yellows: [[1, 2], [1, 1]], stats: { corners: [5, 6], cards: [1, 4], reds: [0, 1] } })
     expect(findFinal({ ...m, kickoff: '2027-01-20T15:00:00Z' }, csv)).toBeNull()
+  })
+  it('leaves a second yellow out of booking points, as SportyBet does', () => {
+    const m = { ...saved, home: 'Man United', away: 'Tottenham', card: ['points:o35.5', 'points:o45.5', 'points:u65.5'].map((id) => pick(id)) }
+    const csv = finalRows('epl', 'Div,Date,HomeTeam,AwayTeam,FTHG,FTAG,HY,AY,HR,AR\nE0,26/12/2026,Man United,Tottenham,2,1,1,2,0,1', 'csv')
+    const other = (yellows: number) => finalRows('epl', `date,home,away,ft_home,ft_away,home_yellow,away_yellow,home_red,away_red\n2026-12-26,Man Utd,Spurs,2,1,1,${yellows},0,1`, 'matchday')
+    const marks = (rows: typeof csv) => settle(m, findFinal(m, rows)!, []).marks
+    // 55 points for a straight red, 45 for two yellows. One source cannot tell which.
+    expect(marks(csv)).toEqual(['right', null, 'right'])
+    expect(marks([...csv, ...other(0)])).toEqual(['right', 'wrong', 'right'])
+    expect(marks([...csv, ...other(2)])).toEqual(['right', 'right', 'right'])
   })
   it('marks each kind of player bet', () => {
     const m = { ...saved, card: ['shots2', 'onTarget2', 'fouls2', 'assists1', 'involved1'].map((line) => pick(`player:${home}:A Striker:${line}`)) }

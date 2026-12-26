@@ -95,7 +95,7 @@ The ratings clearly help with results and barely help with goal totals. In the C
 
 ### Markets, card picks and suggested bet builders
 
-`src/lib/model/markets.ts` prices about 300 selections named after SportyBet's markets: results, goals, halves, combinations, corners, bookings, first and last goal, leading at any time (1UP and 2UP), shots, saves, offsides and fouls. `src/lib/data/public/players.ts` adds goals, assists, shots, fouls and bookings for each regular starter. Each card has ten picks. It leads with what most people look for: the result, total goals, goals by one side, corners, then goals by the other side unless that would clash with the result. The rest are a likely goalscorer when there is one, up to two other player picks that stand out, and the picks where the match differs most from an ordinary one. Picks that repeat or contradict each other are skipped.
+`src/lib/model/markets.ts` prices about 300 selections named after SportyBet's markets: results, goals, halves, combinations, corners, bookings, first and last goal, leading at any time (1UP and 2UP), shots, saves and offsides. SportyBet's Bet Builder has fouls for players only, so match fouls are left out. `src/lib/data/public/players.ts` adds goals, assists, shots, fouls and bookings for each regular starter. Each card has ten picks. It leads with what most people look for: the result, total goals, goals by one side, corners, then goals by the other side unless that would clash with the result. The rest are a likely goalscorer when there is one, up to two other player picks that stand out, and the picks where the match differs most from an ordinary one. Picks that repeat or contradict each other are skipped.
 
 The first four picks show at once and the rest open on request. Each card also shows three scores that fit the match: likely here, and more so than in an ordinary match. On 4,091 past matches one of the three landed 31% of the time, against 34% for the three likeliest, which are nearly the same everywhere. The single likeliest score is 1:1 in about three matches out of four, because a win is spread over many scores. Over 3,131 past matches the top winning score landed 11% of the time, the same as 1:1.
 
@@ -123,6 +123,8 @@ Every test below predicts a match only from earlier ones. Card picks and combina
 | Player to assist | 8% | 8% | 10,369 |
 | Player with 1+ fouls | 59% | 61% | 10,369 |
 | Player to be carded | 17% | 18% | 10,369 |
+
+Booking points follow SportyBet's rule: 10 for a yellow, 25 for a red, and nothing for a second yellow that leads to a red. On 3,904 matches from 2025-26 and 2026-27, over 35.5 was expected in 60% and happened in 58 to 60%, and over 45.5 in 42% against 40 to 42%. The ranges are there because the results alone don't say which reds came from two yellows. When marking picks, the two result sources together do.
 
 The player, offsides and saves settings were chosen on the same 2026-27 matches, so expect those to do a little worse from here. Player bookings and red cards beat a flat guess only slightly or not at all, so they are listed but never put on a card. Bets on the order of goals assume that within a half any order is as likely as another. In 408 matches where both sides scored, the home side was expected to score first in 53% and did in 56%.
 

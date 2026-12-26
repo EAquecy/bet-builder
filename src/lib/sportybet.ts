@@ -1,6 +1,6 @@
 /**
  * Where to find each pick on SportyBet. Tabs and names come from pages a user captured in December 2026.
- * Markets seen under a Bet Builder tab name that tab. The rest were only seen in the match page's full list, under All.
+ * The user confirmed that the rest are in the Bet Builder too. Their tab is not known, so those point to All, which lists everything.
  */
 import { PLAYER_LINES } from './data/public/players'
 
@@ -12,7 +12,13 @@ export interface Location {
 
 const LINE = /([ou])([\d.]+)$/
 const builder = (tab: string, market: string, option: string): Location => ({ path: ['Bet Builder', tab, market, option] })
-const full = (market: string, option: string): Location => ({ path: ['All', market, option] })
+const full = (market: string, option: string): Location => ({ path: ['Bet Builder', 'All', market, option] })
+
+/** What it takes to pass each line, in cards. */
+const POINTS: Record<string, string> = {
+  25.5: 'Three yellows pass 25.5, or a red and one yellow. ', 35.5: 'Four yellows pass 35.5, or a red and two yellows. ', 45.5: 'Five yellows pass 45.5, or a red and three yellows. ',
+  55.5: 'Six yellows pass 55.5, or a red and four yellows. ', 65.5: 'Seven yellows pass 65.5, or a red and five yellows. ',
+}
 
 const PLAYER_MARKETS: Record<(typeof PLAYER_LINES)[number]['key'], [tab: string, market: string]> = {
   goals: ['Players', 'Player goals (incl. overtime)'], involved: ['Players', 'To Score or/and Assist'], assists: ['Players', 'Player assists (incl. Overtime)'], shots: ['Players', 'Player shots (incl. overtime)'],
@@ -112,13 +118,15 @@ export function onSportyBet(id: string, home: string, away: string): Location | 
     case 'cornerHandicap': return builder('Corners', 'Corner Handicap', spread)
     case 'cornerRange': return builder('Corners', 'Corner Range', rest === '12' ? '12+' : rest)
     case 'cards': return builder('Bookings', 'Bookings - Over/Under', total)
+    case 'points': return { ...builder('Bookings', 'Booking Points-Over/Under', total), note: `A yellow card is 10 points and a red is 25. ${POINTS[line![2]!] ?? ''}A second yellow that leads to a red is not counted.` }
     case 'cardResult': return builder('Bookings', 'Bookings 1X2', sideOption)
     case 'reds': return builder('Bookings', 'Sending Off', yes)
     case 'saves':
       // SportyBet was only seen to offer saves for one goalkeeper, counted from a number upward.
       return side && line?.[1] === 'o' ? { ...full('Player Saves', `${club}’s goalkeeper, ${Math.ceil(Number(line[2]))}+`), note: 'This counts one goalkeeper, so it differs if the keeper is replaced.' } : null
-    case 'shots': case 'shotsOnTarget': case 'offsides': case 'fouls': {
-      const what = { shots: 'Shots', shotsOnTarget: 'Shots on Target', offsides: 'Offsides', fouls: 'Fouls' }[group]
+    case 'fouls': return { path: ['Markets', 'All', ...(line ? ['Fouls Over/Under', total] : ['Fouls 1X2', sideOption])], note: 'Not in the Bet Builder, which has fouls for players only.' }
+    case 'shots': case 'shotsOnTarget': case 'offsides': {
+      const what = { shots: 'Shots', shotsOnTarget: 'Shots on Target', offsides: 'Offsides' }[group]
       return line ? full(`${side ? `${Side} Team ` : ''}${what} Over/Under`, total) : full(`${what} 1X2`, sideOption)
     }
     default: return null

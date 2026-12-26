@@ -2,7 +2,7 @@ import type { LeagueId } from '../data/types'
 import type { StatForecast, StatKey } from '../data/public/team-stats'
 import type { CardPick, LikelyScores } from '../model/analyse'
 
-type Pair = [home: number, away: number]
+export type Pair = [home: number, away: number]
 
 /** Everything known about a match before kickoff. Written once and never changed. */
 export interface SavedMatch {
@@ -40,6 +40,8 @@ export interface FinalScore {
   xg: Pair | null
   reds: Pair | null
   stats: Partial<Record<StatKey, Pair>>
+  /** Yellow cards on each side, leaving out a second one that led to a red. Several when the sources leave it open. */
+  yellows?: Pair[]
   /** Scorelines known to have come up on the way, in order. Often incomplete. */
   run?: Pair[]
 }

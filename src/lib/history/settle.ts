@@ -6,7 +6,7 @@ import { number, pair, parseCsv } from '../data/public/records'
 import { STATS } from '../data/public/team-stats'
 import { analyse } from '../model/analyse'
 import { countModel, buildLegs, runsOf, type Leg } from '../model/markets'
-import type { FinalScore, Mark, MatchResult, PlayerLine, SavedMatch } from './types'
+import type { FinalScore, Mark, MatchResult, Pair, PlayerLine, SavedMatch } from './types'
 
 const round = (x: number) => Math.round(x * 1e4) / 1e4
 
@@ -26,7 +26,9 @@ export function savePrediction(match: Match, now: Date): SavedMatch {
   }
 }
 
-export interface FinalRow extends FinalScore {
+export interface FinalRow extends Omit<FinalScore, 'yellows'> {
+  /** Yellow cards as this source counts them. */
+  shown?: { source: keyof typeof COLUMNS; yellows: Pair }
   league: LeagueId
   date: string
   home: string
@@ -61,7 +63,7 @@ export function finalRows(league: LeagueId, text: string, source: keyof typeof C
     const xg: [number, number] = [number(row, c.xg[0]), number(row, c.xg[1])]
     const run = goalRuns.get(`${row.date}|${row.home}|${row.away}`)
     return [{
-      league, date, home: clubName(league, row[c.home]!), away: clubName(league, row[c.away]!), ft, ht: get(c.ht), xg: xg.every((x) => x >= 0) ? xg : null, reds, ...(run ? { run } : {}),
+      league, date, home: clubName(league, row[c.home]!), away: clubName(league, row[c.away]!), ft, ht: get(c.ht), xg: xg.every((x) => x >= 0) ? xg : null, reds, ...(yellows ? { shown: { source, yellows } } : {}), ...(run ? { run } : {}),
       stats: Object.fromEntries(Object.entries({
         corners: get(c.corners), shots: get(c.shots), shotsOnTarget: get(c.shotsOnTarget), fouls: get(c.fouls), offsides: c.offsides && get(c.offsides), saves: c.saves && get(c.saves), reds,
         // SportyBet counts a yellow card as one booking and a red as two.
@@ -74,13 +76,32 @@ export function finalRows(league: LeagueId, text: string, source: keyof typeof C
 /** Sources can date a late kickoff a day apart. A match played later than that was postponed, so its picks stay open. */
 const sameDay = (date: string, kickoff: string) => Math.abs(Date.parse(`${date}T12:00:00Z`) - Date.parse(kickoff)) <= 36 * 3_600_000
 
+/**
+ * SportyBet counts the first yellow of a player sent off for two, but not the second. football-data.co.uk counts both and open-matchday
+ * neither, found by comparing 880 matches. Together they settle it. With one source, a red may or may not have come from two yellows.
+ */
+function possibleYellows(rows: readonly FinalRow[], reds: Pair): Pair[] {
+  const seen = (source: keyof typeof COLUMNS) => rows.find((r) => r.shown?.source === source)?.shown!.yellows
+  const [both, neither] = [seen('csv'), seen('matchday')]
+  const options = ([0, 1] as const).map((i) => {
+    const gap = both && neither ? both[i] - neither[i] : null
+    if (gap === 0) return [both![i]]
+    if (gap !== null && gap > 0 && gap % 2 === 0 && gap / 2 <= reds[i]) return [neither![i] + gap / 2]
+    const from = both ?? neither
+    return from ? Array.from({ length: reds[i] + 1 }, (_, n) => n).filter((n) => !both || from[i] >= 2 * n).map((n) => from[i] + (both ? -n : n)) : []
+  })
+  return options[0]!.flatMap((h) => options[1]!.map((a): Pair => [h, a]))
+}
+
 /** The first source that knows a figure wins. */
 export function findFinal(saved: SavedMatch, rows: readonly FinalRow[]): FinalScore | null {
   const own = rows.filter((r) => r.league === saved.league && r.home === saved.home && r.away === saved.away && sameDay(r.date, saved.kickoff))
   if (!own.length) return null
   const first = <T,>(get: (r: FinalRow) => T | null) => own.map(get).find((x) => x !== null) ?? null
   const run = first((r) => r.run ?? null)
-  return { ...(run ? { run } : {}), ft: own[0]!.ft, ht: first((r) => r.ht), xg: first((r) => r.xg), reds: first((r) => r.reds), stats: Object.assign({}, ...own.map((r) => r.stats).reverse()) }
+  const reds = first((r) => r.reds)
+  const yellows = reds ? possibleYellows(own, reds) : []
+  return { ...(run ? { run } : {}), ...(yellows.length ? { yellows } : {}), ft: own[0]!.ft, ht: first((r) => r.ht), xg: first((r) => r.xg), reds, stats: Object.assign({}, ...own.map((r) => r.stats).reverse()) }
 }
 
 const ORDINARY = { home: 5, away: 5, spread: 1.5, average: { home: 5, away: 5 } }
@@ -93,6 +114,11 @@ export function legsFor(m: SavedMatch): Leg[] {
 
 function decide(leg: Leg, final: FinalScore): Mark {
   if (leg.kind === 'player') return null
+  if (leg.kind === 'cards' && final.yellows && final.reds) {
+    const count = (each: number, red: number) => final.yellows!.map((y): Pair => [y[0] * each + final.reds![0] * red, y[1] * each + final.reds![1] * red])
+    const answers = new Set(leg.onPoints ? count(10, 25).map((n) => leg.onPoints!(...n)) : count(1, 2).map((n) => leg.event(...n, 0, 0, 0)))
+    return answers.size > 1 ? null : answers.has(true) ? 'right' : 'wrong'
+  }
   if (leg.kind !== 'score') {
     const n = final.stats[leg.kind]
     return n ? (leg.event(n[0], n[1], 0, 0, 0) ? 'right' : 'wrong') : null

@@ -63,7 +63,9 @@ const GROUPS = {
   cornerResult: ['Corners 1X2', 'Corners', 'corners'],
   cornerHandicap: ['Corner Handicap', 'Corners', 'corners'],
   cornerRange: ['Corner Range', 'Corners', 'corners'],
-  cards: ['Bookings Over/Under', 'Bookings', 'cards'],
+  points: ['Booking Points Over/Under', 'Bookings', 'cards'],
+  // Nearly the same bet as booking points, so a card never carries it.
+  cards: ['Bookings Over/Under', 'Bookings', 'none'],
   cardResult: ['Bookings 1X2', 'Bookings', 'cards'],
   reds: ['Sending Off', 'Bookings', 'none'],
   lead: ['To Lead at Any Time (1UP and 2UP)', 'Specials', 'order'],
@@ -71,14 +73,15 @@ const GROUPS = {
   shotsOnTarget: ['Shots on Target', 'Specials', 'shots'],
   saves: ['Goalkeeper Saves', 'Specials', 'shots'],
   offsides: ['Offsides', 'Specials', 'offsides'],
-  fouls: ['Fouls', 'Specials', 'cards'],
+  // SportyBet's Bet Builder has fouls for players only. Kept so that picks saved before this was known can be marked.
+  fouls: ['Fouls', 'Specials', 'none'],
   player: ['Players', 'Specials', 'player'],
 } as const satisfies Record<string, readonly [title: string, section: (typeof SECTIONS)[number], theme: string]>
 
 export type LegGroup = keyof typeof GROUPS
 export const isGroup = (x: string): x is LegGroup => x in GROUPS
 export const sectionOf = (group: LegGroup) => GROUPS[group][1]
-export const MARKET_GROUPS = (Object.keys(GROUPS) as LegGroup[]).map((key) => ({ key, title: GROUPS[key][0], section: GROUPS[key][1] }))
+export const MARKET_GROUPS = (Object.keys(GROUPS) as LegGroup[]).filter((key) => key !== 'fouls').map((key) => ({ key, title: GROUPS[key][0], section: GROUPS[key][1] }))
 
 export interface Leg {
   id: string
@@ -96,6 +99,8 @@ export interface Leg {
   order?: true
   /** Set when `odds` is worked out from other prices, not quoted for this pick. */
   derived?: true
+  /** Decides the pick from each side's booking points, which can differ from its bookings when players are sent off. */
+  onPoints?: (home: number, away: number) => boolean
   /** The stake comes back when this happens, so `model` counts only the other outcomes. */
   refund?: MatchEvent
 }
@@ -394,6 +399,13 @@ export function buildLegs({ home, away, states, market, counts, marketCorners, o
   }
   lines('cards', 'Bookings ', (h, a) => h + a, [2.5, 3.5, 4.5, 5.5], [], 'cards')
   most('cardResult', 'cards', 'bookings')
+  // 10 for a yellow and 25 for a red. Passing 35.5 takes four bookings, a red counting as two, unless there are two reds and no yellow.
+  for (const n of [2, 3, 4, 5, 6]) {
+    const line = n * 10 + 5.5
+    add('points', `o${line}`, `Booking points over ${line}`, (h, a) => h + a > n, null, 'cards')
+    add('points', `u${line}`, `Booking points under ${line}`, (h, a) => h + a <= n, null, 'cards')
+    for (const [leg, over] of [[legs.at(-2), true], [legs.at(-1), false]] as const) if (leg?.group === 'points') leg.onPoints = (h, a) => h + a > line === over
+  }
   add('reds', 'yes', 'A player is sent off', (h, a) => h + a > 0, null, 'reds')
   add('reds', 'no', 'Nobody is sent off', (h, a) => h + a === 0, null, 'reds')
   most('fouls', 'fouls', 'fouls')
@@ -459,7 +471,7 @@ export function pickForCard(legs: readonly Leg[], states: States, count: number,
     for (const leg of pool) {
       if (chosen.length >= count) return chosen
       const theme = GROUPS[leg.group][2]
-      // Shots, shots on target and saves rise and fall together, and so do fouls and bookings. The totals treat different counts as unrelated.
+      // Shots, shots on target and saves rise and fall together, and so do the kinds of booking. The totals treat different counts as unrelated.
       if (leg.kind !== 'score' && chosen.some((x) => x.kind !== leg.kind && GROUPS[x.group][2] === theme)) continue
       if (chosen.includes(leg) || (leg.group === 'result' && chosen.some((x) => x.group === 'result')) || chosen.filter((x) => GROUPS[x.group][2] === theme).length >= perTheme) continue
       if (chosen.some((x) => { const r = overlap(x, leg, states); return r > limit || r < -0.35 })) continue
