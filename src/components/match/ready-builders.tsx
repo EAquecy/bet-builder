@@ -4,10 +4,10 @@ import { Check, Copy } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { kickoffTime, shiftDate, slateTitle } from '@/lib/data/dates'
-import { LEAGUES } from '@/lib/data/types'
+import { LEAGUES, type LeagueId } from '@/lib/data/types'
 import { pct } from '@/lib/format'
 import { priceCard, type Price } from '@/lib/model/price-card'
-import { readyBuilder, slipPicks, slipTotal, type ReadyPick } from '@/lib/model/ready'
+import { readyBuilder, singlePick, slipPicks, slipTotal, type ReadyPick } from '@/lib/model/ready'
 import { repositories, type SlipMarks } from '@/lib/storage'
 import { useApp } from '../app-state'
 import { Button, Notice, Segmented, cx } from '../ui'
@@ -53,17 +53,23 @@ function League({ slipId, name, rows, tz }: { slipId: string; name: string; rows
   return (
     <section className="mb-8">
       <h2 className="mb-3 text-2xl font-bold">{name}</h2>
-      {open.length > 0 && <Slip key={slipId} id={slipId} name={name} rows={open} tz={tz} />}
+      {open.length > 0 && <Slip key={slipId} id={slipId} name={name} singles={!BUILDER_LEAGUES.includes(open[0]!.match.league)} rows={open} tz={tz} />}
       {closed.length > 0 && <p className={cx('text-sm text-mute', open.length > 0 && 'mt-3')}>Already started: {closed.map(vs).join(', ')}. Their picks are in <Link href="/history" className="underline">Prediction History</Link>.</p>}
     </section>
   )
 }
 
+/** SportyBet Ghana's front page. No address opens a slip with picks in it, short of a booking code. */
+const SPORTYBET = 'https://www.sportybet.com/gh/'
+
 const toggled = (off: string[], id: string) => (off.includes(id) ? off.filter((x) => x !== id) : [...off, id])
 const pickLines = (row: SlateRow, picks: readonly ReadyPick[]) => [vs(row), ...picks.map((x) => `${x.label}: ${x.path.join(' › ')}`)].join('\n')
 
+/** These leagues' slips use SportyBet's Bet Builder. The others have one ordinary pick per game. */
+const BUILDER_LEAGUES: readonly LeagueId[] = ['epl']
+
 /** One long slip for a league: the likeliest picks from each game that has not started. */
-function Slip({ id, name, rows, tz }: { id: string; name: string; rows: SlateRow[]; tz: string }) {
+function Slip({ id, name, singles, rows, tz }: { id: string; name: string; singles: boolean; rows: SlateRow[]; tz: string }) {
   const [{ off, added }, setMarks] = useState<SlipMarks>({ off: [], added: [] })
   const [adding, setAdding] = useState(false)
   // Phones often reload the page after a visit to another app, so ticks are saved.
@@ -80,10 +86,11 @@ function Slip({ id, name, rows, tz }: { id: string; name: string; rows: SlateRow
   const title = `${name} bet slip`
   const games = useMemo(() => rows.map((row) => {
     const { match, analysis } = row
+    const names = [match.home.short, match.away.short] as const
     // A slip with one game still needs two picks to make a bet builder.
-    const picks = slipPicks(readyBuilder(analysis.card, match.home.short, match.away.short), rows.length > 1 ? 1 : 2)
+    const picks = singles ? singlePick(analysis.card, ...names) : slipPicks(readyBuilder(analysis.card, ...names), rows.length > 1 ? 1 : 2)
     return { row, picks, ...priceCard(analysis, picks), key: (x: ReadyPick) => `${match.id}|${x.id}` }
-  }).filter((g) => g.picks.length), [rows])
+  }).filter((g) => g.picks.length), [rows, singles])
   const kept = games.map((g) => ({ ...g, kept: g.picks.filter((x) => !off.includes(g.key(x))) })).filter((g) => g.kept.length)
   const totals = kept.map((g) => g.total(g.kept.map((x) => x.id)))
   const total = totals.includes(null) ? null : slipTotal(totals.flatMap((t) => t ?? []))
@@ -98,17 +105,18 @@ function Slip({ id, name, rows, tz }: { id: string; name: string; rows: SlateRow
       {adding && (
         <div className="border-b border-line bg-canvas px-4 py-2.5 text-sm">
           <p className="flex items-center gap-3"><span className="min-w-0 flex-1 font-semibold" aria-live="polite">{done === count ? 'All added. Now get your code in SportyBet.' : `${done} of ${count} added`}</span>{done > 0 && <button type="button" onClick={() => change({ off, added: [] })} className="font-semibold text-pos hover:underline">Start again</button>}</p>
-          <p className="mt-0.5 text-mute">In SportyBet, open each game’s Bet Builder and follow the steps. Tap a pick here once you’ve added it.</p>
+          <p className="mt-0.5 text-mute">{singles ? 'Open each game on SportyBet and tap the pick under Markets.' : 'Open each game’s Bet Builder on SportyBet and follow the steps.'} Tick it here once you’ve added it. <a href={SPORTYBET} target="_blank" rel="noreferrer" className="font-semibold whitespace-nowrap text-pos underline">Open SportyBet</a></p>
         </div>
       )}
       {(adding ? kept : games).map((g) => (
-        <section key={g.row.match.id} className="border-b border-line px-1.5 pt-2.5 pb-1.5">
-          <h4 className="flex gap-3 px-2.5 font-display text-base font-bold"><span className="min-w-0 flex-1">{vs(g.row)}</span><span className="num text-sm font-semibold text-mute">{kickoffTime(g.row.match.kickoff, tz)}</span></h4>
+        <section key={g.row.match.id} className={cx('border-b border-line px-1.5', singles ? 'py-0.5' : 'pt-2.5 pb-1.5')}>
+          {!singles && <h4 className="flex gap-3 px-2.5 font-display text-base font-bold"><span className="min-w-0 flex-1">{vs(g.row)}</span><span className="num text-sm font-semibold text-mute">{kickoffTime(g.row.match.kickoff, tz)}</span></h4>}
           <ul>
             {g.picks.map((x, i) => {
               const key = g.key(x)
-              if (!adding) return <PickRow key={x.id} pick={x} price={g.prices[i]!} on={!off.includes(key)} toggle={() => change({ off: toggled(off, key), added: added.filter((y) => y !== key) })} />
-              return off.includes(key) ? null : <StepRow key={x.id} pick={x} done={added.includes(key)} toggle={() => change({ off, added: toggled(added, key) })} />
+              const game = singles ? `${vs(g.row)}, ${kickoffTime(g.row.match.kickoff, tz)}` : undefined
+              if (!adding) return <PickRow key={x.id} pick={x} game={game} price={g.prices[i]!} on={!off.includes(key)} toggle={() => change({ off: toggled(off, key), added: added.filter((y) => y !== key) })} />
+              return off.includes(key) ? null : <StepRow key={x.id} pick={x} game={game} done={added.includes(key)} toggle={() => change({ off, added: toggled(added, key) })} />
             })}
           </ul>
         </section>
@@ -130,14 +138,15 @@ function Slip({ id, name, rows, tz }: { id: string; name: string; rows: SlateRow
 /** Long slips go below 1%, where rounding would say 0%. */
 const chance = (p: number) => (p < 0.01 ? 'under 1%' : pct(p, 0))
 
-function PickRow({ pick: x, price, on, toggle }: { pick: ReadyPick; price: Price; on: boolean; toggle: () => void }) {
+function PickRow({ pick: x, game, price, on, toggle }: { pick: ReadyPick; game?: string; price: Price; on: boolean; toggle: () => void }) {
   return (
     <li>
       <label className={cx('flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm leading-tight hover:bg-canvas', !on && 'opacity-60')}>
         <input type="checkbox" className={box} checked={on} onChange={toggle} />
         <span className="min-w-0 flex-1">
+          {game && <span className="mb-0.5 block text-xs text-mute">{game}</span>}
           <span className="block font-medium">{x.label}</span>
-          <span className="mt-0.5 block text-xs text-mute">{x.path.slice(0, -1).join(' › ')} › <span className="font-semibold text-ink">{x.path.at(-1)}</span></span>
+          {!game && <span className="mt-0.5 block text-xs text-mute">{x.path.slice(0, -1).join(' › ')} › <span className="font-semibold text-ink">{x.path.at(-1)}</span></span>}
         </span>
         <span className="num text-xs text-mute"><span className="sr-only">Chance </span>{pct(x.p, 0)}</span>
         <Odds price={price} className="w-12 text-right font-semibold" />
@@ -147,12 +156,13 @@ function PickRow({ pick: x, price, on, toggle }: { pick: ReadyPick; price: Price
 }
 
 /** One pick while the slip is being added in SportyBet: the tab, the market and the option to tap, in that order. */
-function StepRow({ pick: x, done, toggle }: { pick: ReadyPick; done: boolean; toggle: () => void }) {
+function StepRow({ pick: x, game, done, toggle }: { pick: ReadyPick; game?: string; done: boolean; toggle: () => void }) {
   return (
     <li>
       <label className={cx('flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm leading-snug hover:bg-canvas', done && 'opacity-60')}>
         <input type="checkbox" className={cx(box, 'size-5')} checked={done} onChange={toggle} aria-label={`${x.label} added`} />
         <span className={cx('min-w-0 flex-1', done && 'line-through')}>
+          {game && <span className="block font-semibold">{game}</span>}
           <span className="block text-mute">{x.path.slice(0, -1).join(' › ')}</span>
           <span className="block text-base font-semibold">{x.path.at(-1)}</span>
         </span>

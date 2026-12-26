@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readyBuilder, slipPicks, slipTotal } from '@/lib/model/ready'
+import { readyBuilder, singlePick, slipPicks, slipTotal } from '@/lib/model/ready'
 
 const pick = (id: string, p: number) => ({ id, label: id, p })
 
@@ -26,6 +26,11 @@ describe('league slip', () => {
   })
   it('takes two picks from the only game of a slip', () => {
     expect(slipPicks(readyBuilder([pick('result:Hull win', 0.6), pick('goals:o1.5', 0.8)], 'Hull', 'Leeds'), 2)).toHaveLength(2)
+  })
+  it('takes the likeliest ordinary bet for a slip of single picks', () => {
+    const card = [pick('player:Hull:Matt Crooks:fouls1', 0.9), pick('result:Hull or draw', 0.7), pick('goals:o1.5', 0.8)]
+    expect(singlePick(card, 'Hull', 'Leeds').map((x) => x.path)).toEqual([['Over/Under', 'Over 1.5']])
+    expect(singlePick([], 'Hull', 'Leeds')).toEqual([])
   })
   it('multiplies odds and chances across games', () => {
     expect(slipTotal([{ odds: 1.5, p: 0.6, estimated: false }, { odds: 2, p: 0.5, estimated: true }])).toEqual({ odds: 3, p: 0.3, estimated: true })

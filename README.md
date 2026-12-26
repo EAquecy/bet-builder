@@ -59,7 +59,7 @@ Cards show the saved picks for the rest of the day, so the history marks what wa
 | --- | --- |
 | `/` | Today's matches as prediction cards, suggested bet builders by risk level, or a scanner table that compares the odds with the model. There is no date picker by design. |
 | `/match/[id]` | Verdict, coach and formation, H2H and squads, injuries and fatigue, predictions and bet builder. |
-| `/bet-builder` | One long slip per league, with up to two of the likeliest picks from each game still to start, and the chance that it all lands. It covers every league playing today or tomorrow. A step-by-step list shows the tab, market and option for each pick in SportyBet's Bet Builder and lets users tick off what they have added. The app does not make booking codes, because SportyBet's terms rule out robots; users can keep a code they made on each slip, saved in their browser. |
+| `/bet-builder` | One long slip per league, from each game still to start: up to two of the likeliest picks a game from the Bet Builder in the Premier League, and the likeliest ordinary bet a game elsewhere, and the chance that it all lands. It covers every league playing today or tomorrow. A step-by-step list shows the tab, market and option for each pick in SportyBet's Bet Builder and lets users tick off what they have added. The app does not make booking codes, because SportyBet's terms rule out robots; users can keep a code they made on each slip, saved in their browser. |
 | `/history` | Past predictions, each marked right or wrong, with a review of what went wrong and a running check of each kind of pick. |
 | `/staking` | Kelly sizing, growth curve, Monte Carlo drawdown. |
 | `/journal` | Positions, closing line value and a sample-size test. |
