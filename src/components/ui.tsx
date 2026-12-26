@@ -9,6 +9,11 @@ export const cx = (...parts: (string | false | null | undefined)[]) => parts.fil
 /** A term with its plain-language definition on hover, focus or tap. */
 export function Term({ k, children }: { k: TermKey; children?: ReactNode }) {
   const [title, text] = GLOSSARY[k]
+  return <Tip title={title} text={text} className="cursor-help text-left underline decoration-edge decoration-dotted underline-offset-4 hover:decoration-mute">{children ?? title}</Tip>
+}
+
+/** A button that explains itself on hover, focus or tap. */
+export function Tip({ title, text, label, className, children }: { title: string; text: ReactNode; label?: string; className?: string; children: ReactNode }) {
   const tip = useRef<HTMLSpanElement>(null)
   const id = useId()
   const show = (target: HTMLElement) => {
@@ -20,21 +25,27 @@ export function Term({ k, children }: { k: TermKey; children?: ReactNode }) {
     const above = at.top > box.height + 16
     el.style.left = `${Math.max(8, Math.min(at.left, window.innerWidth - box.width - 8))}px`
     el.style.top = `${above ? at.top - box.height - 6 : at.bottom + 6}px`
+    // It stays put while the page moves, so scrolling closes it, as does a tap elsewhere.
+    for (const type of ['scroll', 'pointerdown']) window.addEventListener(type, hide, { capture: true, once: true, passive: true })
   }
-  const hide = () => tip.current?.matches(':popover-open') && tip.current.hidePopover()
+  function hide() {
+    if (tip.current?.matches(':popover-open')) tip.current.hidePopover()
+  }
   return (
     <>
       <button
         type="button"
         aria-describedby={id}
-        className="cursor-help text-left underline decoration-edge decoration-dotted underline-offset-4 hover:decoration-mute"
-        onMouseEnter={(e) => show(e.currentTarget)}
-        onMouseLeave={hide}
+        aria-label={label}
+        className={className}
+        // A tap also sends stray mouse events, which would close it again.
+        onPointerEnter={(e) => { if (e.pointerType === 'mouse') show(e.currentTarget) }}
+        onPointerLeave={(e) => { if (e.pointerType === 'mouse') hide() }}
         onFocus={(e) => show(e.currentTarget)}
         onBlur={hide}
         onClick={(e) => show(e.currentTarget)}
       >
-        {children ?? title}
+        {children}
       </button>
       <span
         ref={tip}

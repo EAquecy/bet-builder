@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronRight, Info } from 'lucide-react'
 import { useId, useMemo, useState, type ReactNode } from 'react'
 import { kickoffTime } from '@/lib/data/dates'
 import { leagueName, type Match } from '@/lib/data/types'
@@ -8,7 +8,8 @@ import type { Analysis } from '@/lib/model/analyse'
 import { priceCard, type Price } from '@/lib/model/price-card'
 import { matchKits } from '@/lib/kits'
 import { pct } from '@/lib/format'
-import { cx } from '../ui'
+import { onSportyBet } from '@/lib/sportybet'
+import { Tip, cx } from '../ui'
 import { Shirt } from '../kit'
 
 const STATUS = { scheduled: null, started: 'In play', finished: 'Finished', postponed: 'Postponed' } as const
@@ -23,7 +24,25 @@ const box = 'size-4 shrink-0 accent-pos'
 /** The result, total goals, a side's goals and corners, which most people look for first. The rest open on request, which keeps a full Saturday short enough to scan. */
 const FIRST = 4
 
-function Picks({ analysis, ticked, onTick }: { analysis: Analysis; ticked: string[]; onTick: (ids: string[]) => void }) {
+/** Says where the same bet is on SportyBet. */
+function Where({ id, label, match }: { id: string; label: string; match: Match }) {
+  const at = onSportyBet(id, match.home.short, match.away.short)
+  const text = at ? (
+    <>
+      <span className="block">{at.path.slice(0, -1).join(' › ')}</span>
+      <span className="block font-semibold text-ink">{at.path.at(-1)}</span>
+      {at.path[0] === 'All' && <span className="mt-1 block">Only seen under All on the match page, so it may not be in the Bet Builder.</span>}
+      {at.note && <span className="mt-1 block">{at.note}</span>}
+    </>
+  ) : 'We have not seen this bet on SportyBet yet.'
+  return (
+    <Tip title="On SportyBet" text={text} label={`Where to find ${label} on SportyBet`} className="grid w-6 shrink-0 cursor-help place-items-center text-faint hover:text-pos">
+      <Info size={14} aria-hidden />
+    </Tip>
+  )
+}
+
+function Picks({ match, analysis, ticked, onTick }: { match: Match; analysis: Analysis; ticked: string[]; onTick: (ids: string[]) => void }) {
   const { card } = analysis
   const [open, setOpen] = useState(false)
   const id = useId()
@@ -38,12 +57,17 @@ function Picks({ analysis, ticked, onTick }: { analysis: Analysis; ticked: strin
           const on = ticked.includes(line.id)
           return (
             <li key={line.id}>
-              <label className={cx('flex min-h-8 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1 text-sm leading-tight', on ? 'bg-pos/10' : 'hover:bg-canvas')}>
-                <input type="checkbox" className={box} checked={on} onChange={() => onTick(on ? ticked.filter((x) => x !== line.id) : [...ticked, line.id])} />
-                <span className={cx('min-w-0 flex-1 font-medium', line.label.length > 28 && 'text-[0.8125rem] tracking-tight')}>{line.label}{line.note && <span className="font-normal text-mute"> ({line.note})</span>}</span>
-                <span className={cx('num rounded px-1.5 py-0.5 text-xs', line.likely ? 'bg-sun font-semibold text-night' : 'text-mute')}><span className="sr-only">Chance </span>{pct(line.p, 0)}</span>
-                <Odds price={prices[i]!} className="w-12 text-right font-semibold" />
-              </label>
+              <div className={cx('flex min-h-8 items-stretch rounded-lg text-sm leading-tight', on ? 'bg-pos/10' : 'hover:bg-canvas')}>
+                <label htmlFor={`${id}${line.id}`} className="flex min-w-0 cursor-pointer items-center gap-2.5 py-1 pl-2.5">
+                  <input id={`${id}${line.id}`} type="checkbox" className={box} checked={on} onChange={() => onTick(on ? ticked.filter((x) => x !== line.id) : [...ticked, line.id])} />
+                  <span className={cx('min-w-0 font-medium', line.label.length + (line.note ? line.note.length + 3 : 0) > 26 && 'text-[0.8125rem] tracking-tight')}>{line.label}{line.note && <span className="font-normal text-mute"> ({line.note})</span>}</span>
+                </label>
+                <Where id={line.id} label={line.label} match={match} />
+                <label htmlFor={`${id}${line.id}`} className="flex flex-1 cursor-pointer items-center justify-end gap-1 py-1 pr-2.5">
+                  <span className={cx('num rounded px-1.5 py-0.5 text-xs', line.likely ? 'bg-sun font-semibold text-night' : 'text-mute')}><span className="sr-only">Chance </span>{pct(line.p, 0)}</span>
+                  <Odds price={prices[i]!} className="w-12 text-right font-semibold" />
+                </label>
+              </div>
             </li>
           )
         })}
@@ -129,7 +153,7 @@ export function MatchCard({ match, analysis, tz, onOpen, ticked, onTick }: Props
           {[...scores.wins.slice(0, 2), scores.draw].map((s) => <span key={`${s.h}:${s.a}`}><span className="font-semibold text-ink">{s.h}:{s.a}</span> {pct(s.p, 0)}</span>)}
         </span>
       </div>
-      <Picks analysis={analysis} ticked={ticked} onTick={onTick} />
+      <Picks match={match} analysis={analysis} ticked={ticked} onTick={onTick} />
       <Slip analysis={analysis} ticked={ticked} onTick={onTick}>
         <button type="button" onClick={onOpen} aria-label={`Analysis of ${match.home.short} vs ${match.away.short}`} className="flex shrink-0 items-center gap-0.5 py-1 font-semibold text-pos hover:underline">Analysis<ChevronRight size={16} aria-hidden /></button>
       </Slip>
