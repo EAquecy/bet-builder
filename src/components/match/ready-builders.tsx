@@ -2,13 +2,14 @@
 
 import { Check, Copy } from 'lucide-react'
 import Link from 'next/link'
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { kickoffTime, shiftDate, slateTitle } from '@/lib/data/dates'
 import { LEAGUES } from '@/lib/data/types'
 import { pct } from '@/lib/format'
 import { LIKELY } from '@/lib/model/analyse'
 import { priceCard } from '@/lib/model/price-card'
 import { readyBuilder } from '@/lib/model/ready'
+import { repositories } from '@/lib/storage'
 import { useApp } from '../app-state'
 import { Button, Notice, Segmented, cx } from '../ui'
 import { Odds, box } from './match-card'
@@ -109,6 +110,39 @@ function Builder({ row, tz }: { row: SlateRow; tz: string }) {
         </p>
         <button type="button" onClick={copy} disabled={!kept.length} className="flex shrink-0 items-center gap-1.5 py-1 font-semibold text-pos hover:underline disabled:opacity-50">{copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}<span aria-live="polite">{copied ? 'Copied' : 'Copy picks'}</span></button>
       </div>
+      <Code matchId={match.id} />
     </article>
+  )
+}
+
+/** Keeps the booking code the user got from SportyBet for this match. The app never makes one up. */
+function Code({ matchId }: { matchId: string }) {
+  const [code, setCode] = useState('')
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    repositories.codes.list().then((all) => setCode(all[matchId] ?? '')).catch(console.error)
+  }, [matchId])
+  const change = (text: string) => {
+    const next = text.toUpperCase().replace(/[^A-Z0-9]/g, '')
+    setCode(next)
+    repositories.codes.save(matchId, next).catch(console.error)
+  }
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
+    }
+  }
+  return (
+    <div className="flex min-h-11 items-center gap-3 border-t border-line px-4 py-1.5 text-sm">
+      <label className="flex min-w-0 flex-1 items-center gap-2">
+        <span className="shrink-0 text-mute">SportyBet code</span>
+        <input value={code} onChange={(e) => change(e.target.value)} placeholder="Paste yours" autoComplete="off" spellCheck={false} className="num w-full min-w-0 rounded-md border border-line bg-canvas px-2 py-1 font-semibold placeholder:font-normal placeholder:text-mute" />
+      </label>
+      {code && <button type="button" onClick={copy} className="flex shrink-0 items-center gap-1.5 py-1 font-semibold text-pos hover:underline">{copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}<span aria-live="polite">{copied ? 'Copied' : 'Copy code'}</span></button>}
+    </div>
   )
 }

@@ -1,6 +1,7 @@
 import type { JournalEntry, Repositories, Settings } from './types'
 
 const JOURNAL = 'pitchquant:journal:v1'
+const CODES = 'pitchquant:codes:v1'
 const SETTINGS = 'pitchquant:settings:v1'
 
 function read<T>(key: string, fallback: T): T {
@@ -14,6 +15,17 @@ function read<T>(key: string, fallback: T): T {
 }
 
 export const localRepositories: Repositories = {
+  codes: {
+    async list() {
+      return read<Record<string, string>>(CODES, {}) ?? {}
+    },
+    async save(matchId, code) {
+      const all = await this.list()
+      if (code) all[matchId] = code
+      else delete all[matchId]
+      localStorage.setItem(CODES, JSON.stringify(all))
+    },
+  },
   journal: {
     async list() {
       const rows = read<JournalEntry[]>(JOURNAL, [])

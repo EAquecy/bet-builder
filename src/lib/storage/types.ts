@@ -23,7 +23,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = { timezone: null, startingBankroll: 1000, currency: '£', sidebarCollapsed: false }
 
 /**
- * Persistence boundary. Everything the app saves goes through these two interfaces, which are async so
+ * Persistence boundary. Everything the app saves goes through these interfaces, which are async so
  * that a Supabase or Firebase version can replace the local one in `index.ts` without touching the UI.
  */
 export interface JournalRepository {
@@ -37,7 +37,15 @@ export interface SettingsRepository {
   save(settings: Settings): Promise<void>
 }
 
+/** SportyBet booking codes the user made and typed in, by match id. */
+export interface CodesRepository {
+  list(): Promise<Record<string, string>>
+  /** An empty code removes the saved one. */
+  save(matchId: string, code: string): Promise<void>
+}
+
 export interface Repositories {
+  codes: CodesRepository
   journal: JournalRepository
   settings: SettingsRepository
 }
