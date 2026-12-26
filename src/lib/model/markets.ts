@@ -67,6 +67,8 @@ export interface Leg {
   /** Market's fair view of the same leg, when it has a price. */
   market: number | null
   odds: number | null
+  /** Set when `odds` is worked out from other prices, not quoted for this pick. */
+  derived?: true
   /** The stake comes back when this happens, so `model` counts only the other outcomes. */
   refund?: MatchEvent
 }
@@ -162,6 +164,7 @@ export function buildLegs({ home, away, states, market, counts, marketCorners, o
   results.forEach(([label, e], i) => add('result', label, label, e, best?.h2h[i]))
   // Double chance is priced by splitting the stake across its two results.
   pairs.forEach(([label, e], i) => add('result', label, label, e, best ? [split(oh, od), split(oa, od), split(oh, oa)][i] : null))
+  for (const l of legs) if (l.odds && pairs.some(([label]) => l.id === `result:${label}`)) l.derived = true
   add('dnb', 'home', `${home} (draw no bet)`, (h, a) => h > a, null, 'score', (h, a) => h === a)
   add('dnb', 'away', `${away} (draw no bet)`, (h, a) => h < a, null, 'score', (h, a) => h === a)
   for (const [name, lead] of [[home, (h: number, a: number) => h - a], [away, (h: number, a: number) => a - h]] as const)

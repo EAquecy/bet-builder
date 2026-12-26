@@ -18,6 +18,8 @@ import { MatchLoader } from './match-page'
 import { Scanner } from './scanner'
 import { Suggestions } from './suggestions'
 
+const NONE: string[] = []
+
 /** Today's date in a timezone, re-checked every minute so the slate rolls over at midnight. */
 function useToday(tz: string) {
   const [, tick] = useState(0)
@@ -53,6 +55,8 @@ function Slate({ saved }: { saved: SavedCard[] }) {
   const [view, setView] = useState<'cards' | 'risk' | 'scanner'>('cards')
   const [edge, setEdge] = useState<'all' | 'ev'>('all')
   const [risk, setRisk] = useState<'all' | RotationRisk>('all')
+  /** Ticked picks per match, kept here so that switching views or filters does not lose them. */
+  const [ticked, setTicked] = useState<Record<string, string[]>>({})
   const [openId, setOpenId] = useState<string | null>(null)
   // The date is part of the URL only so that a new day triggers a new request. The server ignores it.
   const { data, error, retry } = useJson<SlateResponse>(`/api/slate?tz=${encodeURIComponent(timezone)}&day=${today}`)
@@ -113,10 +117,16 @@ function Slate({ saved }: { saved: SavedCard[] }) {
       )}
 
       {shown.length > 0 && view === 'cards' && (
-        <p className="mb-4 flex items-start gap-2 text-sm text-mute">
+        <>
+        <p className="mb-2 flex items-start gap-2 text-sm text-mute">
           <span className="mt-1 h-3 w-6 shrink-0 rounded bg-sun" aria-hidden />
           Each card has the eight picks that set that match apart, chosen from about 200. Highlighted ones are the likeliest, at {pct(LIKELY, 0)} or more. Likely does not mean certain, or good value at the price. Goalscorer chances assume the player starts.
         </p>
+        <p className="mb-4 flex items-start gap-2 text-sm text-mute">
+          <span className="num w-6 shrink-0 text-center font-bold text-ink" aria-hidden>~</span>
+          Tick picks to add up their odds. Odds with ~ are our estimate of what a bookmaker would pay. Odds without it are the best bookmaker price we found, usually a day old. Neither is SportyBet’s own price. Picks in one match affect each other, so the total is not just the odds multiplied, and a bookmaker may not let you combine them all.
+        </p>
+        </>
       )}
 
       {error ? (
@@ -139,7 +149,7 @@ function Slate({ saved }: { saved: SavedCard[] }) {
       ) : view === 'cards' ? (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {shown.map(({ match, analysis }) => (
-            <MatchCard key={match.id} match={match} analysis={analysis} tz={timezone} onOpen={() => setOpenId(match.id)} />
+            <MatchCard key={match.id} match={match} analysis={analysis} tz={timezone} onOpen={() => setOpenId(match.id)} ticked={ticked[match.id] ?? NONE} onTick={(ids) => setTicked((now) => ({ ...now, [match.id]: ids }))} />
           ))}
         </div>
       ) : (

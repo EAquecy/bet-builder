@@ -44,6 +44,8 @@ export interface CardPick {
   p: number
   /** Goals and appearances for a scorer. */
   note?: string
+  /** Best price from a bookmaker, when one is quoted for this pick. */
+  odds?: number
   /** One of the card's likeliest lines, picked by `markLikely`. */
   likely?: boolean
 }
@@ -150,7 +152,7 @@ const CARD_SCORER = 0.3
 
 function buildCard(legs: readonly Leg[], states: States, players: readonly PlayerPick[]): CardPick[] {
   const scorer = players.reduce<PlayerPick | null>((a, x) => (x.score > (a?.score ?? CARD_SCORER) ? x : a), null)
-  const [result, ...rest] = pickForCard(legs, states, scorer ? 7 : 8).map((l): CardPick => ({ id: l.id, label: l.label, p: l.model }))
+  const [result, ...rest] = pickForCard(legs, states, scorer ? 7 : 8).map((l): CardPick => ({ id: l.id, label: l.label, p: l.model, ...(l.odds && !l.derived ? { odds: l.odds } : {}) }))
   const others = [...rest, ...(scorer ? [{ id: `player:${scorer.team}:${scorer.form.name}`, label: `${scorer.form.name} to score`, note: `${scorer.form.goals} in ${scorer.form.appearances}`, p: scorer.score }] : [])]
   return markLikely([result!, ...others.sort((a, b) => b.p - a.p)])
 }
