@@ -1,6 +1,6 @@
 {
  "date": "2026-12-26",
- "checkedAt": "2026-12-26T00:47:00Z",
+ "checkedAt": "2026-12-26T07:37:26Z",
  "matches": [
   {
    "league": "epl",
@@ -125,6 +125,13 @@
       "status": "out",
       "reason": "Achilles",
       "severity": "Unrated"
+     },
+     {
+      "player": "Hayden Hackney",
+      "position": "CM",
+      "status": "doubtful",
+      "reason": "Knock",
+      "severity": "Unrated"
      }
     ],
     "away": [
@@ -212,7 +219,8 @@
    "sources": [
     "https://www.sportsmole.co.uk/football/everton/injury-news/team-news/everton-vs-sunderland-injury-suspension-list-predicted-xis_611719.html",
     "https://www.squawka.com/us/epl-premier-league/premier-league-injuries-and-suspensions/",
-    "https://rg.org/news/soccer/hull-vs-liverpool-newcastle-vs-man-city-premier-league-week-17-odds"
+    "https://rg.org/news/soccer/hull-vs-liverpool-newcastle-vs-man-city-premier-league-week-17-odds",
+    "https://footyprofit.co.uk/news/boxing-day-premier-league-team-news-bans-2026"
    ]
   },
   {
@@ -495,13 +503,6 @@
       "status": "out",
       "reason": "Thigh",
       "severity": "Unrated"
-     },
-     {
-      "player": "Alex Scott",
-      "position": "CM",
-      "status": "doubtful",
-      "reason": "Head",
-      "severity": "Starter"
      }
     ]
    },
@@ -517,7 +518,8 @@
    "sources": [
     "https://sportsmole.co.uk/football/spurs/injury-news/injuries-and-suspensions/simons-savio-updates-spurs-injury-suspension-list-vs-bournemouth_611673.html",
     "https://www.squawka.com/us/epl-premier-league/premier-league-injuries-and-suspensions/",
-    "https://rg.org/news/soccer/hull-vs-liverpool-newcastle-vs-man-city-premier-league-week-17-odds"
+    "https://rg.org/news/soccer/hull-vs-liverpool-newcastle-vs-man-city-premier-league-week-17-odds",
+    "https://footyprofit.co.uk/news/boxing-day-premier-league-team-news-bans-2026"
    ]
   },
   {
