@@ -1,7 +1,7 @@
 import 'server-only'
 import { unstable_cache } from 'next/cache'
 import bundledBriefing from '../../../../data/briefing.json'
-import { dateIn } from '../dates'
+import { dateIn, shiftDate } from '../dates'
 import { LEAGUES, type LeagueId, type Match, type SlateResponse } from '../types'
 import { parseBriefing, type Briefing } from './briefing'
 import { csvSeasons, leagueSlate, openFootballSeason } from './build'
@@ -92,8 +92,10 @@ async function briefing(): Promise<Briefing | null> {
   return latest && (!bundled || latest.checkedAt > bundled.checkedAt) ? latest : bundled
 }
 
-export async function publicSlate(tz: string, now = new Date()): Promise<SlateResponse> {
+/** `ahead` is 0 for today's matches and 1 for tomorrow's. */
+export async function publicSlate(tz: string, now = new Date(), ahead = 0): Promise<SlateResponse> {
   const today = dateIn(tz, now)
+  const day = shiftDate(today, ahead)
   const [news, next] = await Promise.all([briefing(), csvEnabled() ? upcoming() : null])
   const warnings: string[] = []
   // Clubs that were in the Premier League last season start the Championship with a stronger rating.
@@ -107,7 +109,7 @@ export async function publicSlate(tz: string, now = new Date()): Promise<SlateRe
       const records = mergeRecords(past.filter((r) => r.league === id), fixtures ?? [], ...csv.map((c) => c ?? []), (next ?? []).filter((r) => r.league === id))
       // Neither offsides, saves nor player figures are published for the Cymru Premier.
       const [more, players] = id === 'cymru' ? [null, null] : await Promise.all([extras(id, csvSeasons(today).at(-1)!), regulars(id, csvSeasons(today).at(-1)!)])
-      const slate = leagueSlate(id, name, records, news, tz, now, id === 'championship' ? topFlight : undefined, more ?? [])
+      const slate = leagueSlate(id, name, records, news, tz, now, id === 'championship' ? topFlight : undefined, more ?? [], ahead)
       for (const m of slate.matches) {
         for (const t of [m.home, m.away]) if (players?.[t.name]?.length) t.players = players[t.name]
         if (!m.home.players || !m.away.players) m.gaps.push('No player statistics for at least one side, so its player picks are left out.')
@@ -115,7 +117,7 @@ export async function publicSlate(tz: string, now = new Date()): Promise<SlateRe
       return slate
     }),
   )
-  const newsToday = news !== null && news.matches.some((m) => dateIn(tz, m.kickoff) === today)
+  const newsToday = news !== null && news.matches.some((m) => dateIn(tz, m.kickoff) === day)
   if (!next && !newsToday) warnings.push('Only the Premier League has confirmed kickoff times today. Matches in the other leagues may be missing.')
   warnings.push(...slates.flatMap((s) => s.warnings))
   return { mode: 'public', matches: slates.flatMap((s) => s.matches).sort((a, b) => a.kickoff.localeCompare(b.kickoff)), warnings }

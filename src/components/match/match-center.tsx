@@ -2,43 +2,28 @@
 
 import { ExternalLink } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
-import { dateIn, slateTitle } from '@/lib/data/dates'
-import type { SlateResponse } from '@/lib/data/types'
+import { useState } from 'react'
+import { slateTitle } from '@/lib/data/dates'
 import { pct } from '@/lib/format'
-import type { SavedMatch } from '@/lib/history/types'
-import { CARD_SIZE, LIKELY, analyse, markLikely } from '@/lib/model/analyse'
+import { CARD_SIZE, LIKELY } from '@/lib/model/analyse'
 import type { RotationRisk } from '@/lib/model/schedule'
 import { useApp } from '../app-state'
 import { Button, Modal, Notice, Segmented } from '../ui'
 import { Stadium } from '../stadium'
-import { useJson } from '../use-json'
 import { MatchCard } from './match-card'
 import { MatchLoader } from './match-page'
 import { Scanner } from './scanner'
 import { Suggestions } from './suggestions'
+import { useSlate, type SavedCard } from './use-slate'
 
 const NONE: string[] = []
-
-/** Today's date in a timezone, re-checked every minute so the slate rolls over at midnight. */
-function useToday(tz: string) {
-  const [, tick] = useState(0)
-  useEffect(() => {
-    const id = setInterval(() => tick((n) => n + 1), 60_000)
-    return () => clearInterval(id)
-  }, [])
-  return dateIn(tz)
-}
-
-/** The picks saved this morning. Cards show these all day, so the history marks exactly what was on screen. */
-export type SavedCard = Pick<SavedMatch, 'id' | 'kickoff' | 'card' | 'scores' | 'goals'>
 
 export function MatchCenter({ saved }: { saved: SavedCard[] }) {
   const { ready } = useApp()
   return ready ? <Slate saved={saved} /> : <Skeleton />
 }
 
-function Skeleton() {
+export function Skeleton() {
   return (
     <div aria-busy="true" aria-label="Loading today’s matches">
       <div className="mb-6 h-8 w-72 animate-pulse rounded bg-surface" />
@@ -51,23 +36,16 @@ function Skeleton() {
 
 function Slate({ saved }: { saved: SavedCard[] }) {
   const { timezone, league, setLeague } = useApp()
-  const today = useToday(timezone)
   const [view, setView] = useState<'cards' | 'risk' | 'scanner'>('cards')
   const [edge, setEdge] = useState<'all' | 'ev'>('all')
   const [risk, setRisk] = useState<'all' | RotationRisk>('all')
   /** Ticked picks per match, kept here so that switching views or filters does not lose them. */
   const [ticked, setTicked] = useState<Record<string, string[]>>({})
   const [openId, setOpenId] = useState<string | null>(null)
-  // The date is part of the URL only so that a new day triggers a new request. The server ignores it.
-  const { data, error, retry } = useJson<SlateResponse>(`/api/slate?tz=${encodeURIComponent(timezone)}&day=${today}`)
+  const { today, rows, data, error, retry } = useSlate(saved)
 
   // The price filter judges the win, draw and loss odds, which the Risk level combinations do not depend on.
   const valueOnly = edge === 'ev' && view !== 'risk'
-  const rows = useMemo(() => data?.matches.map((match) => {
-    const analysis = analyse(match)
-    const kept = saved.find((s) => s.id === match.id && s.kickoff.slice(0, 10) === match.kickoff.slice(0, 10))
-    return { match, analysis: kept ? { ...analysis, card: markLikely(kept.card), scores: { ...kept.scores, goals: kept.goals } } : analysis }
-  }) ?? [], [data, saved])
   const shown = rows.filter(
     ({ match, analysis }) =>
       (league === 'all' || match.league === league) &&

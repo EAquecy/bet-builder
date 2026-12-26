@@ -59,6 +59,7 @@ Cards show the saved picks for the rest of the day, so the history marks what wa
 | --- | --- |
 | `/` | Today's matches as prediction cards, suggested bet builders by risk level, or a scanner table that compares the odds with the model. There is no date picker by design. |
 | `/match/[id]` | Verdict, coach and formation, H2H and squads, injuries and fatigue, predictions and bet builder. |
+| `/bet-builder` | One ready-made bet builder per match, from the picks on its card with a chance of 75% or more, for every league playing today or tomorrow. Each pick shows where it is in SportyBet's Bet Builder. |
 | `/history` | Past predictions, each marked right or wrong, with a review of what went wrong and a running check of each kind of pick. |
 | `/staking` | Kelly sizing, growth curve, Monte Carlo drawdown. |
 | `/journal` | Positions, closing line value and a sample-size test. |

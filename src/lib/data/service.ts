@@ -8,8 +8,8 @@ import type { Match, SlateResponse } from './types'
 /** Real matches from free sources by default. A paid key or the sample switch overrides that. */
 const mode = () => (process.env.PITCHQUANT_SAMPLE === '1' ? 'sample' : liveConfigured() ? 'live' : 'public')
 
-function sampleSlate(tz: string): SlateResponse {
-  const today = dateIn(tz)
+function sampleSlate(tz: string, ahead: number): SlateResponse {
+  const today = shiftDate(dateIn(tz), ahead)
   const matches = [-1, 0, 1]
     .flatMap((d) => sampleDay(shiftDate(today, d)))
     .filter((m) => dateIn(tz, m.kickoff) === today)
@@ -17,9 +17,11 @@ function sampleSlate(tz: string): SlateResponse {
   return { mode: 'sample', matches, warnings: [] }
 }
 
-export async function getTodaySlate(tz: string): Promise<SlateResponse> {
+/** Tomorrow's matches are only for the Bet Builder page. The main feed shows today's. The paid feed covers today only. */
+export async function getSlate(tz: string, ahead: 0 | 1): Promise<SlateResponse> {
   const m = mode()
-  return m === 'live' ? liveSlate(tz) : m === 'public' ? publicSlate(tz) : sampleSlate(tz)
+  if (m === 'live') return ahead ? { mode: 'live', matches: [], warnings: [] } : liveSlate(tz)
+  return m === 'public' ? publicSlate(tz, new Date(), ahead) : sampleSlate(tz, ahead)
 }
 
 export async function getMatch(id: string): Promise<Match | null> {

@@ -1,6 +1,6 @@
 'use client'
 
-import { History, LayoutGrid, NotebookPen, PanelLeftClose, PanelLeftOpen, Scale, Sigma, Wallet } from 'lucide-react'
+import { History, Layers, LayoutGrid, NotebookPen, PanelLeftClose, PanelLeftOpen, Scale, Sigma, Wallet } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
@@ -12,6 +12,7 @@ import { Button, Field, Modal, NumberField, cx } from './ui'
 
 const NAV = [
   { href: '/', label: 'Match Center', short: 'Matches', icon: LayoutGrid },
+  { href: '/bet-builder', label: 'Bet Builder', short: 'Builder', icon: Layers },
   { href: '/history', label: 'Prediction History', short: 'History', icon: History },
   { href: '/staking', label: 'Staking', short: 'Staking', icon: Scale },
   { href: '/journal', label: 'Bet Journal', short: 'Journal', icon: NotebookPen },
@@ -107,7 +108,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="grass flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-line bg-night px-4 py-2.5 sm:px-6">
           <Link href="/" aria-label="PitchQuant home" className="md:hidden"><Logo compact /></Link>
-          {path === '/' && (
+          {(path === '/' || path === '/bet-builder') && (
             <select aria-label="League" className="field order-last w-full sm:order-none sm:w-44" value={league} onChange={(e) => setLeague(e.target.value as LeagueFilter)}>
               <option value="all">All leagues</option>
               {LEAGUES.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
@@ -132,7 +133,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </footer>
       </div>
 
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-night pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-night pb-[env(safe-area-inset-bottom)] md:hidden">
         {NAV.map(({ href, short, icon: Icon }) => (
           <Link key={href} href={href} aria-current={isActive(href) ? 'page' : undefined} className={cx('flex flex-col items-center gap-1 py-2.5 text-xs', isActive(href) ? 'font-semibold text-sun' : 'text-mute')}>
             <Icon size={19} className={isActive(href) ? 'text-sun' : undefined} />

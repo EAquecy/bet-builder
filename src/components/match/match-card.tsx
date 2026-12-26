@@ -16,11 +16,11 @@ const STATUS = { scheduled: null, started: 'In play', finished: 'Finished', post
 
 const oddsText = ({ odds, estimated }: Price) => `${estimated ? '~' : ''}${odds >= 100 ? odds.toFixed(0) : odds.toFixed(2)}`
 
-function Odds({ price, className }: { price: Price; className?: string }) {
+export function Odds({ price, className }: { price: Price; className?: string }) {
   return <span className={cx('num', className)} title={price.estimated ? 'Our estimate' : 'Best bookmaker price found'}><span className="sr-only">{price.estimated ? 'Estimated odds ' : 'Bookmaker odds '}</span>{oddsText(price)}</span>
 }
 
-const box = 'size-4 shrink-0 accent-pos'
+export const box = 'size-4 shrink-0 accent-pos'
 /** The result, total goals, a side's goals and corners, which most people look for first. The rest open on request, which keeps a full Saturday short enough to scan. */
 const FIRST = 4
 

@@ -1,5 +1,5 @@
-/** Builds today's matches from records. Pure, so it can be tested with fixed inputs. */
-import { dateIn } from '../dates'
+/** Builds one day's matches from records. Pure, so it can be tested with fixed inputs. */
+import { dateIn, shiftDate } from '../dates'
 import { namedCoach, teamCoach } from '../coaches'
 import type { H2HMeeting, LeagueId, Match, QuoteSet, RecentMatch, ScheduleEntry, TeamContext } from '../types'
 import type { Briefing, BriefingMatch } from './briefing'
@@ -84,15 +84,17 @@ export interface LeagueSlate {
   warnings: string[]
 }
 
-export function leagueSlate(league: LeagueId, leagueLabel: string, records: readonly MatchRecord[], briefing: Briefing | null, tz: string, now: Date, divisionAbove: ReadonlySet<string> = new Set(), extras: readonly StatRow[] = []): LeagueSlate {
+export function leagueSlate(league: LeagueId, leagueLabel: string, records: readonly MatchRecord[], briefing: Briefing | null, tz: string, now: Date, divisionAbove: ReadonlySet<string> = new Set(), extras: readonly StatRow[] = [], ahead = 0): LeagueSlate {
   const today = dateIn(tz, now)
+  /** The day whose matches are wanted. Figures still stop at today, because nothing later has been played. */
+  const day = shiftDate(today, ahead)
   const season = seasonOf(today)
   const pairKey = (m: { home: string; away: string }) => `${m.home}|${m.away}`
-  const news = new Map(briefing?.matches.filter((m) => m.league === league && dateIn(tz, m.kickoff) === today).map((m) => [pairKey(m), m]))
+  const news = new Map(briefing?.matches.filter((m) => m.league === league && dateIn(tz, m.kickoff) === day).map((m) => [pairKey(m), m]))
 
   // Only fixtures with a confirmed kickoff time are shown. A bare date is a placeholder for the round.
   const fixtures = new Map<string, { home: string; away: string; kickoff: string; record: MatchRecord | null }>()
-  for (const r of records) if (r.kickoff && dateIn(tz, r.kickoff) === today) fixtures.set(pairKey(r), { home: r.home, away: r.away, kickoff: r.kickoff, record: r })
+  for (const r of records) if (r.kickoff && dateIn(tz, r.kickoff) === day) fixtures.set(pairKey(r), { home: r.home, away: r.away, kickoff: r.kickoff, record: r })
   for (const [key, m] of news) fixtures.set(key, { home: m.home, away: m.away, kickoff: m.kickoff, record: fixtures.get(key)?.record ?? null })
   if (!fixtures.size) return { matches: [], warnings: [] }
 
@@ -115,7 +117,7 @@ export function leagueSlate(league: LeagueId, leagueLabel: string, records: read
       const r = rated.teams.get(name) ?? starts.get(name) ?? { attack: 1, defence: 1 }
       return {
         id: slug(name), name, short: name, position: positions.get(name) ?? null, coach: coach === undefined ? teamCoach(league, name) : coach === null ? null : namedCoach(coach), attack: r.attack, defence: r.defence,
-        corners: cornerAverages(played, name), continuity: null, signings: [], absences: [], recent: recentMatches(played, extras, name), ...schedule(records, name, today),
+        corners: cornerAverages(played, name), continuity: null, signings: [], absences: [], recent: recentMatches(played, extras, name), ...schedule(records, name, day),
       }
     }
     const [h, a] = [team(home, report?.coaches?.home), team(away, report?.coaches?.away)]

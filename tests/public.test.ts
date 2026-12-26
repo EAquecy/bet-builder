@@ -37,6 +37,10 @@ describe('free sources', () => {
     expect(merged).toHaveLength(4)
     expect(merged.find((m) => m.home === 'Arsenal')).toMatchObject({ ft: [2, 1], corners: [7, 3] })
   })
+  it('shows tomorrow’s matches when asked for a day ahead', () => {
+    const { matches } = leagueSlate('epl', 'Premier League', schedule, null, 'UTC', now, undefined, undefined, 1)
+    expect(matches.map((m) => m.home.name)).toEqual(['Man United'])
+  })
   it('shows only today’s matches that have a confirmed time', () => {
     const { matches } = slate(schedule)
     expect(matches.map((m) => `${m.home.name} ${m.away.name}`)).toEqual(['Everton Sunderland'])
