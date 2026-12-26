@@ -27,7 +27,7 @@ With no configuration the app shows **real matches from free sources**. No key o
 
 A match appears only when a source confirms its kickoff time. If injuries were not checked, the match says so and its error band is wider. Squad continuity and new-signing output have no free source, so they are left out. You can type your own bookmaker's odds on the Verdict tab.
 
-The Cymru Premier is thinner than the rest: results from round 7 on, and no injuries, players, xG, table or coach details. It has win, draw and loss odds but no corner, card or shot picks. The app marks these gaps.
+The Cymru Premier is thinner than the rest: results from round 7 on, and no injuries, players, xG, table or coach details. It has win, draw and loss odds but no corner, card or shot picks. Its cards also leave out picks on halves and the order of goals, because its results give only the final score. The app marks these gaps.
 
 SofaScore and LiveScore are not used: neither offers a public data feed.
 

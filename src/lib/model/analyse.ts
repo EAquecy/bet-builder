@@ -4,7 +4,7 @@ import { edgeVerdict, expectedValue, probabilityGap } from '@/lib/quant/edge'
 import { PLAYER_LINES, playerChance, type PlayerForm, type PlayerLineId } from '@/lib/data/public/players'
 import type { StatKey } from '@/lib/data/public/team-stats'
 import { cornerGrid, impliedGoalMeans, outcomes, probability, scoreGrid, type Grid } from './distributions'
-import { buildLegs, chance, countModel, matchStates, pickForCard, standout, worthACard, type Counts, type Leg, type States } from './markets'
+import { buildLegs, chance, countModel, matchStates, pickForCard, sectionOf, standout, worthACard, type Counts, type Leg, type States } from './markets'
 import { highestRisk, rotationAudit, type RotationAudit, type RotationRisk } from './schedule'
 import { tacticalEdge, type TacticalEdge } from './tactics'
 
@@ -169,6 +169,9 @@ function propPick(players: readonly PlayerPick[], scorer: PlayerPick | null): Ca
   return { id: `player:${x.team}:${x.form.name}:${l.id}`, label: `${x.form.name} ${l.text}`, p: l.p }
 }
 
+/** Results for the Cymru Premier come without half-time scores or goal times, so these picks could never be marked. */
+const canMark = (match: Match, leg: Leg) => match.league !== 'cymru' || (!leg.order && sectionOf(leg.group) !== 'Halves')
+
 function buildCard(legs: readonly Leg[], states: States, players: readonly PlayerPick[]): CardPick[] {
   const scorer = players.reduce<PlayerPick | null>((a, x) => (x.score > (a?.score ?? CARD_SCORER) ? x : a), null)
   const prop = propPick(players, scorer)
@@ -312,7 +315,7 @@ export function analyse(match: Match): Analysis {
     errorBand,
     action,
     actionReason: reason,
-    card: buildCard(legs, states, players),
+    card: buildCard(legs.filter((l) => canMark(match, l)), states, players),
     legs,
     handicap: fairHandicap(grid),
   }
