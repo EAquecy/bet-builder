@@ -1,7 +1,10 @@
-import type { JournalEntry, Repositories, Settings } from './types'
+import type { JournalEntry, Repositories, Settings, SlipMarks } from './types'
 
 const JOURNAL = 'pitchquant:journal:v1'
 const CODES = 'pitchquant:codes:v1'
+const SLIPS = 'pitchquant:slips:v1'
+/** Slips are made anew each day, so only the latest are kept. */
+const SLIPS_KEPT = 30
 const SETTINGS = 'pitchquant:settings:v1'
 
 function read<T>(key: string, fallback: T): T {
@@ -15,6 +18,15 @@ function read<T>(key: string, fallback: T): T {
 }
 
 export const localRepositories: Repositories = {
+  slips: {
+    async load(id) {
+      return read<Record<string, SlipMarks>>(SLIPS, {})[id] ?? { off: [], added: [] }
+    },
+    async save(id, marks) {
+      const rest = Object.entries(read<Record<string, SlipMarks>>(SLIPS, {})).filter(([key]) => key !== id)
+      localStorage.setItem(SLIPS, JSON.stringify(Object.fromEntries([...rest, [id, marks]].slice(-SLIPS_KEPT))))
+    },
+  },
   codes: {
     async list() {
       return read<Record<string, string>>(CODES, {}) ?? {}

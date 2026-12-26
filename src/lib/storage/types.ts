@@ -37,14 +37,26 @@ export interface SettingsRepository {
   save(settings: Settings): Promise<void>
 }
 
-/** SportyBet booking codes the user made and typed in, by match, or by league slip and day. */
+/** SportyBet booking codes the user made and typed in, by league slip and day. */
 export interface CodesRepository {
   list(): Promise<Record<string, string>>
   /** An empty code removes the saved one. */
   save(id: string, code: string): Promise<void>
 }
 
+/** What the user did with a league's slip: picks taken out, and picks already added in SportyBet. */
+export interface SlipMarks {
+  off: string[]
+  added: string[]
+}
+
+export interface SlipsRepository {
+  load(id: string): Promise<SlipMarks>
+  save(id: string, marks: SlipMarks): Promise<void>
+}
+
 export interface Repositories {
+  slips: SlipsRepository
   codes: CodesRepository
   journal: JournalRepository
   settings: SettingsRepository

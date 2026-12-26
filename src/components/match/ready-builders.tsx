@@ -2,13 +2,13 @@
 
 import { Check, Copy } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { kickoffTime, shiftDate, slateTitle } from '@/lib/data/dates'
 import { LEAGUES } from '@/lib/data/types'
 import { pct } from '@/lib/format'
 import { priceCard, type Price } from '@/lib/model/price-card'
 import { readyBuilder, slipPicks, slipTotal, type ReadyPick } from '@/lib/model/ready'
-import { repositories } from '@/lib/storage'
+import { repositories, type SlipMarks } from '@/lib/storage'
 import { useApp } from '../app-state'
 import { Button, Notice, Segmented, cx } from '../ui'
 import { Odds, box } from './match-card'
@@ -30,7 +30,7 @@ function Builders({ saved }: { saved: SavedCard[] }) {
   return (
     <>
       <h1 className="text-3xl font-extrabold">Bet Builder — {slateTitle(shiftDate(today, tomorrow ? 1 : 0))}</h1>
-      <p className="mt-1 mb-4 max-w-prose text-sm text-mute">One long slip per league with the likeliest picks from every game, then a builder for each match. Untick any you don’t want: the more you keep, the less likely they are to all land. Under each pick is where to find it in SportyBet’s Bet Builder. Odds with ~ are our estimates, not SportyBet’s prices.</p>
+      <p className="mt-1 mb-4 max-w-prose text-sm text-mute">One long slip per league with the likeliest picks from every game. Untick any you don’t want: the more you keep, the less likely they are to all land. Odds with ~ are our estimates, not SportyBet’s prices.</p>
       <div className="mb-5"><Segmented label="Day" value={when} onChange={setWhen} options={[{ value: 'today', label: 'Today' }, { value: 'tomorrow', label: 'Tomorrow' }]} /></div>
       {tomorrow && rows.length > 0 && <div className="mb-5"><Notice tone="warn" title="Early picks">Tomorrow’s injuries, lineups and odds are not final, so these picks can change in the morning.</Notice></div>}
       {data?.mode === 'sample' && <div className="mb-5"><Notice tone="warn" title="Sample data">These matches and prices are invented. Do not use them to bet.</Notice></div>}
@@ -53,45 +53,9 @@ function League({ slipId, name, rows, tz }: { slipId: string; name: string; rows
   return (
     <section className="mb-8">
       <h2 className="mb-3 text-2xl font-bold">{name}</h2>
-      {open.length > 1 && (
-        <>
-          <Slip id={slipId} name={name} rows={open} tz={tz} />
-          <h3 className="mt-6 mb-3 text-lg font-bold">Match by match</h3>
-        </>
-      )}
-      <div className="grid items-start gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,21.5rem),1fr))]">
-        {open.map((r) => <Builder key={r.match.id} row={r} tz={tz} />)}
-      </div>
+      {open.length > 0 && <Slip key={slipId} id={slipId} name={name} rows={open} tz={tz} />}
       {closed.length > 0 && <p className={cx('text-sm text-mute', open.length > 0 && 'mt-3')}>Already started: {closed.map(vs).join(', ')}. Their picks are in <Link href="/history" className="underline">Prediction History</Link>.</p>}
     </section>
-  )
-}
-
-function Builder({ row, tz }: { row: SlateRow; tz: string }) {
-  const { match, analysis } = row
-  const id = useId()
-  const [off, setOff] = useState<string[]>([])
-  const picks = useMemo(() => readyBuilder(analysis.card, match.home.short, match.away.short), [analysis, match])
-  const { prices, total: totalOf } = useMemo(() => priceCard(analysis, picks), [analysis, picks])
-  const kept = picks.filter((x) => !off.includes(x.id))
-  const total = totalOf(kept.map((x) => x.id))
-  return (
-    <article aria-labelledby={`${id}t`} className="flex w-full min-w-0 flex-col overflow-hidden rounded-2xl bg-surface shadow-[0_3px_0_rgb(5_34_18/0.4)]">
-      <h3 id={`${id}t`} className="flex items-center gap-3 bg-[#104a26] px-4 py-2.5 font-display text-lg leading-tight font-bold text-white">
-        <span className="min-w-0 flex-1">{vs(row)}</span>
-        <span className="num text-base text-sun">{kickoffTime(match.kickoff, tz)}</span>
-      </h3>
-      <ul className="px-1.5 py-1.5">
-        {picks.map((x, i) => <PickRow key={x.id} pick={x} price={prices[i]!} on={!off.includes(x.id)} toggle={() => setOff(toggled(off, x.id))} />)}
-      </ul>
-      <div className="mt-auto flex min-h-12 items-center gap-3 border-t border-line bg-canvas px-4 py-2 text-sm">
-        <p aria-live="polite" className="min-w-0 flex-1">
-          {total ? <><Odds price={total} className="text-lg font-bold" /><span className="ml-2 whitespace-nowrap text-mute"><span className="num">{pct(total.p, 0)}</span> chance all {kept.length} land</span></> : kept.length ? 'These cannot all land' : 'Tick at least one pick'}
-        </p>
-        <CopyButton label="Copy picks" text={pickLines(row, kept)} disabled={!kept.length} />
-      </div>
-      <Code id={match.id} />
-    </article>
   )
 }
 
@@ -100,28 +64,52 @@ const pickLines = (row: SlateRow, picks: readonly ReadyPick[]) => [vs(row), ...p
 
 /** One long slip for a league: the likeliest picks from each game that has not started. */
 function Slip({ id, name, rows, tz }: { id: string; name: string; rows: SlateRow[]; tz: string }) {
-  const [off, setOff] = useState<string[]>([])
+  const [{ off, added }, setMarks] = useState<SlipMarks>({ off: [], added: [] })
+  const [adding, setAdding] = useState(false)
+  // Phones often reload the page after a visit to another app, so ticks are saved.
+  useEffect(() => {
+    repositories.slips.load(id).then((marks) => {
+      setMarks(marks)
+      setAdding(marks.added.length > 0)
+    }).catch(console.error)
+  }, [id])
+  const change = (next: SlipMarks) => {
+    setMarks(next)
+    repositories.slips.save(id, next).catch(console.error)
+  }
   const title = `${name} bet slip`
   const games = useMemo(() => rows.map((row) => {
     const { match, analysis } = row
-    const picks = slipPicks(readyBuilder(analysis.card, match.home.short, match.away.short))
+    // A slip with one game still needs two picks to make a bet builder.
+    const picks = slipPicks(readyBuilder(analysis.card, match.home.short, match.away.short), rows.length > 1 ? 1 : 2)
     return { row, picks, ...priceCard(analysis, picks), key: (x: ReadyPick) => `${match.id}|${x.id}` }
   }).filter((g) => g.picks.length), [rows])
   const kept = games.map((g) => ({ ...g, kept: g.picks.filter((x) => !off.includes(g.key(x))) })).filter((g) => g.kept.length)
   const totals = kept.map((g) => g.total(g.kept.map((x) => x.id)))
   const total = totals.includes(null) ? null : slipTotal(totals.flatMap((t) => t ?? []))
   const count = kept.reduce((n, g) => n + g.kept.length, 0)
+  const done = kept.reduce((n, g) => n + g.kept.filter((x) => added.includes(g.key(x))).length, 0)
   return (
     <article aria-labelledby={id} className="w-full max-w-2xl overflow-hidden rounded-2xl bg-surface shadow-[0_3px_0_rgb(5_34_18/0.4)]">
       <h3 id={id} className="flex items-center gap-3 bg-sun px-4 py-3 font-display text-xl leading-tight font-bold text-[#0b2e18]">
         <span className="min-w-0 flex-1">{title}</span>
         <span className="text-sm font-semibold">{kept.length} {kept.length === 1 ? 'game' : 'games'}, {count} {count === 1 ? 'pick' : 'picks'}</span>
       </h3>
-      {games.map((g) => (
+      {adding && (
+        <div className="border-b border-line bg-canvas px-4 py-2.5 text-sm">
+          <p className="flex items-center gap-3"><span className="min-w-0 flex-1 font-semibold" aria-live="polite">{done === count ? 'All added. Now get your code in SportyBet.' : `${done} of ${count} added`}</span>{done > 0 && <button type="button" onClick={() => change({ off, added: [] })} className="font-semibold text-pos hover:underline">Start again</button>}</p>
+          <p className="mt-0.5 text-mute">In SportyBet, open each game’s Bet Builder and follow the steps. Tap a pick here once you’ve added it.</p>
+        </div>
+      )}
+      {(adding ? kept : games).map((g) => (
         <section key={g.row.match.id} className="border-b border-line px-1.5 pt-2.5 pb-1.5">
           <h4 className="flex gap-3 px-2.5 font-display text-base font-bold"><span className="min-w-0 flex-1">{vs(g.row)}</span><span className="num text-sm font-semibold text-mute">{kickoffTime(g.row.match.kickoff, tz)}</span></h4>
           <ul>
-            {g.picks.map((x, i) => <PickRow key={x.id} pick={x} price={g.prices[i]!} on={!off.includes(g.key(x))} toggle={() => setOff(toggled(off, g.key(x)))} />)}
+            {g.picks.map((x, i) => {
+              const key = g.key(x)
+              if (!adding) return <PickRow key={x.id} pick={x} price={g.prices[i]!} on={!off.includes(key)} toggle={() => change({ off: toggled(off, key), added: added.filter((y) => y !== key) })} />
+              return off.includes(key) ? null : <StepRow key={x.id} pick={x} done={added.includes(key)} toggle={() => change({ off, added: toggled(added, key) })} />
+            })}
           </ul>
         </section>
       ))}
@@ -130,6 +118,9 @@ function Slip({ id, name, rows, tz }: { id: string; name: string; rows: SlateRow
           {total ? <><Odds price={total} className="text-xl font-bold" /><span className="ml-2 whitespace-nowrap text-mute"><span className="num">{chance(total.p)}</span> chance it all lands</span></> : count ? 'These cannot all land' : 'Tick at least one pick'}
         </p>
         <CopyButton label="Copy slip" text={[title, ...kept.map((g) => pickLines(g.row, g.kept))].join('\n\n')} disabled={!count} />
+      </div>
+      <div className="px-4 pb-3 bg-canvas">
+        <Button className="w-full" onClick={() => setAdding(!adding)} disabled={!adding && !count}>{adding ? 'Back to the slip' : 'Add it in SportyBet, step by step'}</Button>
       </div>
       <Code id={id} />
     </article>
@@ -155,6 +146,21 @@ function PickRow({ pick: x, price, on, toggle }: { pick: ReadyPick; price: Price
   )
 }
 
+/** One pick while the slip is being added in SportyBet: the tab, the market and the option to tap, in that order. */
+function StepRow({ pick: x, done, toggle }: { pick: ReadyPick; done: boolean; toggle: () => void }) {
+  return (
+    <li>
+      <label className={cx('flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm leading-snug hover:bg-canvas', done && 'opacity-60')}>
+        <input type="checkbox" className={cx(box, 'size-5')} checked={done} onChange={toggle} aria-label={`${x.label} added`} />
+        <span className={cx('min-w-0 flex-1', done && 'line-through')}>
+          <span className="block text-mute">{x.path.slice(0, -1).join(' › ')}</span>
+          <span className="block text-base font-semibold">{x.path.at(-1)}</span>
+        </span>
+      </label>
+    </li>
+  )
+}
+
 function CopyButton({ label, text, disabled }: { label: string; text: string; disabled?: boolean }) {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
@@ -169,7 +175,7 @@ function CopyButton({ label, text, disabled }: { label: string; text: string; di
   return <button type="button" onClick={copy} disabled={disabled} className="flex shrink-0 items-center gap-1.5 py-1 font-semibold text-pos hover:underline disabled:opacity-50">{copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}<span aria-live="polite">{copied ? 'Copied' : label}</span></button>
 }
 
-/** Keeps the booking code the user got from SportyBet for a match or a league's slip. The app never makes one up. */
+/** Keeps the booking code the user got from SportyBet for a league’s slip. The app never makes one up. */
 function Code({ id }: { id: string }) {
   const [code, setCode] = useState('')
   useEffect(() => {

@@ -27,9 +27,9 @@ const inTabOrder = (picks: ReadyPick[]) => picks.sort((a, b) => TABS.indexOf(a.p
 /** Each game adds this many picks at most to its league's slip. Every extra pick makes the whole slip less likely to land. */
 const PER_GAME = 2
 
-/** What one match adds to its league's slip: its likeliest picks, and a second one only when it is highly likely too. */
-export function slipPicks(builder: readonly ReadyPick[]): ReadyPick[] {
-  return inTabOrder([...builder].sort((a, b) => b.p - a.p).filter((x, i) => i < PER_GAME && (i === 0 || x.p >= LIKELY)))
+/** What one match adds to its league's slip: its likeliest picks, and a second one only when it is highly likely too, unless `least` asks for it. */
+export function slipPicks(builder: readonly ReadyPick[], least = 1): ReadyPick[] {
+  return inTabOrder([...builder].sort((a, b) => b.p - a.p).filter((x, i) => i < PER_GAME && (i < least || x.p >= LIKELY)))
 }
 
 /** Odds and chance for picks across matches. Different matches do not affect each other, so both multiply. */

@@ -24,6 +24,9 @@ describe('league slip', () => {
   it('takes one pick when the next is not highly likely', () => {
     expect(slip(pick('result:Hull win', 0.6), pick('goals:o1.5', 0.8))).toEqual([0.8])
   })
+  it('takes two picks from the only game of a slip', () => {
+    expect(slipPicks(readyBuilder([pick('result:Hull win', 0.6), pick('goals:o1.5', 0.8)], 'Hull', 'Leeds'), 2)).toHaveLength(2)
+  })
   it('multiplies odds and chances across games', () => {
     expect(slipTotal([{ odds: 1.5, p: 0.6, estimated: false }, { odds: 2, p: 0.5, estimated: true }])).toEqual({ odds: 3, p: 0.3, estimated: true })
     expect(slipTotal([])).toBeNull()
