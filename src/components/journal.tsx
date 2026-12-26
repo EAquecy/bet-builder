@@ -9,7 +9,7 @@ import { money, pct, points } from '@/lib/format'
 import { CRITICAL_VALUES, cumulative, priceRatio, probabilityShift, profit, requiredSample, trackRecord, type BetResult, type TrackRecord } from '@/lib/quant/clv'
 import type { JournalEntry } from '@/lib/storage'
 import { useApp } from './app-state'
-import { COLORS, TooltipBox, axis } from './chart'
+import { COLORS, SERIES, TooltipBox, axis } from './chart'
 import { PositionDialog } from './position-dialog'
 import { Badge, Button, Field, Modal, Notice, PageTitle, Panel, Segmented, Stat, Term, cx, td, th, toneOf, toneText, type Tone } from './ui'
 
@@ -44,7 +44,7 @@ function Charts({ entries, currency }: { entries: JournalEntry[]; currency: stri
                   return active && point ? <TooltipBox title={`Position ${point.n}, ${shortDate(point.date)}`} rows={[{ label: 'Total', value: money(point.total, currency, true) }]} /> : null
                 }} />
                 <ReferenceLine y={0} stroke={COLORS.ref} strokeWidth={1.5} strokeDasharray="6 4" />
-                <Area dataKey="total" stroke="#3987e5" strokeWidth={2} fill="#3987e5" fillOpacity={0.1} isAnimationActive={false} />
+                <Area dataKey="total" stroke={SERIES.quarter} strokeWidth={2} fill={SERIES.quarter} fillOpacity={0.1} isAnimationActive={false} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -63,7 +63,7 @@ function Charts({ entries, currency }: { entries: JournalEntry[]; currency: stri
                   return active && point ? <TooltipBox title={`Position ${point.n}, ${shortDate(point.date)}`} rows={[{ label: 'Running average', value: points(point.average, 2) }]} /> : null
                 }} />
                 <ReferenceLine y={0} stroke={COLORS.ref} strokeWidth={1.5} strokeDasharray="6 4" />
-                <Line dataKey="average" stroke="#3987e5" strokeWidth={2} dot={false} isAnimationActive={false} />
+                <Line dataKey="average" stroke={SERIES.quarter} strokeWidth={2} dot={false} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>

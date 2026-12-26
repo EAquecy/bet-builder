@@ -69,7 +69,7 @@ function GrowthCurve({ p, d }: { p: number; d: number }) {
               return active && point ? <TooltipBox title={`Stake ${pct(point.f, 2)}`} rows={[{ label: 'Growth per bet', value: pct(point.g, 3, true) }]} /> : null
             }} />
             <ReferenceLine y={0} stroke={COLORS.ref} strokeWidth={1.5} strokeDasharray="6 4" />
-            <Line dataKey="g" stroke="#e6ebf3" strokeWidth={2} dot={false} isAnimationActive={false} activeDot={{ r: 4 }} />
+            <Line dataKey="g" stroke={COLORS.ink} strokeWidth={2} dot={false} isAnimationActive={false} activeDot={{ r: 4 }} />
             {marks.map((m) => <ReferenceDot key={m.label} x={m.x} y={growthRate(p, d, m.x)} r={5.5} fill={m.color} stroke={COLORS.surface} strokeWidth={2} />)}
           </LineChart>
         </ResponsiveContainer>

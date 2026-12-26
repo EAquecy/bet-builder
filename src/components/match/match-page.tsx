@@ -3,6 +3,8 @@
 import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import type { Match } from '@/lib/data/types'
+import { matchKits } from '@/lib/kits'
+import { Shirt } from '../kit'
 import { Button, Notice } from '../ui'
 import { useJson } from '../use-json'
 import { MatchAnalysis } from './match-analysis'
@@ -18,9 +20,16 @@ export function MatchLoader({ id, heading }: { id: string; heading?: boolean }) 
       </Notice>
     )
   if (!data) return <div aria-busy="true" aria-label="Loading match" className="h-96 animate-pulse rounded-lg bg-surface" />
+  const [homeKit, awayKit] = matchKits(data.home.short, data.away.short)
   return (
     <>
-      {heading && <h1 className="mb-4 text-2xl font-semibold tracking-tight text-balance">{data.home.name} vs {data.away.name}</h1>}
+      {heading && (
+        <div className="mb-5 flex items-center gap-4">
+          <Shirt kit={homeKit} className="h-16 shrink-0" />
+          <h1 className="text-4xl font-extrabold text-balance">{data.home.name} vs {data.away.name}</h1>
+          <Shirt kit={awayKit} className="h-16 shrink-0" />
+        </div>
+      )}
       <MatchAnalysis match={data} />
     </>
   )

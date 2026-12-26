@@ -5,7 +5,7 @@ import { LEAGUES, type Match } from '@/lib/data/types'
 import { pct, points } from '@/lib/format'
 import type { Analysis, PricedOutcome } from '@/lib/model/analyse'
 import { clashTag } from '@/lib/model/tactics'
-import { Term, cx, td, th, toneOf, toneText } from '../ui'
+import { Badge, Term, cx, td, th, toneOf, toneText } from '../ui'
 import { ActionBadge, RiskBadge } from './badges'
 
 export interface Row {
@@ -23,7 +23,7 @@ function Triple({ outcomes, best, value }: { outcomes: PricedOutcome[]; best: Pr
 
 export function Scanner({ rows, tz, onOpen }: { rows: Row[]; tz: string; onOpen: (id: string) => void }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+    <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
       <table className="w-full min-w-[1180px] text-sm">
         <thead className="border-b border-line">
           <tr>
@@ -61,7 +61,7 @@ export function Scanner({ rows, tz, onOpen }: { rows: Row[]; tz: string; onOpen:
                 <td className={cx(td, 'num text-right', toneText[toneOf(best?.gap ?? 0)])}>{best ? points(best.gap!) : '–'}</td>
                 <td className={cx(td, 'num text-right', toneText[toneOf(best?.ev ?? 0)])}>{best ? pct(best.ev!, 1, true) : '–'}</td>
                 <td className={td}><RiskBadge risk={analysis.rotation.worst} /></td>
-                <td className={td}><ActionBadge action={analysis.action} /></td>
+                <td className={td}>{match.odds ? <ActionBadge action={analysis.action} /> : <Badge>No odds</Badge>}</td>
               </tr>
             )
           })}

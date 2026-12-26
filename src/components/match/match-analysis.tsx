@@ -34,7 +34,7 @@ export function MatchAnalysis({ match }: { match: Match }) {
         {ready && <span className="num text-ink">{kickoffTime(match.kickoff, timezone)}</span>}
         <span>{leagueName(match.league)}</span>
         {match.venue && <span>{match.venue}</span>}
-        <ActionBadge action={analysis.action} />
+        {priced.odds ? <ActionBadge action={analysis.action} /> : <Badge>No odds</Badge>}
         <Badge tone={match.lineupsConfirmed ? 'pos' : 'warn'}>{match.lineupsConfirmed ? 'Lineups confirmed' : 'Lineups pending'}</Badge>
         {!match.teamNews.checked && <Badge tone="warn">Injuries not checked</Badge>}
         {match.source === 'sample' && <Badge tone="warn">Sample data</Badge>}

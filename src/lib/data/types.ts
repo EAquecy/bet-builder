@@ -1,10 +1,13 @@
 export const LEAGUES = [
   { id: 'epl', name: 'Premier League', short: 'EPL' },
+  { id: 'championship', name: 'Championship', short: 'CHA' },
   { id: 'laliga', name: 'La Liga', short: 'LAL' },
   { id: 'seriea', name: 'Serie A', short: 'SEA' },
   { id: 'bundesliga', name: 'Bundesliga', short: 'BUN' },
   { id: 'ligue1', name: 'Ligue 1', short: 'LI1' },
   { id: 'ligaportugal', name: 'Liga Portugal', short: 'POR' },
+  { id: 'scotland', name: 'Scottish Premiership', short: 'SCO' },
+  { id: 'cymru', name: 'Cymru Premier', short: 'CYM' },
 ] as const
 
 export type LeagueId = (typeof LEAGUES)[number]['id']
@@ -124,6 +127,8 @@ export interface Match {
   teamNews: { checked: boolean; at?: string; sources?: string[] }
   /** Average home and away goals in this league. */
   leagueGoals: { home: number; away: number }
+  /** Set when ratings rest on part of one season, so they deserve a wider error band. */
+  shortHistory?: boolean
   home: TeamContext
   away: TeamContext
   odds: MatchOdds | null

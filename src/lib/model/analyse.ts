@@ -53,6 +53,8 @@ export interface CardPick {
   label: string
   value: string
   p: number
+  /** One of the card's likeliest lines, picked by `markLikely`. */
+  likely?: boolean
 }
 
 export interface Analysis {
@@ -168,9 +170,21 @@ function buildCard(match: Match, grid: Grid, half: Grid, corners: Grid): CardPic
   ]
 }
 
+/** Lines at or above this chance are highlighted, three at most. */
+export const LIKELY = 0.75
+
+/** A corner line built on league averages says little about these two teams, so it is never highlighted. */
+export function markLikely(card: CardPick[], cornersEstimated: boolean): CardPick[] {
+  const top = card
+    .filter((c) => c.p >= LIKELY && !(cornersEstimated && c.label === 'FT (corners)'))
+    .sort((a, b) => b.p - a.p)
+    .slice(0, 3)
+  return card.map((c) => (top.includes(c) ? { ...c, likely: true } : c))
+}
+
 const fairOver = (quote: OverUnder) => devigPower([quote.over, quote.under]).p[0]!
 
-function buildLegs(
+export function buildLegs(
   match: Match,
   model: Grid,
   market: Grid | null,
@@ -208,7 +222,7 @@ function buildLegs(
       add({ id: `${group}:u${line}`, group, kind, label: `${name}under ${line}`, event: (h, a) => value(h, a) < line, odds: quote?.under ?? null })
     }
   }
-  lines('goals', 'score', 'Goals ', (h, a) => h + a, [2.5, 3.5], best?.totals)
+  lines('goals', 'score', 'Goals ', (h, a) => h + a, [1.5, 2.5, 3.5], best?.totals)
   lines('homeGoals', 'score', `${home.short} goals `, (h) => h, [0.5, 1.5], best?.homeTotals)
   lines('awayGoals', 'score', `${away.short} goals `, (_, a) => a, [0.5, 1.5], best?.awayTotals)
   lines('corners', 'corners', 'Corners ', (h, a) => h + a, [9.5], best?.corners)
@@ -316,7 +330,8 @@ export function analyse(match: Match): Analysis {
     (worst === 'High' ? 0.01 : worst === 'Medium' ? 0.005 : 0) +
     0.0025 * Math.min(doubtful, 4) +
     (tactics.score === null ? 0.01 : 0) +
-    (match.teamNews.checked ? 0 : 0.01)
+    (match.teamNews.checked ? 0 : 0.01) +
+    (match.shortHistory ? 0.015 : 0)
 
   const { action, reason } = decide(match, best, errorBand, worst, doubtful)
 
@@ -334,7 +349,7 @@ export function analyse(match: Match): Analysis {
     errorBand,
     action,
     actionReason: reason,
-    card: buildCard(match, grid, half, cornersGrid),
+    card: markLikely(buildCard(match, grid, half, cornersGrid), corners.estimated),
     legs: buildLegs(match, grid, marketGrid, cornersGrid, marketCorners),
     handicap: fairHandicap(grid),
   }

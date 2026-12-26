@@ -6,12 +6,14 @@ import { LEAGUES, type LeagueId, type Match, type SlateResponse } from '../types
 import { parseBriefing, type Briefing } from './briefing'
 import { csvSeasons, leagueSlate, openFootballSeason } from './build'
 import history from './history.json'
-import { DIVISION_CODES, fromCsv, fromOpenFootball, mergeRecords, type MatchRecord, type OpenFootballMatch } from './records'
+import { DIVISION_CODES, fromCsv, fromMatchday, fromOpenFootball, mergeRecords, seasonOf, type MatchRecord, type OpenFootballMatch } from './records'
 
 const HOUR = 3600
 const OPENFOOTBALL = 'https://raw.githubusercontent.com/openfootball/football.json/master'
-const CODES: Record<LeagueId, string> = { epl: 'en', laliga: 'es', seriea: 'it', bundesliga: 'de', ligue1: 'fr', ligaportugal: 'pt' }
+/** Leagues with a current fixture list in openfootball. */
+const CODES: Partial<Record<LeagueId, string>> = { epl: 'en.1', championship: 'en.2', laliga: 'es.1', seriea: 'it.1', bundesliga: 'de.1', ligue1: 'fr.1', ligaportugal: 'pt.1' }
 const CSV = 'https://football-data.co.uk'
+const MATCHDAY = 'https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data'
 const BRIEFING_URL = process.env.BRIEFING_URL ?? 'https://raw.githubusercontent.com/eaquecy/bet-builder/main/data/briefing.json'
 
 const csvEnabled = () => process.env.FOOTBALL_DATA_CO_UK !== 'off'
@@ -22,7 +24,9 @@ async function load(url: string): Promise<Response> {
   return res
 }
 
-const cached = <T>(key: string[], seconds: number, get: () => Promise<T>) => unstable_cache(get, ['pitchquant-public', ...key], { revalidate: seconds })()
+/** Raise the number when the parsed shape or the league list changes, because the host keeps this cache between releases. */
+const CACHE = 'pitchquant-public-3'
+const cached = <T>(key: string[], seconds: number, get: () => Promise<T>) => unstable_cache(get, [CACHE, ...key], { revalidate: seconds })()
 
 /** A source that fails is skipped. The others still build a page. */
 async function source<T>(key: string[], seconds: number, get: () => Promise<T>): Promise<T | null> {
@@ -45,12 +49,19 @@ const past = Object.entries(history as unknown as Record<LeagueId, Record<string
 
 const schedule = (league: LeagueId, season: string) =>
   source(['openfootball', league, season], 6 * HOUR, async () => {
-    const body = (await (await load(`${OPENFOOTBALL}/${season}/${CODES[league]}.1.json`)).json()) as { matches: OpenFootballMatch[] }
+    const body = (await (await load(`${OPENFOOTBALL}/${season}/${CODES[league]}.json`)).json()) as { matches: OpenFootballMatch[] }
     return fromOpenFootball(league, Number(season.slice(0, 4)), body.matches)
   })
 
 const results = (league: LeagueId, season: string) =>
   source(['csv', league, season], 12 * HOUR, async () => fromCsv(await (await load(`${CSV}/mmz4281/${season}/${DIVISION_CODES[league]}.csv`)).text()))
+
+/** The Cymru Premier is covered by neither of the other two sources. */
+const cymru = (season: string) =>
+  source(['matchday', 'cymru', season], 6 * HOUR, async () => {
+    const files = await Promise.all(['results', 'fixtures'].map(async (f) => (await load(`${MATCHDAY}/WAL_1_cymru-premier/${f}_${season}.csv`)).text()))
+    return files.flatMap((text) => fromMatchday('cymru', text))
+  })
 
 const upcoming = () => source(['csv', 'fixtures'], 6 * HOUR, async () => fromCsv(await (await load(`${CSV}/fixtures.csv`)).text()))
 
@@ -64,11 +75,16 @@ export async function publicSlate(tz: string, now = new Date()): Promise<SlateRe
   const today = dateIn(tz, now)
   const [news, next] = await Promise.all([briefing(), csvEnabled() ? upcoming() : null])
   const warnings: string[] = []
+  // Clubs that were in the Premier League last season start the Championship with a stronger rating.
+  const topFlight = new Set(past.filter((r) => r.league === 'epl' && r.season === seasonOf(today) - 1).flatMap((r) => [r.home, r.away]))
   const slates = await Promise.all(
     LEAGUES.map(async ({ id, name }) => {
-      const [fixtures, ...csv] = await Promise.all([schedule(id, openFootballSeason(today)), ...(csvEnabled() ? csvSeasons(today).map((s) => results(id, s)) : [])])
+      const [fixtures, ...csv] = await Promise.all([
+        id === 'cymru' ? cymru(csvSeasons(today).at(-1)!) : CODES[id] ? schedule(id, openFootballSeason(today)) : null,
+        ...(csvEnabled() && DIVISION_CODES[id] ? csvSeasons(today).map((s) => results(id, s)) : []),
+      ])
       const records = mergeRecords(past.filter((r) => r.league === id), fixtures ?? [], ...csv.map((c) => c ?? []), (next ?? []).filter((r) => r.league === id))
-      return leagueSlate(id, name, records, news, tz, now)
+      return leagueSlate(id, name, records, news, tz, now, id === 'championship' ? topFlight : undefined)
     }),
   )
   const newsToday = news !== null && news.matches.some((m) => dateIn(tz, m.kickoff) === today)

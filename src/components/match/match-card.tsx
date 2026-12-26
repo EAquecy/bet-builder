@@ -3,28 +3,48 @@
 import { kickoffTime } from '@/lib/data/dates'
 import { leagueName, type Match } from '@/lib/data/types'
 import type { Analysis } from '@/lib/model/analyse'
+import { matchKits } from '@/lib/kits'
+import { pct } from '@/lib/format'
+import { Badge, cx } from '../ui'
+import { Shirt } from '../kit'
 import { ActionBadge } from './badges'
 
 const STATUS = { scheduled: null, started: 'In play', finished: 'Finished', postponed: 'Postponed' } as const
 
 export function MatchCard({ match, analysis, tz, onOpen }: { match: Match; analysis: Analysis; tz: string; onOpen: () => void }) {
+  const [homeKit, awayKit] = matchKits(match.home.short, match.away.short)
   return (
-    <button type="button" onClick={onOpen} className="group flex w-full flex-col rounded-lg border border-line bg-surface p-4 text-left transition-colors hover:border-faint">
-      <span className="mb-3 flex w-full items-center gap-2 text-xs text-mute">
-        <span className="num text-sm text-ink">{kickoffTime(match.kickoff, tz)}</span>
-        <span className="truncate">{leagueName(match.league)}</span>
-        <span className="ml-auto">{STATUS[match.status] ?? <ActionBadge action={analysis.action} />}</span>
+    <button type="button" onClick={onOpen} className="group flex w-full flex-col overflow-hidden rounded-2xl bg-surface text-left shadow-[0_4px_0_rgb(5_34_18/0.4)] transition-transform hover:-translate-y-1">
+      <span className="relative block w-full bg-[#2f9c4c]">
+        <svg viewBox="0 0 320 96" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full" aria-hidden>
+          <path d="M0 0h40v96H0zM80 0h40v96H80zM160 0h40v96h-40zM240 0h40v96h-40z" fill="#37a956" />
+          <path d="M6 6h308v84H6zM160 6v84M6 24h34v48H6M314 24h-34v48h34" fill="none" stroke="#fff" strokeWidth="2" opacity="0.8" />
+          <circle cx="160" cy="48" r="33" fill="#0d3b22" stroke="#fff" strokeWidth="2" />
+        </svg>
+        <span className="relative grid h-28 grid-cols-[1fr_auto_1fr] items-center">
+          <Shirt kit={homeKit} className="shirt shirt-home h-19 justify-self-center" />
+          <span className="num w-20 text-center text-lg font-bold text-sun">{kickoffTime(match.kickoff, tz)}</span>
+          <Shirt kit={awayKit} className="shirt shirt-away h-19 justify-self-center" />
+        </span>
       </span>
-      <span className="mb-2.5 text-lg leading-snug font-semibold text-balance">{match.home.short} vs {match.away.short}</span>
-      <span className="flex flex-col gap-1.5 text-[0.9375rem] leading-snug">
-        {analysis.card.map((line) => (
-          <span key={line.label}>
-            <span className="text-mute">{line.label}:</span> <span className="font-medium">{line.value}</span>
-          </span>
-        ))}
-      </span>
-      <span className="mt-3.5 text-xs text-faint group-hover:text-ink">
-        {analysis.action !== 'PASS' && analysis.best?.odds ? `Price edge: ${analysis.best.label} at ${analysis.best.odds.toFixed(2)}. ` : ''}Open analysis
+      <span className="flex w-full flex-1 flex-col p-4">
+        <span className="mb-1.5 flex w-full items-center gap-2 text-xs text-mute">
+          <span className="truncate">{leagueName(match.league)}</span>
+          <span className="ml-auto">{STATUS[match.status] ?? (match.odds ? <ActionBadge action={analysis.action} /> : <Badge>No odds</Badge>)}</span>
+        </span>
+        <span className="mb-2.5 font-display text-2xl leading-tight font-bold text-balance">{match.home.short} vs {match.away.short}</span>
+        <span className="flex flex-col gap-0.5 text-[0.9375rem] leading-snug">
+          {analysis.card.map((line) => (
+            <span key={line.label} className={cx('-mx-2 flex items-baseline justify-between gap-2 rounded-md px-2 py-0.5', line.likely && 'bg-sun')}>
+              <span><span className={line.likely ? 'text-ink' : 'text-mute'}>{line.label}:</span> <span className="font-semibold">{line.value}</span></span>
+              {line.likely && <span className="num text-sm font-semibold"><span className="sr-only">Chance </span>{pct(line.p, 0)}</span>}
+            </span>
+          ))}
+        </span>
+        <span className="mt-auto pt-3.5 text-xs text-mute">
+          {analysis.action !== 'PASS' && analysis.best?.odds ? `Price edge: ${analysis.best.label} at ${analysis.best.odds.toFixed(2)}. ` : ''}
+          <span className="font-semibold text-pos group-hover:underline">Open analysis</span>
+        </span>
       </span>
     </button>
   )

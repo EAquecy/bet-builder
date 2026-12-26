@@ -3,6 +3,8 @@
 import type { Coach, Formation, Match, StyleTag, TeamContext } from '@/lib/data/types'
 import type { TermKey } from '@/lib/glossary'
 import type { Analysis } from '@/lib/model/analyse'
+import { matchKits } from '@/lib/kits'
+import { Shirt } from '../kit'
 import { Badge, Panel, Term } from '../ui'
 
 const STYLE_TERMS: Record<StyleTag, TermKey> = {
@@ -25,6 +27,7 @@ const SPOTS: Record<Formation, number[][]> = {
 }
 
 function Pitch({ home, away }: { home: TeamContext; away: TeamContext }) {
+  const [homeKit, awayKit] = matchKits(home.short, away.short)
   const half = (coach: Coach | null, isHome: boolean) => {
     if (!coach?.formation) return null
     const lines = [[50], ...SPOTS[coach.formation]]
@@ -34,17 +37,19 @@ function Pitch({ home, away }: { home: TeamContext; away: TeamContext }) {
         // Drawn end to end: the home side attacks to the right.
         const depth = 6 + i * step
         return (
-          <circle key={`${i}-${x}`} cx={(isHome ? depth : 100 - depth) * 1.6} cy={(isHome ? x : 100 - x) * 0.9 + 5} r="2.9"
-            fill={isHome ? '#3987e5' : '#c98500'} stroke="#131a26" strokeWidth="1" />
+          <svg key={`${i}-${x}`} x={(isHome ? depth : 100 - depth) * 1.6 - 5} y={(isHome ? x : 100 - x) * 0.9} width="10" height="10">
+            <Shirt kit={isHome ? homeKit : awayKit} />
+          </svg>
         )
       }),
     )
   }
   return (
     <figure>
-      <svg viewBox="0 0 160 100" className="w-full rounded-md bg-canvas" role="img"
+      <svg viewBox="0 0 160 100" className="w-full rounded-xl bg-[#2f9c4c]" role="img"
         aria-label={`${home.short} in ${home.coach?.formation ?? 'an unknown shape'}, ${away.short} in ${away.coach?.formation ?? 'an unknown shape'}`}>
-        <g fill="none" stroke="#334155" strokeWidth="0.5">
+        <path d="M3 3h19.25v94H3zM41.5 3h19.25v94H41.5zM80 3h19.25v94H80zM118.5 3h19.25v94H118.5z" fill="#37a956" />
+        <g fill="none" stroke="#fff" strokeWidth="0.7">
           <rect x="3" y="3" width="154" height="94" />
           <path d="M80 3v94M3 27h20v46H3M157 27h-20v46h20" />
           <circle cx="80" cy="50" r="12" />
@@ -53,8 +58,8 @@ function Pitch({ home, away }: { home: TeamContext; away: TeamContext }) {
         {half(away.coach, false)}
       </svg>
       <figcaption className="mt-2 flex justify-between text-xs text-mute">
-        <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[#3987e5]" />{home.short}</span>
-        <span className="flex items-center gap-1.5">{away.short}<span className="size-2.5 rounded-full bg-[#c98500]" /></span>
+        <span className="flex items-center gap-1.5"><Shirt kit={homeKit} className="size-6" />{home.short}</span>
+        <span className="flex items-center gap-1.5">{away.short}<Shirt kit={awayKit} className="size-6" /></span>
       </figcaption>
     </figure>
   )

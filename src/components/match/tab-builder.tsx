@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { dateIn } from '@/lib/data/dates'
 import type { Match } from '@/lib/data/types'
 import { pct } from '@/lib/format'
@@ -10,6 +10,7 @@ import { fullKelly } from '@/lib/quant/kelly'
 import { useApp } from '../app-state'
 import { MarginBars } from '../margin-bars'
 import { PositionDialog } from '../position-dialog'
+import { Suggestions } from './suggestions'
 import { Button, Notice, NumberField, Panel, Stat, Term, cx, toneOf } from '../ui'
 
 const GROUPS: { key: LegGroup; title: string }[] = [
@@ -44,9 +45,11 @@ export function BuilderTab({ match, analysis }: { match: Match; analysis: Analys
     })
   }
   const { handicap } = analysis
+  const rows = useMemo(() => [{ match, analysis }], [match, analysis])
 
   return (
     <div className="space-y-5">
+      <Suggestions rows={rows} single />
       <Panel title="Predictions" note="Model probability first, then the offered price. Choose up to three legs to build a combination.">
         <div className="space-y-5">
           {GROUPS.map((g) => (

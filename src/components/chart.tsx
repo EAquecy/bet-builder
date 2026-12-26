@@ -2,8 +2,8 @@
 
 import type { ReactNode } from 'react'
 
-export const SERIES = { quarter: '#3987e5', half: '#199e70', full: '#c98500', twice: '#d55181' } as const
-export const COLORS = { grid: '#1f2937', axis: '#7f8ca0', ref: '#9aa7ba', surface: '#131a26', pos: '#10b981', neg: '#f05252' } as const
+export const SERIES = { quarter: '#2a78d6', half: '#199e70', full: '#b86e00', twice: '#d5427f' } as const
+export const COLORS = { grid: '#d6e6d0', axis: '#5d7065', ref: '#46594d', ink: '#10271a', hover: '#e6f3df', surface: '#ffffff', pos: '#0a7a39', neg: '#c42525' } as const
 export const axis = { stroke: COLORS.axis, tick: { fill: COLORS.axis, fontSize: 11 }, tickLine: false, axisLine: { stroke: COLORS.grid } } as const
 
 export function TooltipBox({ title, rows }: { title: ReactNode; rows: { label: string; value: string; color?: string }[] }) {

@@ -11,6 +11,16 @@ const CLUBS: Record<LeagueId, string[][]> = {
     ['Nottingham Forest', 'Nottingham Forest FC', "Nott'm Forest"], ['Sheffield United', 'Sheffield United FC'], ['Southampton', 'Southampton FC'],
     ['Sunderland', 'Sunderland AFC'], ['Tottenham', 'Tottenham Hotspur FC'], ['West Ham', 'West Ham United FC'], ['Wolves', 'Wolverhampton Wanderers FC'],
   ],
+  championship: [
+    ['Birmingham', 'Birmingham City FC'], ['Blackburn', 'Blackburn Rovers FC'], ['Blackpool', 'Blackpool FC'], ['Bolton', 'Bolton Wanderers FC'], ['Bristol City', 'Bristol City FC'],
+    ['Burnley', 'Burnley FC'], ['Cardiff', 'Cardiff City FC'], ['Charlton', 'Charlton Athletic FC'], ['Coventry', 'Coventry City FC'], ['Derby', 'Derby County FC'],
+    ['Huddersfield', 'Huddersfield Town AFC'], ['Hull', 'Hull City AFC'], ['Ipswich', 'Ipswich Town FC'], ['Leeds', 'Leeds United FC'], ['Leicester', 'Leicester City FC'],
+    ['Lincoln', 'Lincoln City FC'], ['Luton', 'Luton Town FC'], ['Middlesbrough', 'Middlesbrough FC'], ['Millwall', 'Millwall FC'], ['Norwich', 'Norwich City FC'],
+    ['Oxford', 'Oxford United FC'], ['Plymouth', 'Plymouth Argyle FC'], ['Portsmouth', 'Portsmouth FC'], ['Preston', 'Preston North End FC'], ['QPR', 'Queens Park Rangers FC'],
+    ['Reading', 'Reading FC'], ['Rotherham', 'Rotherham United FC'], ['Sheffield United', 'Sheffield United FC'], ['Sheffield Wednesday', 'Sheffield Wednesday FC', 'Sheffield Weds'],
+    ['Southampton', 'Southampton FC'], ['Stoke', 'Stoke City FC'], ['Sunderland', 'Sunderland AFC'], ['Swansea', 'Swansea City AFC'], ['Watford', 'Watford FC'],
+    ['West Brom', 'West Bromwich Albion FC'], ['West Ham', 'West Ham United FC'], ['Wigan', 'Wigan Athletic FC'], ['Wolves', 'Wolverhampton Wanderers FC'], ['Wrexham', 'Wrexham AFC'],
+  ],
   laliga: [
     ['Athletic Club', 'Ath Bilbao'], ['Osasuna', 'CA Osasuna'], ['Atlético', 'Club Atlético de Madrid', 'Ath Madrid'], ['Alavés', 'Deportivo Alavés', 'Alaves'],
     ['Elche', 'Elche CF'], ['Barcelona', 'FC Barcelona'], ['Getafe', 'Getafe CF'], ['Levante', 'Levante UD'], ['Málaga', 'Málaga CF', 'Malaga'],
@@ -53,6 +63,15 @@ const CLUBS: Record<LeagueId, string[][]> = {
     ['Vitória SC', 'Vitória Guimarães', 'Guimaraes'], ['AVS'], ['Boavista', 'Boavista FC'], ['Tondela', 'CD Tondela'], ['Vizela', 'FC Vizela'], ['Chaves', 'GD Chaves'],
     ['Paços de Ferreira', 'Pacos Ferreira'], ['Portimonense', 'Portimonense SC'], ['Farense', 'SC Farense'],
   ],
+  scotland: [
+    ['Aberdeen', 'Aberdeen FC'], ['Celtic', 'Celtic FC'], ['Dundee', 'Dundee FC'], ['Dundee United'], ['Falkirk', 'Falkirk FC'], ['Hearts', 'Heart of Midlothian'],
+    ['Hibernian', 'Hibernian FC'], ['Kilmarnock', 'Kilmarnock FC'], ['Livingston', 'Livingston FC'], ['Motherwell', 'Motherwell FC'], ['Rangers', 'Rangers FC'],
+    ['Ross County', 'Ross County FC'], ['St Johnstone', 'St. Johnstone FC'], ['St Mirren', 'St. Mirren FC'],
+  ],
+  cymru: [
+    ['Airbus UK', 'Airbus'], ['Ammanford'], ['Barry Town', 'Barry'], ['Briton Ferry'], ['Caernarfon'], ['Cambrian United'], ['Cardiff Met', 'Cardiff Metropolitan'],
+    ['Colwyn Bay'], ['Connah’s Quay', 'Connahs Q.'], ['Flint Town', 'Flint'], ['Haverfordwest'], ['Holywell'], ['Llandudno'], ['Penybont'], ['The New Saints', 'TNS'], ['Trefelin'],
+  ],
 }
 
 const lookup = new Map(
@@ -63,3 +82,5 @@ export const isKnownClub = (league: LeagueId, name: string) => lookup.has(`${lea
 
 /** One name per club across sources. An unlisted club keeps the source's own spelling. */
 export const clubName = (league: LeagueId, name: string) => lookup.get(`${league}:${name.trim()}`) ?? name.trim()
+
+export const knownClubs = () => [...new Set(lookup.values())]

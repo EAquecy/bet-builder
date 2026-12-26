@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import briefingFile from '../data/briefing.json'
 import { parseBriefing, type Briefing } from '@/lib/data/public/briefing'
 import { leagueSlate } from '@/lib/data/public/build'
-import { isKnownClub } from '@/lib/data/public/clubs'
-import { fromCsv, fromOpenFootball, mergeRecords, zonedTime, type MatchRecord } from '@/lib/data/public/records'
+import { isKnownClub, knownClubs } from '@/lib/data/public/clubs'
+import { fromCsv, fromMatchday, fromOpenFootball, mergeRecords, zonedTime, type MatchRecord } from '@/lib/data/public/records'
+import { startingRatings } from '@/lib/data/public/ratings'
+import { hasKit, matchKits } from '@/lib/kits'
 import { analyse } from '@/lib/model/analyse'
 
 const now = new Date('2026-12-26T08:00:00Z')
@@ -80,5 +82,30 @@ describe('the stored briefing', () => {
     const [first] = briefingFile.matches
     expect(parseBriefing({ ...briefingFile, matches: [{ ...first, sources: [] }] })).toBeNull()
     expect(parseBriefing({ ...briefingFile, matches: [{ ...first, kickoff: '15:00' }] })).toBeNull()
+  })
+})
+
+describe('shirts', () => {
+  it('covers every known club and avoids clashes', () => {
+    expect(knownClubs().filter((c) => !hasKit(c) && !isKnownClub('cymru', c))).toEqual([])
+    const [home, away] = matchKits('Liverpool', 'Arsenal')
+    expect(away.shirt).not.toBe(home.shirt)
+  })
+})
+
+describe('more leagues', () => {
+  it('reads Welsh fixtures, which are listed in Central European time', () => {
+    const [played, next] = fromMatchday('cymru', 'gw,date,time,home,away,ft_home,ft_away\n20,2026-12-18,20:45,Colwyn Bay,TNS,0,4\n21,2026-12-26,13:00,Barry,Penybont,,\n')
+    expect(played).toMatchObject({ away: 'The New Saints', ft: [0, 4], kickoff: null })
+    expect(next).toMatchObject({ home: 'Barry Town', kickoff: '2026-12-26T12:00:00.000Z', ft: null })
+  })
+  it('keeps both meetings when a side hosts the same opponent twice', () => {
+    const row = (date: string) => `SC0,${date},15:00,Celtic,Motherwell,1,0`
+    expect(mergeRecords(fromCsv(`Div,Date,Time,HomeTeam,AwayTeam,FTHG,FTAG\n${row('01/09/2026')}\n${row('10/04/2027')}`))).toHaveLength(2)
+  })
+  it('gives relegated clubs a stronger start than promoted ones', () => {
+    const starts = startingRatings(['Wolves', 'Lincoln', 'Stoke'], new Set(['Stoke']), new Set(['Wolves']))
+    expect(starts.get('Wolves')!.attack).toBeGreaterThan(starts.get('Lincoln')!.attack)
+    expect(starts.has('Stoke')).toBe(false)
   })
 })

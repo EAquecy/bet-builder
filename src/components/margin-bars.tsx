@@ -31,14 +31,14 @@ export function MarginBars({ legs, upTo = legs.length }: { legs: ComboLeg[]; upT
             <CartesianGrid vertical={false} stroke={COLORS.grid} />
             <XAxis dataKey="n" {...axis} tickFormatter={(n: number) => `${n} leg${n > 1 ? 's' : ''}`} />
             <YAxis {...axis} axisLine={false} width={44} tickFormatter={(v: number) => pct(v, small ? 1 : 0)} />
-            <Tooltip cursor={{ fill: '#1a2333' }} content={({ active, payload }) => {
+            <Tooltip cursor={{ fill: COLORS.hover }} content={({ active, payload }) => {
               const d = payload?.[0]?.payload as Point | undefined
               return active && d ? <TooltipBox title={`${d.n} leg${d.n > 1 ? 's' : ''}${d.projected ? ' (projected)' : ''}`} rows={[{ label: 'Margin kept', value: pct(d.kept, 2) }]} /> : null
             }} />
             <ReferenceLine y={0} stroke={COLORS.axis} />
             <Bar dataKey="kept" maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false}>
               {data.map((d) => <Cell key={d.n} fill={d.kept > 0 ? COLORS.neg : COLORS.pos} fillOpacity={d.projected ? 0.45 : 1} />)}
-              <LabelList dataKey="kept" position="top" formatter={(v) => pct(Number(v))} fill="#e6ebf3" fontSize={11} />
+              <LabelList dataKey="kept" position="top" formatter={(v) => pct(Number(v))} fill={COLORS.ink} fontSize={11} />
             </Bar>
           </BarChart>
         </ResponsiveContainer>

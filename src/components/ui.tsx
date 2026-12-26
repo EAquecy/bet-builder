@@ -52,11 +52,11 @@ export function Term({ k, children }: { k: TermKey; children?: ReactNode }) {
 
 export function Panel({ title, note, action, children, className }: { title?: ReactNode; note?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cx('min-w-0 rounded-lg border border-line bg-surface p-4 sm:p-5', className)}>
+    <section className={cx('min-w-0 rounded-2xl border border-line bg-surface p-4 shadow-[0_3px_0_rgb(5_34_18/0.35)] sm:p-5', className)}>
       {(title || action) && (
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-balance">{title}</h2>
+            <h2 className="text-xl text-balance">{title}</h2>
             {note && <p className="mt-1 max-w-prose text-sm text-mute">{note}</p>}
           </div>
           {action}
@@ -82,21 +82,21 @@ export function Stat({ label, value, note, tone = 'plain' }: { label: ReactNode;
 }
 
 const badgeTone: Record<Tone, string> = {
-  pos: 'border-pos/40 bg-pos/10 text-pos',
-  neg: 'border-neg/40 bg-neg/10 text-neg',
-  warn: 'border-warn/40 bg-warn/10 text-warn',
-  plain: 'border-edge bg-raised text-mute',
+  pos: 'border-pos/40 from-pos/12 to-pos/12 text-pos',
+  neg: 'border-neg/40 from-neg/10 to-neg/10 text-neg',
+  warn: 'border-warn/40 from-sun/30 to-sun/30 text-warn',
+  plain: 'border-edge from-raised to-raised text-mute',
 }
 
 export function Badge({ tone = 'plain', children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={cx('inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap', badgeTone[tone])}>{children}</span>
+  return <span className={cx('inline-flex items-center gap-1 rounded border bg-surface bg-linear-to-r px-1.5 py-0.5 text-xs font-medium whitespace-nowrap', badgeTone[tone])}>{children}</span>
 }
 
 export function Notice({ tone, title, children }: { tone: Tone; title: ReactNode; children?: ReactNode }) {
   return (
-    <div className={cx('rounded-md border px-3.5 py-3 text-sm', badgeTone[tone])}>
+    <div className={cx('rounded-xl border bg-surface bg-linear-to-r px-3.5 py-3 text-sm', badgeTone[tone])}>
       <p className="font-semibold">{title}</p>
-      {children && <div className="mt-1 text-ink/85">{children}</div>}
+      {children && <div className="mt-1 text-ink">{children}</div>}
     </div>
   )
 }
@@ -107,8 +107,8 @@ export function Button({ variant = 'plain', className, ...props }: React.Compone
       type="button"
       {...props}
       className={cx(
-        'inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors disabled:opacity-45',
-        variant === 'primary' ? 'bg-pos text-canvas hover:bg-pos/85' : 'border border-edge bg-raised text-ink hover:border-faint',
+        'inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors disabled:opacity-45',
+        variant === 'primary' ? 'bg-sun font-semibold text-night hover:bg-[#ffdf57]' : 'border border-edge bg-raised text-ink hover:border-faint',
         className,
       )}
     />
@@ -200,7 +200,7 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={cx('inline-flex h-8 items-center gap-1.5 rounded px-3 text-sm whitespace-nowrap', o.value === value ? 'bg-raised font-medium text-ink' : 'text-mute hover:text-ink')}
+          className={cx('inline-flex h-8 items-center gap-1.5 rounded px-3 text-sm whitespace-nowrap', o.value === value ? 'bg-sun font-semibold text-night' : 'text-mute hover:text-ink')}
         >
           {o.label}
         </button>
@@ -272,14 +272,14 @@ export function Modal({ title, onClose, children, side, action }: { title: React
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
       className={cx(
         'overflow-hidden border-edge bg-canvas p-0',
-        side ? 'drawer m-0 ml-auto h-dvh max-h-none w-full max-w-4xl border-l' : 'm-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl rounded-lg border',
+        side ? 'drawer m-0 ml-auto h-dvh max-h-none w-full max-w-4xl border-l' : 'm-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl rounded-2xl border',
       )}
     >
       <div className={cx('flex flex-col', side ? 'h-dvh' : 'max-h-[90dvh]')}>
-        <header className="flex shrink-0 items-center gap-3 border-b border-line bg-surface px-4 py-3 sm:px-5">
-          <h2 id={id} className="min-w-0 flex-1 text-base font-semibold">{title}</h2>
+        <header className="flex shrink-0 items-center gap-3 on-grass border-b border-line bg-night px-4 py-3 sm:px-5">
+          <h2 id={id} className="min-w-0 flex-1 text-2xl">{title}</h2>
           {action}
-          <button type="button" aria-label="Close" onClick={onClose} className="rounded p-1.5 text-mute hover:bg-raised hover:text-ink">
+          <button type="button" aria-label="Close" onClick={onClose} className="rounded p-1.5 text-mute hover:bg-white/10 hover:text-ink">
             <X size={18} />
           </button>
         </header>
@@ -293,7 +293,7 @@ export function PageTitle({ title, children, action }: { title: string; children
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
+        <h1 className="text-4xl font-extrabold text-balance">{title}</h1>
         {children && <p className="mt-1.5 max-w-prose text-sm text-mute">{children}</p>}
       </div>
       {action}

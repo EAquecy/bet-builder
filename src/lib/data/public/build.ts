@@ -3,7 +3,7 @@ import { dateIn } from '../dates'
 import { namedCoach, teamCoach } from '../coaches'
 import type { H2HMeeting, LeagueId, Match, QuoteSet, ScheduleEntry, TeamContext } from '../types'
 import type { Briefing, BriefingMatch } from './briefing'
-import { RATING_OPTIONS, rateTeams } from './ratings'
+import { RATING_OPTIONS, SECOND_TIER_OPTIONS, rateTeams, startingRatings } from './ratings'
 import { seasonOf, type MatchRecord } from './records'
 
 type Played = MatchRecord & { ft: [number, number] }
@@ -17,6 +17,8 @@ const FRESH_DAYS = 14
 /** Corners need a few matches before an average means anything. */
 const MIN_CORNER_MATCHES = 5
 const MAX_REST_DAYS = 40
+/** The feed lacks the first six rounds, so a table built from it would be wrong. */
+const PARTIAL_RESULTS = new Set<LeagueId>(['cymru'])
 
 function table(played: readonly Played[]): Map<string, number> {
   const rows = new Map<string, { points: number; diff: number; goals: number }>()
@@ -69,7 +71,7 @@ export interface LeagueSlate {
   warnings: string[]
 }
 
-export function leagueSlate(league: LeagueId, leagueLabel: string, records: readonly MatchRecord[], briefing: Briefing | null, tz: string, now: Date): LeagueSlate {
+export function leagueSlate(league: LeagueId, leagueLabel: string, records: readonly MatchRecord[], briefing: Briefing | null, tz: string, now: Date, divisionAbove: ReadonlySet<string> = new Set()): LeagueSlate {
   const today = dateIn(tz, now)
   const season = seasonOf(today)
   const pairKey = (m: { home: string; away: string }) => `${m.home}|${m.away}`
@@ -85,15 +87,17 @@ export function leagueSlate(league: LeagueId, leagueLabel: string, records: read
   const current = played.filter((r) => r.season === season)
   const latest = current.at(-1)?.date
   const fresh = latest !== undefined && days(latest, today) <= FRESH_DAYS
-  const established = new Set(played.filter((r) => r.season === season - 1).flatMap((r) => [r.home, r.away]))
-  const rated = rateTeams(played, today, RATING_OPTIONS, established)
-  const positions = fresh ? table(current) : new Map<string, number>()
+  const lastSeason = new Set(played.filter((r) => r.season === season - 1).flatMap((r) => [r.home, r.away]))
+  const options = league === 'championship' ? SECOND_TIER_OPTIONS : RATING_OPTIONS
+  const starts = startingRatings(new Set([...current, ...fixtures.values()].flatMap((r) => [r.home, r.away])), lastSeason, divisionAbove, options)
+  const rated = rateTeams(played, today, options, starts)
+  const positions = fresh && !PARTIAL_RESULTS.has(league) ? table(current) : new Map<string, number>()
   const warnings = fresh ? [] : [`${leagueLabel}: ${latest ? `the newest result in the free feed is from ${longDate(latest)}` : 'the free feed has no results for this season'}, so recent form is missing from the ratings.`]
 
   const matches = [...fixtures.values()].map(({ home, away, kickoff, record }): Match => {
     const report = news.get(pairKey({ home, away }))
     const team = (name: string, coach: string | null | undefined): TeamContext => {
-      const r = rated.teams.get(name) ?? RATING_OPTIONS.newcomer
+      const r = rated.teams.get(name) ?? starts.get(name) ?? { attack: 1, defence: 1 }
       return {
         id: slug(name), name, short: name, position: positions.get(name) ?? null, coach: coach === undefined ? teamCoach(league, name) : coach === null ? null : namedCoach(coach), attack: r.attack, defence: r.defence,
         corners: cornerAverages(played, name), continuity: null, signings: [], absences: [], ...schedule(records, name, today),
@@ -106,9 +110,11 @@ export function leagueSlate(league: LeagueId, leagueLabel: string, records: read
     }
     const quote = report?.odds ? briefingQuote(report.odds) : null
     const odds = record?.odds ?? (quote && { sharp: quote, best: quote })
-    const gaps = ['Squad continuity and new-signing output have no free source. Head-to-head xG is available from the 2026-27 season on.', 'The schedule covers league matches only, so cup and European ties are missing from the fatigue check.']
+    const gaps = [`Squad continuity and new-signing output have no free source. ${PARTIAL_RESULTS.has(league) ? 'Neither does xG for this league.' : 'Head-to-head xG is available from the 2026-27 season on.'}`, 'The schedule covers league matches only, so cup and European ties are missing from the fatigue check.']
+    if (!lastSeason.size) gaps.push('Ratings use only this season’s results since September, and past meetings before that are missing. The error band is wider as a result.')
     if (!h.corners || !a.corners) gaps.push('No corner data, so corner lines use league averages.')
     if (!report?.teamNews) gaps.push('Injuries and suspensions have not been checked for this match.')
+    if (h.coach && a.coach && !(h.coach.formation && a.coach.formation)) gaps.push('At least one coach has no style profile, so the tactical matchup is left out.')
     for (const t of [h, a]) if (!t.coach) gaps.push(`${t.name}: no current coach is on file, so the tactical matchup is left out.`)
     if (record?.odds) gaps.push('Prices are gathered a day or more before kickoff. Check the current price before relying on the edge.')
     if (!odds) gaps.push('No free source has a price for this match. Add your bookmaker’s odds on the Verdict tab to check for an edge.')
@@ -119,7 +125,7 @@ export function leagueSlate(league: LeagueId, leagueLabel: string, records: read
       status: record?.ft ? 'finished' : started ? 'started' : 'scheduled',
       lineupsConfirmed: report?.lineupsConfirmed ?? false,
       teamNews: report?.teamNews ? { checked: true, at: briefing!.checkedAt, sources: report.sources } : { checked: false },
-      leagueGoals: rated.goals, home: h, away: a, odds, h2h: meetings(played, home, away, season), detailed: true, gaps,
+      leagueGoals: rated.goals, shortHistory: !lastSeason.size, home: h, away: a, odds, h2h: meetings(played, home, away, season), detailed: true, gaps,
     }
   })
   return { matches, warnings }

@@ -21,7 +21,7 @@ export function PricingTab({ match, analysis, ownOdds, onOwnOdds }: { match: Mat
 
   return (
     <div className="space-y-5">
-      <Notice tone={tone} title={analysis.action === 'PASS' ? 'RULE WARNING: PASS' : analysis.action === 'BET' ? 'Bet' : 'Wait for lineups'}>
+      <Notice tone={match.odds ? tone : 'plain'} title={!match.odds ? 'No odds to compare' : analysis.action === 'PASS' ? 'RULE WARNING: PASS' : analysis.action === 'BET' ? 'Bet' : 'Wait for lineups'}>
         {analysis.actionReason}
       </Notice>
 

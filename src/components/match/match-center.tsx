@@ -5,14 +5,17 @@ import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { dateIn, slateTitle } from '@/lib/data/dates'
 import type { SlateResponse } from '@/lib/data/types'
-import { analyse } from '@/lib/model/analyse'
+import { pct } from '@/lib/format'
+import { LIKELY, analyse } from '@/lib/model/analyse'
 import type { RotationRisk } from '@/lib/model/schedule'
 import { useApp } from '../app-state'
 import { Button, Modal, Notice, Segmented } from '../ui'
+import { Stadium } from '../stadium'
 import { useJson } from '../use-json'
 import { MatchCard } from './match-card'
 import { MatchLoader } from './match-page'
 import { Scanner } from './scanner'
+import { Suggestions } from './suggestions'
 
 /** Today's date in a timezone, re-checked every minute so the slate rolls over at midnight. */
 function useToday(tz: string) {
@@ -34,7 +37,7 @@ function Skeleton() {
     <div aria-busy="true" aria-label="Loading today’s matches">
       <div className="mb-6 h-8 w-72 animate-pulse rounded bg-surface" />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {Array.from({ length: 6 }, (_, i) => <div key={i} className="h-72 animate-pulse rounded-lg bg-surface" />)}
+        {Array.from({ length: 6 }, (_, i) => <div key={i} className="h-96 animate-pulse rounded-2xl bg-surface" />)}
       </div>
     </div>
   )
@@ -43,7 +46,7 @@ function Skeleton() {
 function Slate() {
   const { timezone, league, setLeague } = useApp()
   const today = useToday(timezone)
-  const [view, setView] = useState<'cards' | 'scanner'>('cards')
+  const [view, setView] = useState<'cards' | 'builders' | 'scanner'>('cards')
   const [edge, setEdge] = useState<'all' | 'ev'>('all')
   const [risk, setRisk] = useState<'all' | RotationRisk>('all')
   const [openId, setOpenId] = useState<string | null>(null)
@@ -62,9 +65,9 @@ function Slate() {
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-balance">Today’s Slate — {slateTitle(today)}</h1>
-        <Segmented label="View" value={view} onChange={setView} options={[{ value: 'cards', label: 'Cards' }, { value: 'scanner', label: 'Scanner' }]} />
+      <div className="relative -mx-4 -mt-6 mb-5 flex h-52 items-end overflow-hidden sm:-mx-6 sm:h-60">
+        <Stadium />
+        <h1 className="relative m-4 max-w-[calc(100%-2rem)] rounded-xl bg-night px-4 py-2 text-2xl font-extrabold text-balance text-white sm:mx-6 sm:text-4xl">Today’s Slate — {slateTitle(today)}</h1>
       </div>
 
       {data?.mode === 'sample' && (
@@ -77,6 +80,7 @@ function Slate() {
       {data?.warnings.map((w) => <div key={w} className="mb-3"><Notice tone="warn" title={w} /></div>)}
 
       <div className="mb-5 flex flex-wrap items-center gap-3">
+        <Segmented label="View" value={view} onChange={setView} options={[{ value: 'cards', label: 'Cards' }, { value: 'builders', label: 'Bet builders' }, { value: 'scanner', label: 'Scanner' }]} />
         <Segmented label="Edge" value={edge} onChange={setEdge} options={[{ value: 'all', label: 'All prices' }, { value: 'ev', label: '+EV only' }]} />
         <label className="flex items-center gap-2 text-sm text-mute">
           Rotation risk
@@ -90,6 +94,13 @@ function Slate() {
         {data && <span className="num ml-auto text-sm text-mute">{shown.length} of {rows.length} matches</span>}
       </div>
 
+      {shown.length > 0 && view === 'cards' && (
+        <p className="mb-4 flex items-start gap-2 text-sm text-mute">
+          <span className="mt-1 h-3 w-6 shrink-0 rounded bg-sun" aria-hidden />
+          Highlighted lines are the likeliest on each card, with at least a {pct(LIKELY, 0)} chance in the model. Likely does not mean certain, or good value at the price.
+        </p>
+      )}
+
       {error ? (
         <Notice tone="neg" title="Today’s matches could not be loaded">
           <p>{error}</p>
@@ -98,14 +109,16 @@ function Slate() {
       ) : !data ? (
         <Skeleton />
       ) : shown.length === 0 ? (
-        <div className="rounded-lg border border-line bg-surface px-5 py-14 text-center">
-          <p className="font-medium">{rows.length ? 'No matches fit these filters' : 'No matches today in these six leagues'}</p>
+        <div className="rounded-2xl border border-line bg-surface px-5 py-14 text-center">
+          <p className="font-medium">{rows.length ? 'No matches fit these filters' : 'No matches today in these leagues'}</p>
           {filtered && rows.length > 0 && (
             <Button className="mt-4" onClick={() => { setLeague('all'); setEdge('all'); setRisk('all') }}>Clear filters</Button>
           )}
         </div>
+      ) : view === 'builders' ? (
+        <Suggestions rows={shown} />
       ) : view === 'cards' ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {shown.map(({ match, analysis }) => (
             <MatchCard key={match.id} match={match} analysis={analysis} tz={timezone} onOpen={() => setOpenId(match.id)} />
           ))}

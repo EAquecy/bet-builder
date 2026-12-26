@@ -19,7 +19,8 @@ export interface MatchRecord {
 }
 
 const LEAGUE_TZ: Record<LeagueId, string> = {
-  epl: 'Europe/London', laliga: 'Europe/Madrid', seriea: 'Europe/Rome', bundesliga: 'Europe/Berlin', ligue1: 'Europe/Paris', ligaportugal: 'Europe/Lisbon',
+  epl: 'Europe/London', championship: 'Europe/London', laliga: 'Europe/Madrid', seriea: 'Europe/Rome', bundesliga: 'Europe/Berlin', ligue1: 'Europe/Paris', ligaportugal: 'Europe/Lisbon',
+  scotland: 'Europe/London', cymru: 'Europe/London',
 }
 
 /** Converts a wall-clock time in a timezone to an ISO instant. */
@@ -58,8 +59,8 @@ export function fromOpenFootball(league: LeagueId, season: number, matches: read
   })
 }
 
-const DIVISIONS: Record<string, LeagueId> = { E0: 'epl', SP1: 'laliga', I1: 'seriea', D1: 'bundesliga', F1: 'ligue1', P1: 'ligaportugal' }
-export const DIVISION_CODES = Object.fromEntries(Object.entries(DIVISIONS).map(([code, id]) => [id, code])) as Record<LeagueId, string>
+const DIVISIONS: Record<string, LeagueId> = { E0: 'epl', E1: 'championship', SP1: 'laliga', I1: 'seriea', D1: 'bundesliga', F1: 'ligue1', P1: 'ligaportugal', SC0: 'scotland' }
+export const DIVISION_CODES = Object.fromEntries(Object.entries(DIVISIONS).map(([code, id]) => [id, code])) as Partial<Record<LeagueId, string>>
 
 type Row = Record<string, string>
 
@@ -115,11 +116,27 @@ export function fromCsv(text: string): MatchRecord[] {
   })
 }
 
+/** Results and fixtures from open-matchday, which lists every kickoff in Central European time. */
+export function fromMatchday(league: LeagueId, text: string): MatchRecord[] {
+  return parseCsv(text).flatMap((row) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(row.date ?? '') || !row.home || !row.away) return []
+    const ft = pair(row, 'ft_home', 'ft_away')
+    return [{
+      league, season: seasonOf(row.date!), date: row.date!, kickoff: !ft && /^\d{1,2}:\d{2}$/.test(row.time ?? '') ? zonedTime(row.date!, row.time!, 'Europe/Berlin') : null,
+      home: clubName(league, row.home), away: clubName(league, row.away), ft, ht: pair(row, 'ht_home', 'ht_away'),
+      corners: pair(row, 'home_corners', 'away_corners'), xg: null, odds: null,
+    }]
+  })
+}
+
+/** In these leagues the same side can host the same opponent twice in a season. */
+const REPEATS = new Set<LeagueId>(['scotland', 'cymru'])
+
 /** One record per fixture per season. Later lists win, but only fill in what they know. */
 export function mergeRecords(...lists: readonly (readonly MatchRecord[])[]): MatchRecord[] {
   const byFixture = new Map<string, MatchRecord>()
   for (const r of lists.flat()) {
-    const key = `${r.league}|${r.season}|${r.home}|${r.away}`
+    const key = `${r.league}|${r.season}|${r.home}|${r.away}${REPEATS.has(r.league) ? `|${r.date}` : ''}`
     const old = byFixture.get(key)
     byFixture.set(key, old ? {
       ...old, ...(r.kickoff || r.ft ? { date: r.date, kickoff: r.kickoff ?? (r.date === old.date ? old.kickoff : null) } : {}),

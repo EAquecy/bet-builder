@@ -65,6 +65,22 @@ const TEAM_COACHES: Record<LeagueId, Record<string, CoachKey | { name: string }>
     'Crystal Palace': { name: 'Pierre Sage' }, 'Man City': 'maresca', Chelsea: 'alonso', 'Nottingham Forest': 'glasner',
     Fulham: { name: 'Álvaro Arbeloa' }, Newcastle: 'jaissle',
   },
+  // Checked against 26 December match previews. Interim and stand-in coaches are included.
+  championship: Object.fromEntries(
+    Object.entries({
+      Bolton: 'Steven Schumacher', Burnley: 'Fabio Celestini', Middlesbrough: 'Kim Hellberg', Blackburn: 'Damien Johnson', Cardiff: 'Brian Barry-Murphy', Millwall: 'Alex Neil',
+      Charlton: 'Nathan Jones', Southampton: 'Tonda Eckert', Lincoln: 'Alan Sheehan', 'West Brom': 'James Morrison', Portsmouth: 'John Mousinho', Watford: 'Edward Iordănescu',
+      Preston: 'Graham Alexander', Derby: 'John Eustace', QPR: 'Julien Stéphan', 'Bristol City': 'Louis Carey', Stoke: 'Mark Robins', Wrexham: 'Phil Parkinson', 'West Ham': 'Scott Parker',
+      Norwich: 'Ryan Garry', Wolves: 'César Peixoto', Swansea: 'Freyr Alexandersson',
+    }).map(([club, name]) => [club, { name }]),
+  ),
+  scotland: Object.fromEntries(
+    Object.entries({
+      Celtic: 'Martin O’Neill', Motherwell: 'Alfred Johansson', 'St Mirren': 'Craig McLeish', Kilmarnock: 'David Gray', Rangers: 'Derek McInnes', 'St Johnstone': 'Simo Valakari',
+      Aberdeen: 'Mario Frick', Falkirk: 'John McGlynn', 'Dundee United': 'Jim Goodwin',
+    }).map(([club, name]) => [club, { name }]),
+  ),
+  cymru: {},
   laliga: {
     Barcelona: 'flick', 'Atlético': 'simeone', 'Real Madrid': 'mourinho', Villarreal: 'perez', 'Athletic Club': { name: 'Edin Terzić' }, Osasuna: { name: 'Jagoba Arrasate' },
     Elche: { name: 'Eduardo Coudet' }, 'Rayo Vallecano': { name: 'Beñat San José' }, Valencia: { name: 'Javier Aguirre' },

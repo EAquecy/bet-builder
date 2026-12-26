@@ -1,6 +1,6 @@
 # PitchQuant
 
-Football tactical analysis and quantitative sports pricing for today's matches in the Premier League, La Liga, Serie A, Bundesliga, Ligue 1 and Liga Portugal.
+Football tactical analysis and quantitative sports pricing for today's matches in the Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Liga Portugal, the English Championship, the Scottish Premiership and the Cymru Premier.
 
 For education only. Not financial or betting advice.
 
@@ -21,9 +21,12 @@ With no configuration the app shows **real matches from free sources**. No key o
 | --- | --- |
 | [football-data.co.uk](https://www.football-data.co.uk) | Results, corners, xG and bookmaker prices for this season and last, plus upcoming fixtures. Its owner offers it for private, non-commercial use, so keep this app personal. |
 | [openfootball](https://github.com/openfootball/football.json) | Fixture dates and four past seasons of results. Public domain. |
+| [open-matchday](https://github.com/oladeeayo/open-matchday) | Cymru Premier fixtures and results. Non-commercial use, credit required. |
 | `data/briefing.json` | Injuries, suspensions and coach changes, gathered once a day from public reports with a link to each source. |
 
 A match appears only when a source confirms its kickoff time. If injuries were not checked, the match says so and its error band is wider. Squad continuity and new-signing output have no free source, so they are left out. You can type your own bookmaker's odds on the Verdict tab.
+
+The Cymru Premier is thinner than the rest: results from round 7 on, and no odds, injuries, xG, table or coach details. Its corner lines use league averages. The app marks these gaps.
 
 SofaScore and LiveScore are not used: neither offers a public data feed.
 
@@ -44,7 +47,7 @@ SofaScore and LiveScore are not used: neither offers a public data feed.
 
 | Route | Contents |
 | --- | --- |
-| `/` | Today's matches as prediction cards or a scanner table. There is no date picker by design. |
+| `/` | Today's matches as prediction cards, suggested bet builders or a scanner table. There is no date picker by design. |
 | `/match/[id]` | Verdict, coach and formation, H2H and squads, injuries and fatigue, predictions and bet builder. |
 | `/quant-lab` | Margin removal, EV against error, arbitrage, lagging quotes, middles, combo margin. |
 | `/staking` | Kelly sizing, growth curve, Monte Carlo drawdown. |
@@ -60,14 +63,31 @@ SofaScore and LiveScore are not used: neither offers a public data feed.
 
 The multipliers, the matchup rules in `src/lib/model/tactics.ts` and the error band are **judgments, not fitted values**. They have not been backtested, and neither has profit against real odds.
 
-The team ratings have been. `node scripts/backtest.mjs` rates teams before each of 1,925 matches from 2025-26, a season not used for tuning. Lower log loss is better:
+The team ratings have been. `node scripts/backtest.mjs` rates teams before each of 2,443 matches from 2025-26, a season not used for tuning. Lower log loss is better:
 
 | Market | Ratings | League averages |
 | --- | --- | --- |
-| Win, draw, loss | 0.962 | 1.053 |
-| Over 2.5 goals | 0.678 | 0.682 |
+| Win, draw, loss | 0.981 | 1.056 |
+| Over 2.5 goals | 0.682 | 0.686 |
 
-The ratings clearly help with results and barely help with goal totals. They also underrate strong favorites: teams given about 64% won 73% of the time.
+The ratings clearly help with results and barely help with goal totals. In the Championship alone the gain on results is small (1.052 against 1.065). Lines rated 75% or more happened 85% of the time, against 82% predicted.
+
+### Highlights and suggested bet builders
+
+Cards highlight up to three lines with a chance of 75% or more. The Bet builders view suggests combinations in two sections: Safe (likelier picks) and Daring (long shots). Picks from one match share one scoreline grid, so their correlation is counted. Different matches are multiplied as unrelated. Corners are left out because corner chances have not been backtested.
+
+`BACKTEST=1 npx vitest run tests/builders.backtest.test.ts --disable-console-intercept` replays the suggestions on 2025-26, using team ratings alone:
+
+| Suggestion | Estimated | Landed | Count |
+| --- | --- | --- | --- |
+| Safe, one match | 68% | 70% | 2,443 |
+| Safe, 2 matches | 73% | 77% | 188 |
+| Safe, 3 matches | 59% | 67% | 135 |
+| Daring, one match | 12% | 13% | 2,443 |
+| Daring, 4 winners | 15% | 22% | 161 |
+| Daring, 4 goal lines | 10% | 12% | 161 |
+
+This checks the chances, not profit. Scotland and Wales were not part of the test.
 
 ## Two notes on the formulas
 

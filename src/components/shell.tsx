@@ -17,14 +17,20 @@ const NAV = [
   { href: '/journal', label: 'Bet Journal', short: 'Journal', icon: NotebookPen },
 ]
 
+const SOURCES = [
+  ['football-data.co.uk', 'https://www.football-data.co.uk'],
+  ['openfootball', 'https://github.com/openfootball/football.json'],
+  ['open-matchday', 'https://github.com/oladeeayo/open-matchday'],
+] as const
+
 function Logo({ compact }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
       <svg viewBox="0 0 28 28" className="size-7 shrink-0" aria-hidden>
-        <rect x="1" y="1" width="26" height="26" rx="5" fill="#10b981" />
-        <path d="M14 1v26M14 9.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9" fill="none" stroke="#0b0f17" strokeWidth="2" />
+        <rect x="1" y="1" width="26" height="26" rx="5" fill="#2a8443" stroke="#fff" strokeWidth="1.5" />
+        <path d="M14 1v26M14 9.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9" fill="none" stroke="#fff" strokeWidth="2" />
       </svg>
-      {!compact && <span className="font-semibold tracking-tight">PitchQuant</span>}
+      {!compact && <span className="font-display text-2xl font-extrabold">PitchQuant</span>}
     </span>
   )
 }
@@ -75,31 +81,31 @@ export function Shell({ children }: { children: ReactNode }) {
   const item = 'flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm'
 
   return (
-    <div className="flex min-h-dvh">
-      <a href="#main" className="sr-only z-50 rounded bg-pos px-3 py-2 text-canvas focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
-      <aside className={cx('sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-surface p-3 md:flex', collapsed ? 'w-16' : 'w-56')}>
+    <div className="on-grass flex min-h-dvh">
+      <a href="#main" className="sr-only z-50 rounded bg-sun px-3 py-2 text-night focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
+      <aside className={cx('sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-night p-3 md:flex', collapsed ? 'w-16' : 'w-56')}>
         <Link href="/" aria-label="PitchQuant home" className="mb-6 flex h-10 items-center px-1.5"><Logo compact={collapsed} /></Link>
         <nav aria-label="Main" className="flex flex-1 flex-col gap-1">
           {NAV.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href} title={collapsed ? label : undefined} aria-label={label} aria-current={isActive(href) ? 'page' : undefined}
-              className={cx(item, isActive(href) ? 'bg-raised font-medium text-ink' : 'text-mute hover:bg-raised/60 hover:text-ink')}>
-              <Icon size={18} className={cx('shrink-0', isActive(href) && 'text-pos')} />
+              className={cx(item, isActive(href) ? 'bg-sun font-semibold text-night' : 'text-mute hover:bg-white/10 hover:text-ink')}>
+              <Icon size={18} className={cx('shrink-0', isActive(href) && 'text-night')} />
               {!collapsed && label}
             </Link>
           ))}
-          <button type="button" onClick={() => setOpen('formulas')} title={collapsed ? 'Formula sheet' : undefined} aria-label="Formula sheet" className={cx(item, 'mt-auto text-mute hover:bg-raised/60 hover:text-ink')}>
+          <button type="button" onClick={() => setOpen('formulas')} title={collapsed ? 'Formula sheet' : undefined} aria-label="Formula sheet" className={cx(item, 'mt-auto text-mute hover:bg-white/10 hover:text-ink')}>
             <Sigma size={18} className="shrink-0" />
             {!collapsed && 'Formula sheet'}
           </button>
-          <button type="button" onClick={() => updateSettings({ sidebarCollapsed: !collapsed })} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className={cx(item, 'text-mute hover:bg-raised/60 hover:text-ink')}>
+          <button type="button" onClick={() => updateSettings({ sidebarCollapsed: !collapsed })} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className={cx(item, 'text-mute hover:bg-white/10 hover:text-ink')}>
             {collapsed ? <PanelLeftOpen size={18} className="shrink-0" /> : <PanelLeftClose size={18} className="shrink-0" />}
             {!collapsed && 'Collapse'}
           </button>
         </nav>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-line bg-canvas/95 px-4 py-2.5 backdrop-blur sm:px-6">
+      <div className="grass flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-line bg-night px-4 py-2.5 sm:px-6">
           <Link href="/" aria-label="PitchQuant home" className="md:hidden"><Logo compact /></Link>
           {path === '/' && (
             <select aria-label="League" className="field order-last w-full sm:order-none sm:w-44" value={league} onChange={(e) => setLeague(e.target.value as LeagueFilter)}>
@@ -117,15 +123,19 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main id="main" className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6">{children}</main>
-        <footer className="border-t border-line px-4 py-4 pb-24 text-xs text-faint sm:px-6 md:pb-4">
+        <footer className="border-t border-line bg-night px-4 py-4 pb-24 text-xs text-faint sm:px-6 md:pb-4">
           Analytical and quantitative modeling tool for educational purposes only. Not financial or betting advice.
+          <span className="mt-1.5 block">
+            Match data:{' '}
+            {SOURCES.map(([name, href], i) => <span key={name}>{i > 0 && ', '}<a className="underline" href={href} target="_blank" rel="noreferrer">{name}</a></span>)}
+          </span>
         </footer>
       </div>
 
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-night pb-[env(safe-area-inset-bottom)] md:hidden">
         {NAV.map(({ href, short, icon: Icon }) => (
-          <Link key={href} href={href} aria-current={isActive(href) ? 'page' : undefined} className={cx('flex flex-col items-center gap-1 py-2.5 text-xs', isActive(href) ? 'text-ink' : 'text-mute')}>
-            <Icon size={19} className={isActive(href) ? 'text-pos' : undefined} />
+          <Link key={href} href={href} aria-current={isActive(href) ? 'page' : undefined} className={cx('flex flex-col items-center gap-1 py-2.5 text-xs', isActive(href) ? 'font-semibold text-sun' : 'text-mute')}>
+            <Icon size={19} className={isActive(href) ? 'text-sun' : undefined} />
             {short}
           </Link>
         ))}
