@@ -1,0 +1,137 @@
+export const LEAGUES = [
+  { id: 'epl', name: 'Premier League', short: 'EPL' },
+  { id: 'laliga', name: 'La Liga', short: 'LAL' },
+  { id: 'seriea', name: 'Serie A', short: 'SEA' },
+  { id: 'bundesliga', name: 'Bundesliga', short: 'BUN' },
+  { id: 'ligue1', name: 'Ligue 1', short: 'LI1' },
+  { id: 'ligaportugal', name: 'Liga Portugal', short: 'POR' },
+] as const
+
+export type LeagueId = (typeof LEAGUES)[number]['id']
+export const leagueName = (id: LeagueId) => LEAGUES.find((l) => l.id === id)!.name
+
+export type Formation = '4-3-3' | '4-2-3-1' | '4-2-2-2' | '4-4-2' | '3-4-2-1' | '3-5-2' | '5-3-2'
+
+export type StyleTag =
+  | 'Positional Play'
+  | 'Gegenpressing'
+  | 'Compact Mid-Block'
+  | 'Vertical Counter-Press'
+  | 'Bait-the-Press'
+
+export interface Coach {
+  name: string
+  /** Null when no style profile is held for this coach. */
+  formation: Formation | null
+  /** Shape in possession when it differs from the base formation. */
+  inPossession?: string
+  styles: StyleTag[]
+  record: string
+}
+
+/** 'Unrated' is used when the provider does not say how important the player is. */
+export type Severity = 'Critical Spine' | 'Starter' | 'Rotation' | 'Unrated'
+
+export interface Absence {
+  player: string
+  position: string | null
+  status: 'out' | 'doubtful'
+  reason: string
+  severity: Severity
+}
+
+export interface Signing {
+  player: string
+  position: string
+  from: string
+  goalsPer90: number
+  xgPer90: number
+  rating: number
+}
+
+export type FixtureTag = 'Champions League' | 'Europa League' | 'Conference League' | 'Derby' | 'Relegation Six-Pointer' | 'Cup' | 'Winter Break' | 'League'
+
+export interface ScheduleEntry {
+  label: string
+  tag: FixtureTag
+  /** Whole days from today's match. Negative for past matches. */
+  days: number
+  result?: string
+}
+
+export interface TeamContext {
+  id: string
+  name: string
+  short: string
+  position: number | null
+  coach: Coach | null
+  /** Goals scored and conceded relative to a league-average side (1 = average). */
+  attack: number
+  defence: number
+  /** Average corners won and conceded per match. */
+  corners: { won: number; conceded: number } | null
+  /** Share of today's expected XI already at the club three seasons ago, 0-1. */
+  continuity: number | null
+  signings: Signing[]
+  absences: Absence[]
+  previous: ScheduleEntry | null
+  next: ScheduleEntry[]
+}
+
+export interface H2HMeeting {
+  season: string
+  homeTeamId: string
+  homeGoals: number
+  awayGoals: number
+  homeXg: number | null
+  awayXg: number | null
+}
+
+export interface OverUnder {
+  line: number
+  over: number
+  under: number
+}
+
+export interface QuoteSet {
+  source: string
+  /** Home, draw, away. */
+  h2h: [number, number, number]
+  totals: OverUnder[]
+  homeTotals: OverUnder[]
+  awayTotals: OverUnder[]
+  corners: OverUnder[]
+  homeCorners: OverUnder[]
+  awayCorners: OverUnder[]
+}
+
+export interface MatchOdds {
+  /** Low-margin reference book used to estimate the fair market probability. */
+  sharp: QuoteSet
+  /** Best available price for the bettor. */
+  best: QuoteSet
+}
+
+export interface Match {
+  id: string
+  source: 'sample' | 'live'
+  league: LeagueId
+  kickoff: string
+  status: 'scheduled' | 'started' | 'finished' | 'postponed'
+  venue: string | null
+  lineupsConfirmed: boolean
+  home: TeamContext
+  away: TeamContext
+  odds: MatchOdds | null
+  h2h: H2HMeeting[]
+  /** False until injuries, coaches, schedule and H2H have been loaded for a live match. */
+  detailed: boolean
+  /** Plain-language notes on inputs that were unavailable. */
+  gaps: string[]
+}
+
+export interface SlateResponse {
+  mode: 'sample' | 'live'
+  matches: Match[]
+  warnings: string[]
+}

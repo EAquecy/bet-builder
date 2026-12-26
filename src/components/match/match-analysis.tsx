@@ -1,0 +1,53 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import { kickoffTime } from '@/lib/data/dates'
+import { leagueName, type Match } from '@/lib/data/types'
+import { analyse } from '@/lib/model/analyse'
+import { useApp } from '../app-state'
+import { Badge, Tabs } from '../ui'
+import { ActionBadge } from './badges'
+import { BuilderTab } from './tab-builder'
+import { PricingTab } from './tab-pricing'
+import { SquadTab } from './tab-squad'
+import { TacticsTab } from './tab-tactics'
+import { AvailabilityTab } from './tab-availability'
+
+const TABS = [
+  { value: 'pricing', label: 'Verdict' },
+  { value: 'tactics', label: 'Coach & formation' },
+  { value: 'squad', label: 'H2H & squads' },
+  { value: 'availability', label: 'Injuries & fatigue' },
+  { value: 'builder', label: 'Predictions & builder' },
+] as const
+
+export function MatchAnalysis({ match }: { match: Match }) {
+  const { timezone, ready } = useApp()
+  const [tab, setTab] = useState<(typeof TABS)[number]['value']>('pricing')
+  const analysis = useMemo(() => analyse(match), [match])
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-mute">
+        {ready && <span className="num text-ink">{kickoffTime(match.kickoff, timezone)}</span>}
+        <span>{leagueName(match.league)}</span>
+        {match.venue && <span>{match.venue}</span>}
+        <ActionBadge action={analysis.action} />
+        <Badge tone={match.lineupsConfirmed ? 'pos' : 'warn'}>{match.lineupsConfirmed ? 'Lineups confirmed' : 'Lineups pending'}</Badge>
+        {match.source === 'sample' && <Badge tone="warn">Sample data</Badge>}
+      </div>
+      <Tabs label="Match analysis" tabs={TABS} value={tab} onChange={setTab}>
+        {tab === 'pricing' && <PricingTab match={match} analysis={analysis} />}
+        {tab === 'tactics' && <TacticsTab match={match} analysis={analysis} />}
+        {tab === 'squad' && <SquadTab match={match} analysis={analysis} />}
+        {tab === 'availability' && <AvailabilityTab match={match} analysis={analysis} />}
+        {tab === 'builder' && <BuilderTab match={match} analysis={analysis} />}
+      </Tabs>
+      {match.gaps.length > 0 && (
+        <details className="mt-6 text-sm text-mute">
+          <summary>What this analysis is missing</summary>
+          <ul className="mt-2 list-disc space-y-1 pl-5">{match.gaps.map((g) => <li key={g}>{g}</li>)}</ul>
+        </details>
+      )}
+    </>
+  )
+}

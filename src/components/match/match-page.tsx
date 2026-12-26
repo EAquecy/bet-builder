@@ -1,0 +1,36 @@
+'use client'
+
+import { ArrowLeft } from 'lucide-react'
+import Link from 'next/link'
+import type { Match } from '@/lib/data/types'
+import { Button, Notice } from '../ui'
+import { useJson } from '../use-json'
+import { MatchAnalysis } from './match-analysis'
+
+/** Loads the full tactical file for one match when it is opened. */
+export function MatchLoader({ id, heading }: { id: string; heading?: boolean }) {
+  const { data, error, retry } = useJson<Match>(`/api/match/${encodeURIComponent(id)}`)
+  if (error)
+    return (
+      <Notice tone="neg" title="This match could not be loaded">
+        <p>{error}</p>
+        <Button className="mt-3" onClick={retry}>Try again</Button>
+      </Notice>
+    )
+  if (!data) return <div aria-busy="true" aria-label="Loading match" className="h-96 animate-pulse rounded-lg bg-surface" />
+  return (
+    <>
+      {heading && <h1 className="mb-4 text-2xl font-semibold tracking-tight text-balance">{data.home.name} vs {data.away.name}</h1>}
+      <MatchAnalysis match={data} />
+    </>
+  )
+}
+
+export function MatchPage({ id }: { id: string }) {
+  return (
+    <div className="mx-auto max-w-5xl">
+      <Link href="/" className="mb-4 inline-flex items-center gap-1.5 text-sm text-mute hover:text-ink"><ArrowLeft size={15} />Today’s matches</Link>
+      <MatchLoader id={id} heading />
+    </div>
+  )
+}
