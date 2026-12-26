@@ -1,0 +1,72 @@
+/**
+ * Saves today's predictions before kickoff and marks earlier ones against the results.
+ * Run with `npm run predictions`, then commit data/picks and data/results. Safe to run again: saved predictions never change.
+ */
+import { LEAGUES, type LeagueId } from '../src/lib/data/types'
+import { csvSeasons } from '../src/lib/data/public/build'
+import { CSV, FOLDERS, MATCHDAY, load, publicSlate } from '../src/lib/data/public/client'
+import { DIVISION_CODES, matchdayPlayers } from '../src/lib/data/public/records'
+import { shiftDate } from '../src/lib/data/dates'
+import { finalRows, findFinal, savePrediction, settle } from '../src/lib/history/settle'
+import { pickDates, readPicks, readResults, writePicks, writeResults } from '../src/lib/history/store'
+
+const now = new Date()
+const today = now.toISOString().slice(0, 10)
+/** Matches are over by then, even with a long stoppage. */
+const FULL_TIME = 2.5 * 3_600_000
+const KEEP_TRYING_DAYS = 14
+
+async function save() {
+  const slate = await publicSlate('UTC', now)
+  if (slate.mode !== 'public') throw new Error('Only real matches are saved.')
+  for (const w of slate.warnings) console.warn('Warning:', w)
+  const day = readPicks(today) ?? { date: today, matches: [] }
+  const known = new Set(day.matches.map((m) => m.id))
+  const fresh = slate.matches.filter((m) => !known.has(m.id) && Date.parse(m.kickoff) > now.getTime()).map((m) => savePrediction(m, now))
+  if (fresh.length) writePicks({ date: today, matches: [...day.matches, ...fresh].sort((a, b) => a.kickoff.localeCompare(b.kickoff)) })
+  const late = slate.matches.filter((m) => !known.has(m.id) && Date.parse(m.kickoff) <= now.getTime()).length
+  console.log(`${today}: saved ${fresh.length} matches, ${known.size} were already saved, ${late} had kicked off and were left out.`)
+}
+
+async function text(url: string) {
+  try {
+    return await (await load(url)).text()
+  } catch (error) {
+    console.warn('Skipped', url, error instanceof Error ? error.message : error)
+    return ''
+  }
+}
+
+async function mark() {
+  const open = pickDates().filter((d) => d >= shiftDate(today, -KEEP_TRYING_DAYS)).flatMap((date) => {
+    const results = readResults(date) ?? { date, matches: {} }
+    const matches = readPicks(date)!.matches.filter((m) => Date.parse(m.kickoff) + FULL_TIME < now.getTime() && !results.matches[m.id]?.marks.every(Boolean))
+    return matches.length ? [{ results, matches }] : []
+  })
+  const leagues = new Set(open.flatMap((d) => d.matches.map((m) => m.league)))
+  const sources = new Map<LeagueId, { rows: ReturnType<typeof finalRows>; players: ReturnType<typeof matchdayPlayers> }>()
+  const season = csvSeasons(today).at(-1)!
+  for (const { id } of LEAGUES) {
+    if (!leagues.has(id)) continue
+    const folder = `${MATCHDAY}/${FOLDERS[id]}`
+    const [csv, matchday, players] = await Promise.all([
+      DIVISION_CODES[id] ? text(`${CSV}/mmz4281/${season}/${DIVISION_CODES[id]}.csv`) : '', text(`${folder}/results_${season}.csv`), id === 'cymru' ? '' : text(`${folder}/players_${season}.csv`),
+    ])
+    sources.set(id, { rows: [...finalRows(id, csv, 'csv'), ...finalRows(id, matchday, 'matchday')], players: matchdayPlayers(id, players) })
+  }
+  for (const { results, matches } of open) {
+    let found = 0
+    for (const m of matches) {
+      const { rows, players } = sources.get(m.league)!
+      const final = findFinal(m, rows)
+      if (!final) continue
+      results.matches[m.id] = settle(m, final, players, results.matches[m.id])
+      found++
+    }
+    if (found) writeResults(results)
+    console.log(`${results.date}: ${found} of ${matches.length} open matches have a result.`)
+  }
+}
+
+// One part failing must not stop the other.
+for (const step of [save, mark]) await step().catch((error: unknown) => { console.error(error); process.exitCode = 1 })

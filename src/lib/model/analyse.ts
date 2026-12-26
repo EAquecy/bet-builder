@@ -38,6 +38,8 @@ export interface PricedOutcome {
 }
 
 export interface CardPick {
+  /** Leg id, or `player:<team>:<name>` for a scorer. Saved predictions are marked by it. */
+  id: string
   label: string
   p: number
   /** Goals and appearances for a scorer. */
@@ -148,8 +150,8 @@ const CARD_SCORER = 0.3
 
 function buildCard(legs: readonly Leg[], states: States, players: readonly PlayerPick[]): CardPick[] {
   const scorer = players.reduce<PlayerPick | null>((a, x) => (x.score > (a?.score ?? CARD_SCORER) ? x : a), null)
-  const [result, ...rest] = pickForCard(legs, states, scorer ? 7 : 8).map((l): CardPick => ({ label: l.label, p: l.model }))
-  const others = [...rest, ...(scorer ? [{ label: `${scorer.form.name} to score`, note: `${scorer.form.goals} in ${scorer.form.appearances}`, p: scorer.score }] : [])]
+  const [result, ...rest] = pickForCard(legs, states, scorer ? 7 : 8).map((l): CardPick => ({ id: l.id, label: l.label, p: l.model }))
+  const others = [...rest, ...(scorer ? [{ id: `player:${scorer.team}:${scorer.form.name}`, label: `${scorer.form.name} to score`, note: `${scorer.form.goals} in ${scorer.form.appearances}`, p: scorer.score }] : [])]
   return markLikely([result!, ...others.sort((a, b) => b.p - a.p)])
 }
 

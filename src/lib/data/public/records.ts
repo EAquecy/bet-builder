@@ -75,9 +75,9 @@ export function parseCsv(text: string): Row[] {
   return lines.map((l) => Object.fromEntries(l.split(',').map((v, i) => [names[i] ?? `#${i}`, v.trim()])))
 }
 
-const number = (row: Row, key: string) => (row[key] ? Number(row[key]) : NaN)
+export const number = (row: Row, key: string) => (row[key] ? Number(row[key]) : NaN)
 
-function pair(row: Row, a: string, b: string): [number, number] | null {
+export function pair(row: Row, a: string, b: string): [number, number] | null {
   const xs = [number(row, a), number(row, b)] as [number, number]
   return xs.every(Number.isInteger) ? xs : null
 }

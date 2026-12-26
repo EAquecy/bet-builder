@@ -51,6 +51,8 @@ const GROUPS = {
 } as const satisfies Record<string, readonly [title: string, section: (typeof SECTIONS)[number], theme: string]>
 
 export type LegGroup = keyof typeof GROUPS
+export const isGroup = (x: string): x is LegGroup => x in GROUPS
+export const sectionOf = (group: LegGroup) => GROUPS[group][1]
 export const MARKET_GROUPS = (Object.keys(GROUPS) as LegGroup[]).map((key) => ({ key, title: GROUPS[key][0], section: GROUPS[key][1] }))
 
 export interface Leg {
