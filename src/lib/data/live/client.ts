@@ -9,6 +9,7 @@ import {
 
 const MINUTE = 60
 const HOUR = 60 * MINUTE
+const INJURY_NOTE = 'Injuries could not be loaded.'
 
 export class ProviderError extends Error {}
 
@@ -118,7 +119,7 @@ export async function liveMatch(id: string): Promise<Match | null> {
     return mapSchedule(rows.flat(), team, fixture.fixture.date)
   }
   const [injuries, h2h, lineups, homeCoaches, awayCoaches, homeSchedule, awaySchedule] = await Promise.all([
-    get<AfInjury>('injuries', { fixture: fixtureId }, 4 * HOUR, 'Injuries could not be loaded.'),
+    get<AfInjury>('injuries', { fixture: fixtureId }, 4 * HOUR, INJURY_NOTE),
     get<AfFixture>('fixtures/headtohead', { h2h: `${home.id}-${away.id}` }, 24 * HOUR, 'Head-to-head results could not be loaded.'),
     get<AfLineup>('fixtures/lineups', { fixture: fixtureId }, 10 * MINUTE, 'Lineups could not be loaded.'),
     get<AfCoach>('coachs', { team: home.id }, 24 * HOUR, 'Coaches could not be loaded.'),
@@ -130,6 +131,7 @@ export async function liveMatch(id: string): Promise<Match | null> {
   return {
     ...base,
     lineupsConfirmed: lineups.length === 2,
+    teamNews: { checked: !notes.includes(INJURY_NOTE) },
     home: { ...base.home, ...homeSchedule, coach: mapCoach(homeCoaches, home.id, formation(home.id)), absences: mapInjuries(injuries, home.id) },
     away: { ...base.away, ...awaySchedule, coach: mapCoach(awayCoaches, away.id, formation(away.id)), absences: mapInjuries(injuries, away.id) },
     h2h: mapH2H(h2h, fixture.league.season),

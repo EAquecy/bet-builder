@@ -53,7 +53,7 @@ export function Scanner({ rows, tz, onOpen }: { rows: Row[]; tz: string; onOpen:
                 </td>
                 <td className={cx(td, 'whitespace-nowrap')}>
                   <span className="num">{clashTag(match.home.coach, match.away.coach)}</span>
-                  <div className="text-xs text-faint">{match.home.coach?.name.split(' ').at(-1) ?? '?'} v {match.away.coach?.name.split(' ').at(-1) ?? '?'}</div>
+                  <div className="text-xs text-faint">{match.home.coach?.name.split(' ').slice(1).join(' ') ?? '?'} v {match.away.coach?.name.split(' ').slice(1).join(' ') ?? '?'}</div>
                 </td>
                 <td className={td}><Triple outcomes={analysis.outcomes} best={best} value={(o) => o.odds?.toFixed(2) ?? '–'} /></td>
                 <td className={td}><Triple outcomes={analysis.outcomes} best={best} value={(o) => (o.sharp === null ? '–' : pct(o.sharp, 0))} /></td>

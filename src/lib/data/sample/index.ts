@@ -134,6 +134,8 @@ function build(f: SampleFixture, date: string): Match {
     status: 'scheduled',
     venue: f.venue,
     lineupsConfirmed: f.lineupsConfirmed,
+    teamNews: { checked: true },
+    leagueGoals: { home: 1.52, away: 1.22 },
     home,
     away,
     odds: {

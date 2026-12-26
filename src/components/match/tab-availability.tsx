@@ -3,17 +3,18 @@
 import type { Absence, Match, ScheduleEntry, TeamContext } from '@/lib/data/types'
 import type { Analysis } from '@/lib/model/analyse'
 import type { RotationAudit } from '@/lib/model/schedule'
+import { useApp } from '../app-state'
 import { Badge, Panel, Term, type Tone } from '../ui'
 import { RiskBadge } from './badges'
 
 const SEVERITY: Record<Absence['severity'], Tone> = { 'Critical Spine': 'neg', Starter: 'warn', Rotation: 'plain', Unrated: 'plain' }
 
-function Absences({ team, status }: { team: TeamContext; status: Absence['status'] }) {
+function Absences({ team, status, checked }: { team: TeamContext; status: Absence['status']; checked: boolean }) {
   const rows = team.absences.filter((a) => a.status === status)
   return (
     <div>
       <h4 className="mb-2 text-xs font-medium text-mute">{status === 'out' ? 'Out' : 'Doubtful'}</h4>
-      {rows.length === 0 ? <p className="text-sm text-faint">None listed</p> : (
+      {rows.length === 0 ? <p className="text-sm text-faint">{checked ? 'None reported' : 'Not checked'}</p> : (
         <ul className="space-y-2.5">
           {rows.map((a) => (
             <li key={a.player} className="flex items-start justify-between gap-3 text-sm">
@@ -61,6 +62,7 @@ function Schedule({ team, audit }: { team: TeamContext; audit: RotationAudit }) 
 
 export function AvailabilityTab({ match, analysis }: { match: Match; analysis: Analysis }) {
   const { home, away } = match
+  const { timezone } = useApp()
   return (
     <div className="space-y-5">
       <Panel title="Injuries and suspensions" note={<>A <Term k="spine" /> absence costs a side the most.</>}>
@@ -68,11 +70,20 @@ export function AvailabilityTab({ match, analysis }: { match: Match; analysis: A
           {[home, away].map((t) => (
             <div key={t.id} className="space-y-4">
               <h3 className="font-medium">{t.short}</h3>
-              <Absences team={t} status="out" />
-              <Absences team={t} status="doubtful" />
+              <Absences team={t} status="out" checked={match.teamNews.checked} />
+              <Absences team={t} status="doubtful" checked={match.teamNews.checked} />
             </div>
           ))}
         </div>
+        {match.teamNews.sources && match.teamNews.at && (
+          <p className="mt-6 border-t border-line pt-3 text-xs text-mute">
+            Checked {new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: timezone }).format(new Date(match.teamNews.at))} against{' '}
+            {match.teamNews.sources.map((url, i) => (
+              <span key={url}>{i > 0 && ', '}<a className="underline hover:text-ink" href={url} target="_blank" rel="noreferrer">{new URL(url).hostname.replace(/^www\./, '')}</a></span>
+            ))}
+            . Player importance is a judgment.
+          </p>
+        )}
       </Panel>
       <Panel title={<Term k="rotation">Schedule and rotation risk</Term>}>
         <div className="grid gap-8 sm:grid-cols-2">

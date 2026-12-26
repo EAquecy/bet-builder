@@ -5,8 +5,6 @@ import { cornerGrid, impliedGoalMeans, outcomes, probability, scoreGrid, type Ev
 import { highestRisk, rotationAudit, type RotationAudit, type RotationRisk } from './schedule'
 import { tacticalEdge, type TacticalEdge } from './tactics'
 
-const HOME_GOALS = 1.52
-const AWAY_GOALS = 1.22
 const HOME_CORNERS = 5.5
 const AWAY_CORNERS = 4.5
 const FIRST_HALF_SHARE = 0.45
@@ -266,7 +264,7 @@ export function analyse(match: Match): Analysis {
     { label: 'Fatigue and rotation', home: (1 - homeTired) * (1 + awayTired * 0.6), away: (1 - awayTired) * (1 + homeTired * 0.6) },
     { label: 'Head to head', home: 1 + history.tilt, away: 1 - history.tilt },
   ]
-  const raw = factors.reduce((a, f) => ({ home: a.home * f.home, away: a.away * f.away }), { home: HOME_GOALS, away: AWAY_GOALS })
+  const raw = factors.reduce((a, f) => ({ home: a.home * f.home, away: a.away * f.away }), match.leagueGoals)
 
   const fair = odds && fairMarket(odds.sharp)
   const marketGoals = fair && impliedGoalMeans(fair.p, fair.total)
@@ -318,7 +316,7 @@ export function analyse(match: Match): Analysis {
     (worst === 'High' ? 0.01 : worst === 'Medium' ? 0.005 : 0) +
     0.0025 * Math.min(doubtful, 4) +
     (tactics.score === null ? 0.01 : 0) +
-    (match.detailed ? 0 : 0.01)
+    (match.teamNews.checked ? 0 : 0.01)
 
   const { action, reason } = decide(match, best, errorBand, worst, doubtful)
 

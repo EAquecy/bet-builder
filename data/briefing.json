@@ -1,0 +1,715 @@
+{
+  "date": "2026-12-26",
+  "checkedAt": "2026-12-26T00:12:00Z",
+  "matches": [
+    {
+      "league": "epl",
+      "home": "Aston Villa",
+      "away": "Leeds",
+      "kickoff": "2026-12-26T12:30:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "João Gomes",
+            "position": "CM",
+            "status": "out",
+            "reason": "Suspended",
+            "severity": "Starter"
+          },
+          {
+            "player": "Victor Lindelöf",
+            "position": "CB",
+            "status": "out",
+            "reason": "Thigh",
+            "severity": "Rotation"
+          },
+          {
+            "player": "Amadou Onana",
+            "position": "CM",
+            "status": "out",
+            "reason": "Knee",
+            "severity": "Starter"
+          },
+          {
+            "player": "Leon Goretzka",
+            "position": "CM",
+            "status": "out",
+            "reason": "Thigh",
+            "severity": "Starter"
+          }
+        ],
+        "away": [
+          {
+            "player": "Ethan Ampadu",
+            "position": "CM",
+            "status": "out",
+            "reason": "Suspended",
+            "severity": "Critical Spine"
+          },
+          {
+            "player": "Brenden Aaronson",
+            "position": "AM",
+            "status": "out",
+            "reason": "Foot",
+            "severity": "Starter"
+          },
+          {
+            "player": "Mateo Joseph",
+            "position": "ST",
+            "status": "out",
+            "reason": "Knee",
+            "severity": "Rotation"
+          },
+          {
+            "player": "Anton Stach",
+            "position": "CM",
+            "status": "doubtful",
+            "reason": "Rib",
+            "severity": "Starter"
+          },
+          {
+            "player": "Gabriel Gudmundsson",
+            "position": "LB",
+            "status": "doubtful",
+            "reason": "Groin",
+            "severity": "Starter"
+          },
+          {
+            "player": "Noah Okafor",
+            "position": "LW",
+            "status": "doubtful",
+            "reason": "Groin",
+            "severity": "Starter"
+          },
+          {
+            "player": "Jean-Mattéo Bahoya",
+            "position": "LW",
+            "status": "doubtful",
+            "reason": "Groin",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "odds": {
+        "source": "DraftKings",
+        "published": "2026-12-24",
+        "h2h": [
+          2.2,
+          3.5,
+          3.25
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/aston-villa/injury-news/team-news/aston-villa-vs-leeds-injury-suspension-list-predicted-xis_611734.html",
+        "https://www.squawka.com/us/epl-premier-league/premier-league-injuries-and-suspensions/",
+        "https://rg.org/news/soccer/hull-vs-liverpool-newcastle-vs-man-city-premier-league-week-17-odds"
+      ]
+    },
+    {
+      "league": "epl",
+      "home": "Everton",
+      "away": "Sunderland",
+      "kickoff": "2026-12-26T15:00:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "James Garner",
+            "position": "CM",
+            "status": "out",
+            "reason": "Suspended",
+            "severity": "Starter"
+          },
+          {
+            "player": "Christian Nørgaard",
+            "position": "DM",
+            "status": "out",
+            "reason": "Achilles",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Granit Xhaka",
+            "position": "CM",
+            "status": "out",
+            "reason": "Calf",
+            "severity": "Critical Spine"
+          },
+          {
+            "player": "Brian Brobbey",
+            "position": "ST",
+            "status": "out",
+            "reason": "Thigh",
+            "severity": "Critical Spine"
+          },
+          {
+            "player": "Chemsdine Talbi",
+            "position": "RW",
+            "status": "out",
+            "reason": "Thigh",
+            "severity": "Starter"
+          },
+          {
+            "player": "Omar Alderete",
+            "position": "CB",
+            "status": "out",
+            "reason": "Illness",
+            "severity": "Starter"
+          },
+          {
+            "player": "Alan Browne",
+            "position": "CM",
+            "status": "out",
+            "reason": "Ankle",
+            "severity": "Rotation"
+          },
+          {
+            "player": "Enzo Le Fée",
+            "position": "AM",
+            "status": "doubtful",
+            "reason": "Knee",
+            "severity": "Starter"
+          },
+          {
+            "player": "Wilson Isidor",
+            "position": "ST",
+            "status": "doubtful",
+            "reason": "Thigh",
+            "severity": "Rotation"
+          },
+          {
+            "player": "Chris Rigg",
+            "position": "CM",
+            "status": "doubtful",
+            "reason": "Fatigue",
+            "severity": "Rotation"
+          },
+          {
+            "player": "Daniel Ballard",
+            "position": "CB",
+            "status": "doubtful",
+            "reason": "Thigh",
+            "severity": "Starter"
+          },
+          {
+            "player": "Romaine Mundle",
+            "position": "LW",
+            "status": "doubtful",
+            "reason": "Knee",
+            "severity": "Rotation"
+          }
+        ]
+      },
+      "odds": {
+        "source": "DraftKings",
+        "published": "2026-12-24",
+        "h2h": [
+          1.87,
+          3.45,
+          4.5
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/everton/injury-news/team-news/everton-vs-sunderland-injury-suspension-list-predicted-xis_611719.html",
+        "https://www.squawka.com/us/epl-premier-league/premier-league-injuries-and-suspensions/",
+        "https://rg.org/news/soccer/hull-vs-liverpool-newcastle-vs-man-city-premier-league-week-17-odds"
+      ]
+    },
+    {
+      "league": "epl",
+      "home": "Fulham",
+      "away": "Brighton",
+      "kickoff": "2026-12-26T15:00:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Antonee Robinson",
+            "position": "LB",
+            "status": "out",
+            "reason": "Suspended",
+            "severity": "Starter"
+          },
+          {
+            "player": "Shea Charles",
+            "position": "CM",
+            "status": "out",
+            "reason": "Suspended",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Joshua King",
+            "position": "AM",
+            "status": "out",
+            "reason": "Ankle",
+            "severity": "Starter"
+          },
+          {
+            "player": "Oscar Bobb",
+            "position": "RW",
+            "status": "out",
+            "reason": "Groin",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Ryan Sessegnon",
+            "position": "LB",
+            "status": "out",
+            "reason": "Thigh",
+            "severity": "Rotation"
+          },
+          {
+            "player": "Benjamin Lecomte",
+            "position": "GK",
+            "status": "out",
+            "reason": "Achilles",
+            "severity": "Rotation"
+          },
+          {
+            "player": "Emile Smith Rowe",
+            "position": "AM",
+            "status": "doubtful",
+            "reason": "Groin",
+            "severity": "Starter"
+          },
+          {
+            "player": "Hugo Larsson",
+            "position": "CM",
+            "status": "doubtful",
+            "reason": "Muscle",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Lewis Dunk",
+            "position": "CB",
+            "status": "out",
+            "reason": "Hip",
+            "severity": "Critical Spine"
+          },
+          {
+            "player": "Kaoru Mitoma",
+            "position": "LW",
+            "status": "out",
+            "reason": "Thigh",
+            "severity": "Starter"
+          },
+          {
+            "player": "Evan Ferguson",
+            "position": "ST",
+            "status": "out",
+            "reason": "Ankle",
+            "severity": "Rotation"
+          },
+          {
+            "player": "Stefanos Tzimas",
+            "position": "ST",
+            "status": "out",
+            "reason": "Knee",
+            "severity": "Rotation"
+          },
+          {
+            "player": "Zadok Yohanna",
+            "position": "RW",
+            "status": "out",
+            "reason": "Thigh",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Malick Yalcouyé",
+            "position": "CM",
+            "status": "out",
+            "reason": "Knee",
+            "severity": "Rotation"
+          }
+        ]
+      },
+      "odds": {
+        "source": "DraftKings",
+        "published": "2026-12-24",
+        "h2h": [
+          4.0,
+          3.7,
+          1.91
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/fulham/injury-news/team-news/fulham-vs-brighton-injury-suspension-list-predicted-xis_611720.html",
+        "https://www.squawka.com/us/epl-premier-league/premier-league-injuries-and-suspensions/",
+        "https://rg.org/news/soccer/hull-vs-liverpool-newcastle-vs-man-city-premier-league-week-17-odds"
+      ]
+    },
+    {
+      "league": "epl",
+      "home": "Ipswich",
+      "away": "Brentford",
+      "kickoff": "2026-12-26T15:00:00Z",
+      "coaches": {
+        "home": null
+      },
+      "teamNews": {
+        "home": [
+          {
+            "player": "Exequiel Palacios",
+            "position": "CM",
+            "status": "out",
+            "reason": "Thigh",
+            "severity": "Starter"
+          },
+          {
+            "player": "Darnell Furlong",
+            "position": "RB",
+            "status": "out",
+            "reason": "Knee",
+            "severity": "Starter"
+          },
+          {
+            "player": "Jaden Philogene",
+            "position": "LW",
+            "status": "doubtful",
+            "reason": "Illness",
+            "severity": "Starter"
+          },
+          {
+            "player": "Leif Davis",
+            "position": "LB",
+            "status": "doubtful",
+            "reason": "Illness",
+            "severity": "Starter"
+          }
+        ],
+        "away": [
+          {
+            "player": "Caoimhín Kelleher",
+            "position": "GK",
+            "status": "out",
+            "reason": "Suspended",
+            "severity": "Critical Spine"
+          },
+          {
+            "player": "Nathan Collins",
+            "position": "CB",
+            "status": "out",
+            "reason": "Knee",
+            "severity": "Critical Spine"
+          },
+          {
+            "player": "Jannik Schuster",
+            "position": "CB",
+            "status": "out",
+            "reason": "Ankle",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Aaron Hickey",
+            "position": "RB",
+            "status": "out",
+            "reason": "Thigh",
+            "severity": "Rotation"
+          },
+          {
+            "player": "Callum Wilson",
+            "position": "ST",
+            "status": "out",
+            "reason": "Thigh",
+            "severity": "Rotation"
+          },
+          {
+            "player": "Rico Henry",
+            "position": "LB",
+            "status": "out",
+            "reason": "Groin",
+            "severity": "Starter"
+          }
+        ]
+      },
+      "odds": {
+        "source": "DraftKings",
+        "published": "2026-12-24",
+        "h2h": [
+          4.6,
+          4.2,
+          1.69
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/ipswich-town/injury-news/team-news/ipswich-vs-brentford-injury-suspension-list-predicted-xis_611745.html",
+        "https://www.squawka.com/us/epl-premier-league/premier-league-injuries-and-suspensions/",
+        "https://rg.org/news/soccer/hull-vs-liverpool-newcastle-vs-man-city-premier-league-week-17-odds"
+      ]
+    },
+    {
+      "league": "epl",
+      "home": "Tottenham",
+      "away": "Bournemouth",
+      "kickoff": "2026-12-26T15:00:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Xavi Simons",
+            "position": "AM",
+            "status": "out",
+            "reason": "Knee",
+            "severity": "Starter"
+          },
+          {
+            "player": "Wilson Odobert",
+            "position": "LW",
+            "status": "out",
+            "reason": "Knee",
+            "severity": "Rotation"
+          },
+          {
+            "player": "Savinho",
+            "position": "RW",
+            "status": "out",
+            "reason": "Muscle",
+            "severity": "Starter"
+          },
+          {
+            "player": "Tosin Adarabioyo",
+            "position": "CB",
+            "status": "out",
+            "reason": "Calf",
+            "severity": "Rotation"
+          },
+          {
+            "player": "Mykhailo Mudryk",
+            "position": "LW",
+            "status": "out",
+            "reason": "Ankle",
+            "severity": "Rotation"
+          }
+        ],
+        "away": [
+          {
+            "player": "Juanlu Sánchez",
+            "position": "RB",
+            "status": "out",
+            "reason": "Ankle",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Álex Tóth",
+            "position": "CM",
+            "status": "out",
+            "reason": "Thigh",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Alex Scott",
+            "position": "CM",
+            "status": "doubtful",
+            "reason": "Head",
+            "severity": "Starter"
+          }
+        ]
+      },
+      "odds": {
+        "source": "DraftKings",
+        "published": "2026-12-24",
+        "h2h": [
+          2.25,
+          3.55,
+          3.1
+        ]
+      },
+      "sources": [
+        "https://sportsmole.co.uk/football/spurs/injury-news/injuries-and-suspensions/simons-savio-updates-spurs-injury-suspension-list-vs-bournemouth_611673.html",
+        "https://www.squawka.com/us/epl-premier-league/premier-league-injuries-and-suspensions/",
+        "https://rg.org/news/soccer/hull-vs-liverpool-newcastle-vs-man-city-premier-league-week-17-odds"
+      ]
+    },
+    {
+      "league": "epl",
+      "home": "Hull",
+      "away": "Liverpool",
+      "kickoff": "2026-12-26T17:30:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Oli McBurnie",
+            "position": "ST",
+            "status": "out",
+            "reason": "Thigh",
+            "severity": "Critical Spine"
+          },
+          {
+            "player": "Matt Targett",
+            "position": "LB",
+            "status": "out",
+            "reason": "Ankle",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Eliot Matazo",
+            "position": "CM",
+            "status": "out",
+            "reason": "Knee",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Elliot Stroud",
+            "position": null,
+            "status": "out",
+            "reason": "Calf",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Hidemasa Morita",
+            "position": "CM",
+            "status": "out",
+            "reason": "Muscle",
+            "severity": "Starter"
+          },
+          {
+            "player": "Tim Iroegbunam",
+            "position": "CM",
+            "status": "out",
+            "reason": "Hamstring",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Lewie Coyle",
+            "position": "RB",
+            "status": "out",
+            "reason": "Concussion",
+            "severity": "Starter"
+          },
+          {
+            "player": "Ryan Giles",
+            "position": "LB",
+            "status": "doubtful",
+            "reason": "Calf",
+            "severity": "Starter"
+          }
+        ],
+        "away": [
+          {
+            "player": "Ronald Araújo",
+            "position": "CB",
+            "status": "out",
+            "reason": "Suspended",
+            "severity": "Starter"
+          },
+          {
+            "player": "Conor Bradley",
+            "position": "RB",
+            "status": "out",
+            "reason": "Knee",
+            "severity": "Starter"
+          },
+          {
+            "player": "Wataru Endo",
+            "position": "DM",
+            "status": "out",
+            "reason": "Calf",
+            "severity": "Rotation"
+          },
+          {
+            "player": "Hugo Ekitike",
+            "position": "ST",
+            "status": "out",
+            "reason": "Achilles",
+            "severity": "Critical Spine"
+          },
+          {
+            "player": "Virgil van Dijk",
+            "position": "CB",
+            "status": "doubtful",
+            "reason": "Knee",
+            "severity": "Critical Spine"
+          },
+          {
+            "player": "Ryan Gravenberch",
+            "position": "CM",
+            "status": "doubtful",
+            "reason": "Heel",
+            "severity": "Starter"
+          },
+          {
+            "player": "Giovanni Leoni",
+            "position": "CB",
+            "status": "doubtful",
+            "reason": "Knee",
+            "severity": "Rotation"
+          }
+        ]
+      },
+      "odds": {
+        "source": "DraftKings",
+        "published": "2026-12-24",
+        "h2h": [
+          5.75,
+          4.5,
+          1.54
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/hull-city/injury-news/team-news/hull-vs-liverpool-injury-suspension-lists-predicted-xis_611774.html",
+        "https://www.squawka.com/us/epl-premier-league/premier-league-injuries-and-suspensions/",
+        "https://www.fantasyfootballscout.co.uk/fantasy-football-injuries",
+        "https://rg.org/news/soccer/hull-vs-liverpool-newcastle-vs-man-city-premier-league-week-17-odds"
+      ]
+    },
+    {
+      "league": "epl",
+      "home": "Newcastle",
+      "away": "Man City",
+      "kickoff": "2026-12-26T20:00:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Tino Livramento",
+            "position": "RB",
+            "status": "out",
+            "reason": "Hamstring",
+            "severity": "Starter"
+          },
+          {
+            "player": "Ewen Jaouen",
+            "position": "GK",
+            "status": "out",
+            "reason": "Hamstring",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Yoane Wissa",
+            "position": "ST",
+            "status": "out",
+            "reason": "Suspended",
+            "severity": "Starter"
+          },
+          {
+            "player": "Dan Burn",
+            "position": "CB",
+            "status": "doubtful",
+            "reason": "Ankle",
+            "severity": "Starter"
+          },
+          {
+            "player": "Amar Dedić",
+            "position": "RB",
+            "status": "doubtful",
+            "reason": "Hamstring",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Mateo Kovačić",
+            "position": "CM",
+            "status": "out",
+            "reason": "Calf",
+            "severity": "Rotation"
+          }
+        ]
+      },
+      "odds": null,
+      "sources": [
+        "https://thefalse9.com/2026/12/newcastle-vs-man-city-lineups-team-news-burn-kovacic-26-december.html",
+        "https://www.squawka.com/us/epl-premier-league/premier-league-injuries-and-suspensions/"
+      ]
+    }
+  ]
+}

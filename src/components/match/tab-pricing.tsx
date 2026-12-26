@@ -7,11 +7,12 @@ import { money, pct, points } from '@/lib/format'
 import { EXECUTION_COST, type Analysis } from '@/lib/model/analyse'
 import { stakePlan } from '@/lib/quant/kelly'
 import { useApp } from '../app-state'
+import { OwnOddsPanel, type OwnOdds } from './own-odds'
 import { EdgeRange } from '../edge-range'
 import { PositionDialog } from '../position-dialog'
 import { Button, Notice, Panel, Stat, Term, cx, td, th, toneOf, toneText } from '../ui'
 
-export function PricingTab({ match, analysis }: { match: Match; analysis: Analysis }) {
+export function PricingTab({ match, analysis, ownOdds, onOwnOdds }: { match: Match; analysis: Analysis; ownOdds: OwnOdds | null; onOwnOdds: (v: OwnOdds | null) => void }) {
   const { bankroll, settings, timezone } = useApp()
   const [logging, setLogging] = useState(false)
   const { best, outcomes, errorBand } = analysis
@@ -40,7 +41,7 @@ export function PricingTab({ match, analysis }: { match: Match; analysis: Analys
         </Panel>
       )}
 
-      <Panel title="1X2 pricing" note={match.odds ? `Sharp view from ${match.odds.sharp.source}. Offered odds: ${match.odds.best.source.toLowerCase()}.` : 'No market prices are available.'}>
+      <Panel title="1X2 pricing" note={match.odds ? `Sharp view from ${match.odds.sharp.source}. Offered odds from ${match.odds.best.source}.` : 'No market prices are available.'}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="border-b border-line">
@@ -68,6 +69,8 @@ export function PricingTab({ match, analysis }: { match: Match; analysis: Analys
           </table>
         </div>
       </Panel>
+
+      <OwnOddsPanel match={match} value={ownOdds} onChange={onOwnOdds} />
 
       <Panel title="How the model got here" note="Each step multiplies a side’s expected goals. The result is then blended half and half with the market’s implied goals.">
         <table className="w-full text-sm">

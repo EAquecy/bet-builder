@@ -7,6 +7,7 @@ import { analyse } from '@/lib/model/analyse'
 import { useApp } from '../app-state'
 import { Badge, Tabs } from '../ui'
 import { ActionBadge } from './badges'
+import { withOwnOdds, type OwnOdds } from './own-odds'
 import { BuilderTab } from './tab-builder'
 import { PricingTab } from './tab-pricing'
 import { SquadTab } from './tab-squad'
@@ -24,7 +25,9 @@ const TABS = [
 export function MatchAnalysis({ match }: { match: Match }) {
   const { timezone, ready } = useApp()
   const [tab, setTab] = useState<(typeof TABS)[number]['value']>('pricing')
-  const analysis = useMemo(() => analyse(match), [match])
+  const [ownOdds, setOwnOdds] = useState<OwnOdds | null>(null)
+  const priced = useMemo(() => (ownOdds ? withOwnOdds(match, ownOdds) : match), [match, ownOdds])
+  const analysis = useMemo(() => analyse(priced), [priced])
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-mute">
@@ -33,14 +36,15 @@ export function MatchAnalysis({ match }: { match: Match }) {
         {match.venue && <span>{match.venue}</span>}
         <ActionBadge action={analysis.action} />
         <Badge tone={match.lineupsConfirmed ? 'pos' : 'warn'}>{match.lineupsConfirmed ? 'Lineups confirmed' : 'Lineups pending'}</Badge>
+        {!match.teamNews.checked && <Badge tone="warn">Injuries not checked</Badge>}
         {match.source === 'sample' && <Badge tone="warn">Sample data</Badge>}
       </div>
       <Tabs label="Match analysis" tabs={TABS} value={tab} onChange={setTab}>
-        {tab === 'pricing' && <PricingTab match={match} analysis={analysis} />}
+        {tab === 'pricing' && <PricingTab match={priced} analysis={analysis} ownOdds={ownOdds} onOwnOdds={setOwnOdds} />}
         {tab === 'tactics' && <TacticsTab match={match} analysis={analysis} />}
         {tab === 'squad' && <SquadTab match={match} analysis={analysis} />}
         {tab === 'availability' && <AvailabilityTab match={match} analysis={analysis} />}
-        {tab === 'builder' && <BuilderTab match={match} analysis={analysis} />}
+        {tab === 'builder' && <BuilderTab match={priced} analysis={analysis} />}
       </Tabs>
       {match.gaps.length > 0 && (
         <details className="mt-6 text-sm text-mute">

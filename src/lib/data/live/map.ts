@@ -88,7 +88,7 @@ export function mapFixture(f: AfFixture, table: Map<number, Rating>, odds: Match
   if (!odds) gaps.push('No bookmaker prices found for this match.')
   return {
     id: `af-${f.fixture.id}`, source: 'live', league, kickoff: f.fixture.date, status: mapStatus(f.fixture.status.short),
-    venue: f.fixture.venue?.name ?? null, lineupsConfirmed: false, home: team(f.teams.home), away: team(f.teams.away),
+    venue: f.fixture.venue?.name ?? null, lineupsConfirmed: false, teamNews: { checked: false }, leagueGoals: { home: 1.52, away: 1.22 }, home: team(f.teams.home), away: team(f.teams.away),
     odds, h2h: [], detailed: false, gaps,
   }
 }

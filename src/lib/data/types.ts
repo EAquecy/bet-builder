@@ -114,12 +114,16 @@ export interface MatchOdds {
 
 export interface Match {
   id: string
-  source: 'sample' | 'live'
+  source: 'sample' | 'public' | 'live'
   league: LeagueId
   kickoff: string
   status: 'scheduled' | 'started' | 'finished' | 'postponed'
   venue: string | null
   lineupsConfirmed: boolean
+  /** Whether injuries and suspensions were checked. If not, an empty list means unknown, not fully fit. */
+  teamNews: { checked: boolean; at?: string; sources?: string[] }
+  /** Average home and away goals in this league. */
+  leagueGoals: { home: number; away: number }
   home: TeamContext
   away: TeamContext
   odds: MatchOdds | null
@@ -131,7 +135,7 @@ export interface Match {
 }
 
 export interface SlateResponse {
-  mode: 'sample' | 'live'
+  mode: 'sample' | 'public' | 'live'
   matches: Match[]
   warnings: string[]
 }

@@ -1,4 +1,4 @@
-import type { Coach } from './types'
+import type { Coach, LeagueId } from './types'
 
 /**
  * Editorial coach profiles. Club appointments were checked in December 2026 against league pages last
@@ -29,6 +29,14 @@ export const COACHES = {
   borges: { name: 'Rui Borges', formation: '4-2-3-1', styles: ['Positional Play'], record: 'Portuguese league and cup double with Sporting, 2025.' },
   farioli: { name: 'Francesco Farioli', formation: '4-3-3', styles: ['Bait-the-Press', 'Gegenpressing'], record: 'Previously in charge of Nice and Ajax.' },
   silva: { name: 'Marco Silva', formation: '4-2-3-1', styles: ['Compact Mid-Block'], record: 'Championship winner with Fulham, 2022.' },
+  farke: { name: 'Daniel Farke', formation: '4-2-3-1', styles: ['Positional Play'], record: 'Three Championship titles with Norwich and Leeds.' },
+  moyes: { name: 'David Moyes', formation: '4-2-3-1', styles: ['Compact Mid-Block'], record: 'Conference League winner with West Ham, 2023.' },
+  lebris: { name: 'Régis Le Bris', formation: '4-3-3', styles: ['Compact Mid-Block'], record: 'Won promotion with Sunderland, 2025.' },
+  dezerbi: { name: 'Roberto De Zerbi', formation: '4-2-3-1', styles: ['Bait-the-Press', 'Positional Play'], record: 'Previously in charge of Brighton and Marseille.' },
+  rose: { name: 'Marco Rose', formation: '4-2-2-2', styles: ['Gegenpressing', 'Vertical Counter-Press'], record: 'DFB-Pokal winner with Leipzig, 2023.' },
+  iraola: { name: 'Andoni Iraola', formation: '4-2-3-1', styles: ['Gegenpressing', 'Vertical Counter-Press'], record: 'Previously in charge of Rayo Vallecano and Bournemouth.' },
+  glasner: { name: 'Oliver Glasner', formation: '3-4-2-1', styles: ['Vertical Counter-Press', 'Compact Mid-Block'], record: 'Europa League with Frankfurt, 2022. FA Cup with Crystal Palace, 2025.' },
+  pochettino: { name: 'Mauricio Pochettino', formation: '4-2-3-1', styles: ['Gegenpressing'], record: 'Ligue 1 champion with Paris, 2022.' },
   vicens: { name: 'Carlos Vicens', formation: '3-4-2-1', inPossession: '3-2-5', styles: ['Positional Play'], record: 'Former assistant at Manchester City.' },
 } satisfies Record<string, Coach>
 
@@ -46,3 +54,49 @@ export function findCoach(name: string): Coach | null {
   }
   return null
 }
+
+/** A coach whose name is on file but whose style is not. */
+const plainCoach = (name: string): Coach => ({ name, formation: null, styles: [], record: 'No style profile is held for this coach yet.' })
+
+const TEAM_COACHES: Record<LeagueId, Record<string, CoachKey | { name: string }>> = {
+  epl: {
+    Arsenal: 'arteta', 'Aston Villa': 'emery', Leeds: 'farke', Sunderland: 'lebris', Brighton: 'hurzeler', Coventry: { name: 'Frank Lampard' }, Everton: 'moyes',
+    Hull: { name: 'Sergej Jakirović' }, Brentford: { name: 'Keith Andrews' }, 'Man United': 'pochettino', Tottenham: 'dezerbi', Bournemouth: 'rose', Liverpool: 'iraola',
+    'Crystal Palace': { name: 'Pierre Sage' }, 'Man City': 'maresca', Chelsea: 'alonso', 'Nottingham Forest': 'glasner',
+    Fulham: { name: 'Álvaro Arbeloa' }, Newcastle: 'jaissle',
+  },
+  laliga: {
+    Barcelona: 'flick', 'Atlético': 'simeone', 'Real Madrid': 'mourinho', Villarreal: 'perez', 'Athletic Club': { name: 'Edin Terzić' }, Osasuna: { name: 'Jagoba Arrasate' },
+    Elche: { name: 'Eduardo Coudet' }, 'Rayo Vallecano': { name: 'Beñat San José' }, Valencia: { name: 'Javier Aguirre' },
+  },
+  seriea: {
+    Inter: 'chivu', Napoli: 'allegri', Juventus: 'spalletti', Roma: 'gasperini', 'AC Milan': { name: 'Rúben Amorim' }, Lazio: { name: 'Gennaro Gattuso' },
+    Sassuolo: { name: 'Alberto Aquilani' }, Fiorentina: { name: 'Paolo Vanoli' }, Atalanta: { name: 'Maurizio Sarri' }, Torino: { name: 'Ignazio Abate' },
+    Monza: { name: 'Ivan Jurić' }, Bologna: { name: 'Raffaele Palladino' }, Parma: { name: 'Alberto Gilardino' }, Venezia: { name: 'Davide Nicola' },
+  },
+  bundesliga: {
+    Bayern: 'kompany', Leverkusen: 'martineznovell', Dortmund: 'kovac', Leipzig: 'demichelis', 'Union Berlin': { name: 'Jess Thorup' }, Frankfurt: { name: 'Adi Hütter' },
+    'Mönchengladbach': { name: 'Alexander Blessin' },
+  },
+  ligue1: {
+    PSG: 'enrique', Marseille: 'genesio', Lyon: { name: 'Paulo Fonseca' }, Monaco: { name: 'Filipe Luís' }, Lorient: { name: 'Alexandre Dujeux' }, Toulouse: { name: 'Jens Berthel Askou' },
+    Auxerre: { name: 'Will Still' }, Lille: { name: 'Davide Ancelotti' }, Angers: { name: 'Stéphane Gilli' }, Nice: { name: 'Olivier Pantaloni' }, Brest: { name: 'Julien Lachuer' },
+    Strasbourg: { name: 'Hugo Oliveira' }, 'Paris FC': { name: 'Liam Rosenior' }, Rennes: { name: 'Walid Regragui' },
+  },
+  ligaportugal: {
+    Porto: 'farioli', Sporting: 'borges', Benfica: 'silva', Braga: 'vicens', 'Famalicão': { name: 'Carlos Carvalhal' }, 'Gil Vicente': { name: 'Luís Pinto' },
+    Moreirense: { name: 'Vasco Botelho da Costa' }, Arouca: { name: 'Vasco Seabra' }, 'Vitória SC': { name: 'Tiago Margarido' }, Estoril: { name: 'Vasco Matos' },
+    Alverca: { name: 'Sérgio Ferreira' }, 'Rio Ave': { name: 'Sotiris Sylaidopoulos' }, 'Santa Clara': { name: 'Petit' }, Nacional: { name: 'João Gião' },
+    'Estrela da Amadora': { name: 'Pepa' }, 'Casa Pia': { name: 'Filipe Coelho' }, 'Marítimo': { name: 'Mitchell van der Gaag' }, 'Académico de Viseu': { name: 'Bruno Pinheiro' },
+  },
+}
+
+/** Null when the current coach could not be confirmed. */
+export function teamCoach(league: LeagueId, club: string): Coach | null {
+  const entry = TEAM_COACHES[league][club]
+  if (!entry) return null
+  return typeof entry === 'string' ? COACHES[entry] : plainCoach(entry.name)
+}
+
+/** Uses the stored profile when the name matches one. */
+export const namedCoach = (name: string): Coach => findCoach(name) ?? plainCoach(name)

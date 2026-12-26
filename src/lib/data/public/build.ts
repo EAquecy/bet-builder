@@ -1,0 +1,130 @@
+/** Builds today's matches from records. Pure, so it can be tested with fixed inputs. */
+import { dateIn } from '../dates'
+import { namedCoach, teamCoach } from '../coaches'
+import type { H2HMeeting, LeagueId, Match, QuoteSet, ScheduleEntry, TeamContext } from '../types'
+import type { Briefing, BriefingMatch } from './briefing'
+import { RATING_OPTIONS, rateTeams } from './ratings'
+import { seasonOf, type MatchRecord } from './records'
+
+type Played = MatchRecord & { ft: [number, number] }
+const isPlayed = (r: MatchRecord): r is Played => r.ft !== null
+const days = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
+const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+const longDate = (d: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`))
+
+/** A table older than this says little about today, so league positions are hidden. */
+const FRESH_DAYS = 14
+/** Corners need a few matches before an average means anything. */
+const MIN_CORNER_MATCHES = 5
+const MAX_REST_DAYS = 40
+
+function table(played: readonly Played[]): Map<string, number> {
+  const rows = new Map<string, { points: number; diff: number; goals: number }>()
+  const add = (team: string, f: number, a: number) => {
+    const r = rows.get(team) ?? { points: 0, diff: 0, goals: 0 }
+    rows.set(team, { points: r.points + (f > a ? 3 : f === a ? 1 : 0), diff: r.diff + f - a, goals: r.goals + f })
+  }
+  for (const m of played) {
+    add(m.home, m.ft[0], m.ft[1])
+    add(m.away, m.ft[1], m.ft[0])
+  }
+  const order = [...rows].sort(([, x], [, y]) => y.points - x.points || y.diff - x.diff || y.goals - x.goals)
+  return new Map(order.map(([team], i) => [team, i + 1]))
+}
+
+function cornerAverages(played: readonly Played[], team: string): TeamContext['corners'] {
+  const rows = played.flatMap((m) => (m.corners && (m.home === team || m.away === team) ? [m.home === team ? m.corners : [m.corners[1], m.corners[0]]] : [])).slice(-19)
+  if (rows.length < MIN_CORNER_MATCHES) return null
+  return { won: rows.reduce((a, r) => a + r[0]!, 0) / rows.length, conceded: rows.reduce((a, r) => a + r[1]!, 0) / rows.length }
+}
+
+function schedule(records: readonly MatchRecord[], team: string, today: string): Pick<TeamContext, 'previous' | 'next'> {
+  const entry = (m: MatchRecord): ScheduleEntry => {
+    const home = m.home === team
+    const score = m.ft && (home ? m.ft : [m.ft[1], m.ft[0]])
+    return {
+      label: `${home ? m.away : m.home} (${home ? 'H' : 'A'})`, tag: 'League', days: days(today, m.date),
+      ...(score ? { result: `${score[0]! > score[1]! ? 'W' : score[0]! < score[1]! ? 'L' : 'D'} ${score[0]}-${score[1]}` } : {}),
+    }
+  }
+  const own = records.filter((m) => (m.home === team || m.away === team) && (m.ft || m.kickoff)).sort((a, b) => a.date.localeCompare(b.date))
+  // Without confirmed dates for recent rounds, the latest match on record can be months old.
+  const last = own.filter((m) => m.date < today && days(m.date, today) <= MAX_REST_DAYS).at(-1)
+  return { previous: last ? entry(last) : null, next: own.filter((m) => m.date > today).slice(0, 2).map(entry) }
+}
+
+function meetings(played: readonly Played[], a: string, b: string, season: number): H2HMeeting[] {
+  return played
+    .filter((m) => m.season >= season - 3 && ((m.home === a && m.away === b) || (m.home === b && m.away === a)))
+    .sort((x, y) => y.date.localeCompare(x.date))
+    .map((m) => ({ season: `${m.season}-${String(m.season + 1).slice(2)}`, homeTeamId: slug(m.home), homeGoals: m.ft[0], awayGoals: m.ft[1], homeXg: m.xg?.[0] ?? null, awayXg: m.xg?.[1] ?? null }))
+}
+
+const briefingQuote = (odds: NonNullable<BriefingMatch['odds']>): QuoteSet => ({
+  source: `${odds.source}, ${longDate(odds.published)}`, h2h: odds.h2h, totals: [], homeTotals: [], awayTotals: [], corners: [], homeCorners: [], awayCorners: [],
+})
+
+export interface LeagueSlate {
+  matches: Match[]
+  warnings: string[]
+}
+
+export function leagueSlate(league: LeagueId, leagueLabel: string, records: readonly MatchRecord[], briefing: Briefing | null, tz: string, now: Date): LeagueSlate {
+  const today = dateIn(tz, now)
+  const season = seasonOf(today)
+  const pairKey = (m: { home: string; away: string }) => `${m.home}|${m.away}`
+  const news = new Map(briefing?.matches.filter((m) => m.league === league && dateIn(tz, m.kickoff) === today).map((m) => [pairKey(m), m]))
+
+  // Only fixtures with a confirmed kickoff time are shown. A bare date is a placeholder for the round.
+  const fixtures = new Map<string, { home: string; away: string; kickoff: string; record: MatchRecord | null }>()
+  for (const r of records) if (r.kickoff && dateIn(tz, r.kickoff) === today) fixtures.set(pairKey(r), { home: r.home, away: r.away, kickoff: r.kickoff, record: r })
+  for (const [key, m] of news) fixtures.set(key, { home: m.home, away: m.away, kickoff: m.kickoff, record: fixtures.get(key)?.record ?? null })
+  if (!fixtures.size) return { matches: [], warnings: [] }
+
+  const played = records.filter(isPlayed).filter((r) => r.date < today).sort((a, b) => a.date.localeCompare(b.date))
+  const current = played.filter((r) => r.season === season)
+  const latest = current.at(-1)?.date
+  const fresh = latest !== undefined && days(latest, today) <= FRESH_DAYS
+  const established = new Set(played.filter((r) => r.season === season - 1).flatMap((r) => [r.home, r.away]))
+  const rated = rateTeams(played, today, RATING_OPTIONS, established)
+  const positions = fresh ? table(current) : new Map<string, number>()
+  const warnings = fresh ? [] : [`${leagueLabel}: ${latest ? `the newest result in the free feed is from ${longDate(latest)}` : 'the free feed has no results for this season'}, so recent form is missing from the ratings.`]
+
+  const matches = [...fixtures.values()].map(({ home, away, kickoff, record }): Match => {
+    const report = news.get(pairKey({ home, away }))
+    const team = (name: string, coach: string | null | undefined): TeamContext => {
+      const r = rated.teams.get(name) ?? RATING_OPTIONS.newcomer
+      return {
+        id: slug(name), name, short: name, position: positions.get(name) ?? null, coach: coach === undefined ? teamCoach(league, name) : coach === null ? null : namedCoach(coach), attack: r.attack, defence: r.defence,
+        corners: cornerAverages(played, name), continuity: null, signings: [], absences: [], ...schedule(records, name, today),
+      }
+    }
+    const [h, a] = [team(home, report?.coaches?.home), team(away, report?.coaches?.away)]
+    if (report?.teamNews) {
+      h.absences = report.teamNews.home
+      a.absences = report.teamNews.away
+    }
+    const quote = report?.odds ? briefingQuote(report.odds) : null
+    const odds = record?.odds ?? (quote && { sharp: quote, best: quote })
+    const gaps = ['Squad continuity and new-signing output have no free source. Head-to-head xG is available from the 2026-27 season on.', 'The schedule covers league matches only, so cup and European ties are missing from the fatigue check.']
+    if (!h.corners || !a.corners) gaps.push('No corner data, so corner lines use league averages.')
+    if (!report?.teamNews) gaps.push('Injuries and suspensions have not been checked for this match.')
+    for (const t of [h, a]) if (!t.coach) gaps.push(`${t.name}: no current coach is on file, so the tactical matchup is left out.`)
+    if (record?.odds) gaps.push('Prices are gathered a day or more before kickoff. Check the current price before relying on the edge.')
+    if (!odds) gaps.push('No free source has a price for this match. Add your bookmaker’s odds on the Verdict tab to check for an edge.')
+    else if (!record?.odds && report?.odds) gaps.push(`The odds were published on ${longDate(report.odds.published)}. Check the current price before relying on the edge.`)
+    const started = Date.parse(kickoff) <= now.getTime()
+    return {
+      id: `pb-${league}-${h.id}-${a.id}`, source: 'public', league, kickoff, venue: null,
+      status: record?.ft ? 'finished' : started ? 'started' : 'scheduled',
+      lineupsConfirmed: report?.lineupsConfirmed ?? false,
+      teamNews: report?.teamNews ? { checked: true, at: briefing!.checkedAt, sources: report.sources } : { checked: false },
+      leagueGoals: rated.goals, home: h, away: a, odds, h2h: meetings(played, home, away, season), detailed: true, gaps,
+    }
+  })
+  return { matches, warnings }
+}
+
+/** Seasons to request for a given day: this one and the last, which still supplies corner averages in August. */
+export const csvSeasons = (today: string) => [seasonOf(today) - 1, seasonOf(today)].map((s) => `${String(s).slice(2)}${String(s + 1).slice(2)}`)
+export const openFootballSeason = (today: string) => `${seasonOf(today)}-${String(seasonOf(today) + 1).slice(2)}`
