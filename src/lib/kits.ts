@@ -81,7 +81,7 @@ const distance = (a: string, b: string) => {
 /** Shirts for one match. When they would clash, the away side wears a plain change shirt. */
 export function matchKits(home: string, away: string): [Kit, Kit] {
   const [h, a] = [kitFor(home), kitFor(away)]
-  if (distance(h.shirt, a.shirt) >= 100) return [h, a]
+  if (distance(h.shirt, a.shirt) >= 90) return [h, a]
   const change = [a.trim, C.white, C.navy, C.yellow].find((c) => distance(c, h.shirt) >= 150)!
   return [h, { shirt: change, trim: a.shirt === change ? a.trim : a.shirt, pattern: 'plain' }]
 }

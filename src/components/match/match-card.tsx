@@ -29,6 +29,7 @@ function Picks({ analysis, ticked, onTick }: { analysis: Analysis; ticked: strin
   const id = useId()
   const { prices } = usePrices(analysis)
   const hidden = card.slice(FIRST)
+  const value = analysis.action !== 'PASS' && analysis.best?.odds ? { ...analysis.best, odds: analysis.best.odds.toFixed(2) } : null
   const hiddenTicks = hidden.filter((c) => ticked.includes(c.id)).length
   return (
     <>
@@ -39,7 +40,7 @@ function Picks({ analysis, ticked, onTick }: { analysis: Analysis; ticked: strin
             <li key={line.id}>
               <label className={cx('flex min-h-8 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1 text-sm leading-tight', on ? 'bg-pos/10' : 'hover:bg-canvas')}>
                 <input type="checkbox" className={box} checked={on} onChange={() => onTick(on ? ticked.filter((x) => x !== line.id) : [...ticked, line.id])} />
-                <span className="min-w-0 flex-1 font-medium">{line.label}{line.note && <span className="font-normal text-mute"> ({line.note})</span>}</span>
+                <span className={cx('min-w-0 flex-1 font-medium', line.label.length > 28 && 'text-[0.8125rem] tracking-tight')}>{line.label}{line.note && <span className="font-normal text-mute"> ({line.note})</span>}</span>
                 <span className={cx('num rounded px-1.5 py-0.5 text-xs', line.likely ? 'bg-sun font-semibold text-night' : 'text-mute')}><span className="sr-only">Chance </span>{pct(line.p, 0)}</span>
                 <Odds price={prices[i]!} className="w-12 text-right font-semibold" />
               </label>
@@ -48,10 +49,18 @@ function Picks({ analysis, ticked, onTick }: { analysis: Analysis; ticked: strin
         })}
       </ul>
       {hidden.length > 0 && (
+        <>
+        {open && value && (
+          <p className="mx-4 mt-1.5 mb-1 text-sm text-mute">
+            <span className="font-semibold text-ink">Value bet: {value.label} at <span className="num">{value.odds}</span>.</span> We give it a {pct(value.model, 0)} chance{value.model < 0.5 ? ', so it will probably lose' : ''}, but the odds pay more than we think they should.{analysis.action === 'WAIT FOR LINEUPS' && ' Wait for the lineups first.'}
+          </p>
+        )}
         <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="mx-1.5 mb-1.5 flex min-h-8 items-center gap-2.5 rounded-lg px-2.5 text-left text-sm font-medium text-pos hover:bg-canvas">
           <ChevronDown size={16} className={cx('shrink-0 transition-transform', open && 'rotate-180')} aria-hidden />
-          {open ? 'Show fewer' : `${hidden.length} more picks`}{!open && hiddenTicks > 0 && <span className="font-normal text-mute">{hiddenTicks} ticked</span>}
+          <span className="whitespace-nowrap">{open ? 'Show fewer' : `${hidden.length} more picks`}</span>{!open && hiddenTicks > 0 && <span className="font-normal text-mute">{hiddenTicks} ticked</span>}
+          {!open && value && <span className="ml-auto min-w-0 truncate text-xs font-normal text-mute">Value bet: {value.label} <span className="num font-semibold text-ink">{value.odds}</span></span>}
         </button>
+        </>
       )}
     </>
   )
@@ -121,11 +130,6 @@ export function MatchCard({ match, analysis, tz, onOpen, ticked, onTick }: Props
         </span>
       </div>
       <Picks analysis={analysis} ticked={ticked} onTick={onTick} />
-      {analysis.action !== 'PASS' && analysis.best?.odds && (
-        <p className="mx-4 mb-2.5 rounded-md bg-pos/10 px-2.5 py-1.5 text-sm">
-          Good value: <span className="font-semibold">{analysis.best.label}</span> at <span className="num font-semibold">{analysis.best.odds.toFixed(2)}</span>{analysis.action === 'WAIT FOR LINEUPS' && ', but wait for lineups'}
-        </p>
-      )}
       <Slip analysis={analysis} ticked={ticked} onTick={onTick}>
         <button type="button" onClick={onOpen} aria-label={`Analysis of ${match.home.short} vs ${match.away.short}`} className="flex shrink-0 items-center gap-0.5 py-1 font-semibold text-pos hover:underline">Analysis<ChevronRight size={16} aria-hidden /></button>
       </Slip>

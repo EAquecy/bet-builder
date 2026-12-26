@@ -124,6 +124,7 @@ function Slate({ saved }: { saved: SavedCard[] }) {
             <li>The small scores next to the league are the two likeliest wins for the stronger side and the likeliest draw.</li>
             <li>Odds with ~ are our estimate of what a bookmaker would pay. Odds without it are the best bookmaker price we found, usually a day old. Neither is SportyBet’s own price.</li>
             <li>Tick picks to total their odds. Picks in one match affect each other, so the total is not just the odds multiplied, and a bookmaker may not let you combine them all.</li>
+            <li>A value bet is a result whose odds pay more than we think they should. It is often an outsider that will probably lose, so it can differ from the card’s first pick.</li>
             <li>Likely does not mean certain, or good value at the price.</li>
           </ul>
         </details>
