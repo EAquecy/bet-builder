@@ -47,7 +47,7 @@ SofaScore and LiveScore are not used: neither offers a public data feed.
 
 | Route | Contents |
 | --- | --- |
-| `/` | Today's matches as prediction cards, suggested bet builders or a scanner table. There is no date picker by design. |
+| `/` | Today's matches as prediction cards, suggested bet builders by risk level, or a scanner table that compares the odds with the model. There is no date picker by design. |
 | `/match/[id]` | Verdict, coach and formation, H2H and squads, injuries and fatigue, predictions and bet builder. |
 | `/quant-lab` | Margin removal, EV against error, arbitrage, lagging quotes, middles, combo margin. |
 | `/staking` | Kelly sizing, growth curve, Monte Carlo drawdown. |
@@ -74,7 +74,7 @@ The ratings clearly help with results and barely help with goal totals. In the C
 
 ### Highlights and suggested bet builders
 
-Cards highlight up to three lines with a chance of 75% or more. The Bet builders view suggests combinations in two sections: Safe (likelier picks) and Daring (long shots). Picks from one match share one scoreline grid, so their correlation is counted. Different matches are multiplied as unrelated. Corners are left out because corner chances have not been backtested.
+Cards highlight up to three lines with a chance of 75% or more. The Risk level view suggests combinations in two sections: Safe (likelier picks) and Daring (long shots). Picks from one match share one scoreline grid, so their correlation is counted. Different matches are multiplied as unrelated. Corners are left out because corner chances have not been backtested.
 
 `BACKTEST=1 npx vitest run tests/builders.backtest.test.ts --disable-console-intercept` replays the suggestions on 2025-26, using team ratings alone:
 

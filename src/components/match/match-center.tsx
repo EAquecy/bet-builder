@@ -46,22 +46,24 @@ function Skeleton() {
 function Slate() {
   const { timezone, league, setLeague } = useApp()
   const today = useToday(timezone)
-  const [view, setView] = useState<'cards' | 'builders' | 'scanner'>('cards')
+  const [view, setView] = useState<'cards' | 'risk' | 'scanner'>('cards')
   const [edge, setEdge] = useState<'all' | 'ev'>('all')
   const [risk, setRisk] = useState<'all' | RotationRisk>('all')
   const [openId, setOpenId] = useState<string | null>(null)
   // The date is part of the URL only so that a new day triggers a new request. The server ignores it.
   const { data, error, retry } = useJson<SlateResponse>(`/api/slate?tz=${encodeURIComponent(timezone)}&day=${today}`)
 
+  // The price filter judges the win, draw and loss odds, which the Risk level combinations do not depend on.
+  const valueOnly = edge === 'ev' && view !== 'risk'
   const rows = useMemo(() => data?.matches.map((match) => ({ match, analysis: analyse(match) })) ?? [], [data])
   const shown = rows.filter(
     ({ match, analysis }) =>
       (league === 'all' || match.league === league) &&
-      (edge === 'all' || (analysis.best?.ev ?? 0) > 0) &&
+      (!valueOnly || analysis.action !== 'PASS') &&
       (risk === 'all' || analysis.rotation.worst === risk),
   )
   const open = rows.find((r) => r.match.id === openId)
-  const filtered = league !== 'all' || edge !== 'all' || risk !== 'all'
+  const filtered = league !== 'all' || valueOnly || risk !== 'all'
 
   return (
     <>
@@ -80,8 +82,8 @@ function Slate() {
       {data?.warnings.map((w) => <div key={w} className="mb-3"><Notice tone="warn" title={w} /></div>)}
 
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <Segmented label="View" value={view} onChange={setView} options={[{ value: 'cards', label: 'Cards' }, { value: 'builders', label: 'Bet builders' }, { value: 'scanner', label: 'Scanner' }]} />
-        <Segmented label="Edge" value={edge} onChange={setEdge} options={[{ value: 'all', label: 'All prices' }, { value: 'ev', label: '+EV only' }]} />
+        <Segmented label="View" value={view} onChange={setView} options={[{ value: 'cards', label: 'Cards' }, { value: 'risk', label: 'Risk level' }, { value: 'scanner', label: 'Scanner' }]} />
+        {view !== 'risk' && <Segmented label="Prices" value={edge} onChange={setEdge} options={[{ value: 'all', label: 'All prices' }, { value: 'ev', label: 'Good value only (+EV)' }]} />}
         <label className="flex items-center gap-2 text-sm text-mute">
           Rotation risk
           <select className="field w-28 text-ink" value={risk} onChange={(e) => setRisk(e.target.value as typeof risk)}>
@@ -93,6 +95,14 @@ function Slate() {
         </label>
         {data && <span className="num ml-auto text-sm text-mute">{shown.length} of {rows.length} matches</span>}
       </div>
+
+      {valueOnly && shown.length > 0 && (
+        <div className="mb-4">
+          <Notice tone="pos" title={`${shown.length} of ${rows.length} matches ${shown.length === 1 ? 'has' : 'have'} good value`}>
+            The odds on one result pay clearly more than the model thinks they should. These are often outsiders that still usually lose, and the model tends to underrate big favorites, so treat these with care.
+          </Notice>
+        </div>
+      )}
 
       {shown.length > 0 && view === 'cards' && (
         <p className="mb-4 flex items-start gap-2 text-sm text-mute">
@@ -110,12 +120,13 @@ function Slate() {
         <Skeleton />
       ) : shown.length === 0 ? (
         <div className="rounded-2xl border border-line bg-surface px-5 py-14 text-center">
-          <p className="font-medium">{rows.length ? 'No matches fit these filters' : 'No matches today in these leagues'}</p>
+          <p className="font-medium">{!rows.length ? 'No matches today in these leagues' : valueOnly ? 'No good value here right now' : 'No matches fit these filters'}</p>
+          {valueOnly && <p className="mt-1 text-sm text-mute">No odds pay clearly more than the model thinks they should.</p>}
           {filtered && rows.length > 0 && (
             <Button className="mt-4" onClick={() => { setLeague('all'); setEdge('all'); setRisk('all') }}>Clear filters</Button>
           )}
         </div>
-      ) : view === 'builders' ? (
+      ) : view === 'risk' ? (
         <Suggestions rows={shown} />
       ) : view === 'cards' ? (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">

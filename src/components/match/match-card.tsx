@@ -42,7 +42,11 @@ export function MatchCard({ match, analysis, tz, onOpen }: { match: Match; analy
           ))}
         </span>
         <span className="mt-auto pt-3.5 text-xs text-mute">
-          {analysis.action !== 'PASS' && analysis.best?.odds ? `Price edge: ${analysis.best.label} at ${analysis.best.odds.toFixed(2)}. ` : ''}
+          {analysis.action !== 'PASS' && analysis.best?.odds && (
+            <span className="mb-2 block rounded-md border border-pos/40 px-2 py-1.5 text-sm text-ink">
+              Good value: <span className="font-semibold">{analysis.best.label}</span> at <span className="num font-semibold">{analysis.best.odds.toFixed(2)}</span>
+            </span>
+          )}
           <span className="font-semibold text-pos group-hover:underline">Open analysis</span>
         </span>
       </span>
