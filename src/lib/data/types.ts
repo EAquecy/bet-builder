@@ -81,7 +81,7 @@ export interface TeamContext {
   signings: Signing[]
   absences: Absence[]
   /** Regular starters who shoot most, when the league has player data. */
-  scorers?: PlayerForm[]
+  players?: PlayerForm[]
   previous: ScheduleEntry | null
   next: ScheduleEntry[]
 }

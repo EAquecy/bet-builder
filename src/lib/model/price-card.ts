@@ -1,6 +1,6 @@
 /** Odds for the eight picks on a card, and for any set of them together. */
 import type { Analysis, CardPick } from './analyse'
-import type { Leg } from './markets'
+import { eachOutcome, type Leg } from './markets'
 
 type Priced = Pick<Analysis, 'legs' | 'states' | 'counts'>
 
@@ -42,13 +42,13 @@ function jointChances(analysis: Priced, picks: readonly CardPick[]): number[] {
   const alone = legs.map(() => 1)
   for (const kind of kinds) {
     const all = Array.from({ length: size }, () => 0)
-    const add = (chance: number, h: number, a: number, h1: number, a1: number) => {
+    const add = (h: number, a: number, h1: number, a1: number, run: number, chance: number) => {
       let lands = 0
-      legs.forEach((l, i) => { if (l?.kind !== kind || l.event(h, a, h1, a1)) lands |= 1 << i })
+      legs.forEach((l, i) => { if (l?.kind !== kind || l.event(h, a, h1, a1, run)) lands |= 1 << i })
       all[lands]! += chance
     }
-    if (kind === 'score') for (const [h, a, h1, a1, chance] of analysis.states.model) add(chance, h, a, h1, a1)
-    else analysis.counts[kind]?.grid.forEach((row, h) => row.forEach((chance, a) => add(chance, h, a, 0, 0)))
+    if (kind === 'score') eachOutcome(analysis.states.model, legs.some((l) => l?.order), add)
+    else analysis.counts[kind]?.grid.forEach((row, h) => row.forEach((chance, a) => add(h, a, 0, 0, 0, chance)))
     // Each set also counts every outcome in which more than its own picks land.
     picks.forEach((_, i) => { for (let set = 0; set < size; set++) if (!(set & (1 << i))) all[set]! += all[set | (1 << i)]! })
     for (let set = 0; set < size; set++) joint[set]! *= all[set]!

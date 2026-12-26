@@ -3,7 +3,7 @@ import { dateIn } from '@/lib/data/dates'
 import { sampleDay, sampleMatch } from '@/lib/data/sample'
 import { analyse, priceBuilder } from '@/lib/model/analyse'
 import { cornerGrid, impliedGoalMeans, outcomes, probability, scoreGrid } from '@/lib/model/distributions'
-import { buildLegs, chance, matchStates } from '@/lib/model/markets'
+import { buildLegs, chance, matchStates, RUN, runsOf } from '@/lib/model/markets'
 import { TRUMP_RULES, tacticalEdge } from '@/lib/model/tactics'
 import { COACHES, findCoach } from '@/lib/data/coaches'
 
@@ -57,9 +57,22 @@ describe('markets', () => {
     expect(chance(states, (h, a) => h > a)).toBeCloseTo(outcomes(scoreGrid(1.6, 1.1))[0], 3)
     expect(states.reduce((t, [, , h1, a1, p]) => t + p * (h1 + a1), 0) / 2.7).toBeCloseTo(0.448, 2)
   })
+  it('prices bets on the order of the goals', () => {
+    const legs = buildLegs({ home: 'A', away: 'B', states, market: null, counts: {}, marketCorners: null, odds: null })
+    const p = (id: string) => legs.find((l) => l.id === id)!.model
+    expect(p('firstGoal:home') + p('firstGoal:away') + p('firstGoal:none')).toBeCloseTo(1, 6)
+    // With goals arriving evenly, first and last are won by each side equally often.
+    expect(p('firstGoal:home')).toBeCloseTo(p('lastGoal:home'), 3)
+    expect(p('lead:home1')).toBeGreaterThan(p('result:A win'))
+    expect(p('lead:home2up')).toBeGreaterThan(p('result:A win'))
+    expect(p('lead:home1')).toBeGreaterThan(p('lead:home2up'))
+    // 1-0 at half-time and 2-1 at the end goes through 2-0 or 1-1, equally often.
+    const led2 = [...runsOf(2, 1, 1, 0)].reduce((t, [run, share]) => t + (run & RUN.homeLed2 ? share : 0), 0)
+    expect(led2).toBeCloseTo(0.5, 6)
+  })
   it('settles each market by its rule', () => {
     const legs = buildLegs({ home: 'A', away: 'B', states, market: null, counts: {}, marketCorners: null, odds: null })
-    const wins = (id: string, ...s: [number, number, number, number]) => legs.find((l) => l.id === id)!.event(...s)
+    const wins = (id: string, ...s: [number, number, number, number]) => legs.find((l) => l.id === id)!.event(...s, 0)
     // Final score 2-1 after 0-1 at half-time.
     const s: [number, number, number, number] = [2, 1, 0, 1]
     expect(wins('htft:20', ...s)).toBe(true)

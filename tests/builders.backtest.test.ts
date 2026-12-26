@@ -23,17 +23,17 @@ it.runIf(process.env.BACKTEST)('picks land about as often as estimated', async (
     if (!m.ht) return
     const match = { ...template, id: String(id++), odds: null, status: 'scheduled' as const }
     const states = matchStates(grid)
-    const legs = buildLegs({ home: 'Home', away: 'Away', states, market: null, counts: {}, marketCorners: null, odds: null })
+    const legs = buildLegs({ home: 'Home', away: 'Away', states, market: null, counts: {}, marketCorners: null, odds: null }).filter((l) => !l.order) // The past results do not say in which order goals fell.
     const score: Score = [...m.ft, ...m.ht]
     for (const l of pickForCard(legs, states, 8)) {
-      count(`card: ${l.group}`, l.model, l.event(...score))
-      count('card: all', l.model, l.event(...score))
-      if (l.model >= 0.75) count('card: 75% or more', l.model, l.event(...score))
+      count(`card: ${l.group}`, l.model, l.event(...score, 0))
+      count('card: all', l.model, l.event(...score, 0))
+      if (l.model >= 0.75) count('card: 75% or more', l.model, l.event(...score, 0))
     }
     days.set(m.date, [...(days.get(m.date) ?? []), { row: { match, analysis: { legs, states: { model: states, market: null }, counts: {}, marketCorners: null, players: [] } }, score }])
   })
   for (const day of days.values()) {
-    const land = (s: Suggestion) => s.picks.every(({ match, leg }) => leg.event(...day.find((d) => d.row.match.id === match.id)!.score))
+    const land = (s: Suggestion) => s.picks.every(({ match, leg }) => leg.event(...day.find((d) => d.row.match.id === match.id)!.score, 0))
     for (const mood of ['safe', 'daring'] as const) {
       for (const { row } of day) { const s = sameMatch(row, mood); if (s) count(`${mood}, one match`, s.p, land(s)) }
       for (const s of acrossMatches(day.map((d) => d.row), mood)) count(`${mood}, ${s.title}`, s.p, land(s))

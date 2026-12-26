@@ -1,6 +1,6 @@
-/** Corners, shots, cards and fouls: how much each side makes and allows. Kept free of runtime imports so scripts can load it directly. */
+/** Corners, shots, cards, fouls, offsides and saves: how much each side makes and allows. Kept free of runtime imports so scripts can load it directly. */
 
-export const STATS = ['corners', 'shots', 'shotsOnTarget', 'cards', 'fouls'] as const
+export const STATS = ['corners', 'shots', 'shotsOnTarget', 'cards', 'fouls', 'offsides', 'saves', 'reds'] as const
 export type StatKey = (typeof STATS)[number]
 
 export interface StatRow {
@@ -19,8 +19,9 @@ export interface StatForecast {
   average: { home: number; away: number }
 }
 
-/** Matches of league-average evidence added to each side. Chosen on 2025-26, checked on 2026-27. See scripts/backtest-stats.mjs. */
-export const STAT_PRIOR: Record<StatKey, number> = { corners: 16, shots: 6, shotsOnTarget: 12, cards: 30, fouls: 8 }
+/** Matches of league-average evidence added to each side. Chosen on 2025-26, checked on 2026-27. See scripts/backtest-stats.mjs.
+ * Offsides and saves were chosen on 2026-27, the only season with figures. A side's own red cards say nothing about its next one, so those stay close to the league average. */
+export const STAT_PRIOR: Record<StatKey, number> = { corners: 16, shots: 6, shotsOnTarget: 12, cards: 30, fouls: 8, offsides: 8, saves: 16, reds: 200 }
 const WINDOW = 38
 const MIN_TEAM_MATCHES = 5
 const MIN_LEAGUE_MATCHES = 60

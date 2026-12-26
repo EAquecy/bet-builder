@@ -21,7 +21,7 @@ With no configuration the app shows **real matches from free sources**. No key o
 | --- | --- |
 | [football-data.co.uk](https://www.football-data.co.uk) | Results, corners, shots, cards, fouls, xG and bookmaker prices for this season and last, plus upcoming fixtures. Its owner offers it for private, non-commercial use, so keep this app personal. |
 | [openfootball](https://github.com/openfootball/football.json) | Fixture dates and four past seasons of results. Public domain. |
-| [open-matchday](https://github.com/oladeeayo/open-matchday) | Player statistics for goalscorers in every league but the Cymru Premier, and that league's fixtures, results and odds. Non-commercial use, credit required. |
+| [open-matchday](https://github.com/oladeeayo/open-matchday) | Player figures, offsides, saves and goal times for every league but the Cymru Premier, and that league's fixtures, results and odds. Non-commercial use, credit required. |
 | `data/picks`, `data/results` | The app's own record of predictions and how they turned out. |
 | `data/briefing.json` | Injuries, suspensions and coach changes, gathered once a day from public reports with a link to each source. |
 
@@ -48,10 +48,10 @@ SofaScore and LiveScore are not used: neither offers a public data feed.
 
 `npm run predictions` does two things, once a day after the briefing:
 
-- Saves today's eight picks per match to `data/picks/<date>.json`, with the expected goals, chances and odds behind them. Only matches that have not kicked off are saved, and a saved match is never changed. The commit time shows when it was saved.
+- Saves today's eight picks per match to `data/picks/<date>.json`, with the expected goals, chances and odds behind them. Only matches that have not kicked off are saved, and a saved match stays as it is. The one exception is `npm run predictions -- --renew`, for use after a change to the app: it saves matches again if they are at least ten minutes from kickoff. Git keeps the earlier version. The commit time shows when it was saved.
 - Marks earlier picks in `data/results/<date>.json`, using football-data.co.uk and open-matchday. A mark is kept once given. It keeps looking for a missing result for 14 days.
 
-Cards show the saved picks for the rest of the day, so the history marks what was on screen. A scorer who did not play counts as neither right nor wrong. A kind of pick is judged only after 50 matches. The record is evidence for changing the model, which it never does by itself.
+Cards show the saved picks for the rest of the day, so the history marks what was on screen. A player who did not play counts as neither right nor wrong. A kind of pick is judged only after 50 matches. The record is evidence for changing the model, which it never does by itself.
 
 ## Screens
 
@@ -84,7 +84,7 @@ The ratings clearly help with results and barely help with goal totals. In the C
 
 ### Markets, card picks and suggested bet builders
 
-`src/lib/model/markets.ts` prices about 200 selections named after SportyBet's markets: results, goals, halves, combinations, corners, bookings, shots and fouls. Each card shows eight: the result, a likely goalscorer when there is one, and the picks where the match differs most from an ordinary one. Picks that repeat or contradict each other are skipped.
+`src/lib/model/markets.ts` prices about 300 selections named after SportyBet's markets: results, goals, halves, combinations, corners, bookings, first and last goal, leading at any time (1UP and 2UP), shots, saves, offsides and fouls. `src/lib/data/public/players.ts` adds goals, assists, shots, fouls and bookings for each regular starter. Each card shows eight: the result, a likely goalscorer when there is one, one other player pick that stands out, and the picks where the match differs most from an ordinary one. Picks that repeat or contradict each other are skipped.
 
 Four picks show at first, the result and the likeliest, and the rest open on request. Each card also lists the favored side's two likeliest winning scores and the likeliest draw. The single likeliest score is 1:1 in about three matches out of four, because a win is spread over many scores. Over 3,131 past matches the top winning score landed 11% of the time, the same as 1:1.
 
@@ -104,13 +104,23 @@ Every test below predicts a match only from earlier ones. Card picks and combina
 | Shots rated 60% or more | 71% | 74% | 4,087 |
 | Bookings rated 60% or more | 71% | 71% | 5,117 |
 | Fouls rated 60% or more | 72% | 70% | 4,037 |
+| Offsides rated 60% or more | 72% | 72% | 6,088 tested |
+| Goalkeeper saves rated 60% or more | 72% | 73% | 6,088 tested |
+| Player with 1+ shots, 2026-27 | 58% | 59% | 10,369 |
+| Player with 2+ shots | 30% | 30% | 10,369 |
+| Player with 1+ shots on target | 28% | 28% | 10,369 |
+| Player to assist | 8% | 8% | 10,369 |
+| Player with 1+ fouls | 59% | 61% | 10,369 |
+| Player to be carded | 17% | 18% | 10,369 |
+
+The player, offsides and saves settings were chosen on the same 2026-27 matches, so expect those to do a little worse from here. Player bookings and red cards beat a flat guess only slightly or not at all, so they are listed but never put on a card. Bets on the order of goals assume that within a half any order is as likely as another. In 408 matches where both sides scored, the home side was expected to score first in 53% and did in 56%.
 
 - `BACKTEST=1 npx vitest run tests/builders.backtest.test.ts --disable-console-intercept`
 - `node scripts/backtest-stats.mjs <folder>` and `node scripts/backtest-players.mjs <folder>`; each file explains which downloads it needs.
 
 These check the chances, not profit. Small groups are noisy: GG/NG picks landed 54% against 60% estimated, over 184 picks. Wales was not part of any test.
 
-Left out for lack of data: player passes, tackles, fouls and cards, throw-ins, goal kicks, offsides, woodwork, minute-by-minute markets, first and last goal, and the 1UP and 2UP offers.
+Left out because no free source has the figures: anything in the first half other than goals (corners, bookings, shots), the first corner and first booking, player passes and tackles, throw-ins, goal kicks, woodwork, headers, goals from outside the box, penalties and goals by a substitute, and bets on the minute of a goal. The first player to be carded is left out as too close to a guess.
 
 ## Two notes on the formulas
 

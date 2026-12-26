@@ -1,10 +1,10 @@
 import type { Absence, Match, OverUnder, QuoteSet, TeamContext } from '@/lib/data/types'
 import { devigPower } from '@/lib/quant/odds'
 import { edgeVerdict, expectedValue, probabilityGap } from '@/lib/quant/edge'
-import { onTargetChance, scoringChance, type PlayerForm } from '@/lib/data/public/players'
+import { PLAYER_LINES, playerChance, type PlayerForm, type PlayerLineId } from '@/lib/data/public/players'
 import type { StatKey } from '@/lib/data/public/team-stats'
 import { cornerGrid, impliedGoalMeans, outcomes, probability, scoreGrid, type Grid } from './distributions'
-import { buildLegs, chance, countModel, matchStates, pickForCard, type Counts, type Leg, type States } from './markets'
+import { buildLegs, chance, countModel, matchStates, pickForCard, standout, worthACard, type Counts, type Leg, type States } from './markets'
 import { highestRisk, rotationAudit, type RotationAudit, type RotationRisk } from './schedule'
 import { tacticalEdge, type TacticalEdge } from './tactics'
 
@@ -38,7 +38,7 @@ export interface PricedOutcome {
 }
 
 export interface CardPick {
-  /** Leg id, or `player:<team>:<name>` for a scorer. Saved predictions are marked by it. */
+  /** Leg id, or `player:<team>:<name>:<line>`. Without a line it is a scorer. Saved predictions are marked by it. */
   id: string
   label: string
   p: number
@@ -53,9 +53,12 @@ export interface CardPick {
 export interface PlayerPick {
   team: string
   form: PlayerForm
-  /** Chance of at least one goal, and of at least one shot on target, if the player starts. */
+  /** Chance of at least one goal if the player starts. */
   score: number
-  onTarget: number
+  /** Chance of scoring the first goal of the match. */
+  first: number
+  /** Every bet on this player, with the chance for them and for an ordinary starter in the same position. */
+  lines: { id: PlayerLineId; text: string; p: number; usual: number }[]
 }
 
 export interface Score {
@@ -139,21 +142,38 @@ const sameName = (x: string, y: string) => {
   return a.at(-1) === b.at(-1) && (a.length === 1 || b.length === 1 || a[0]![0] === b[0]![0])
 }
 
-/** Regular starters who are not on the injury list, with their chances today. */
-function playerPicks(team: TeamContext, expected: number, leagueGoals: { home: number; away: number }): PlayerPick[] {
+/** Goals an ordinary outfield starter scores in a match. */
+const USUAL_GOALS = 0.12
+
+/** Regular starters who are not on the injury list, with their chances today. `firstGoal` is the chance per expected goal of scoring the first one. */
+function playerPicks(team: TeamContext, expected: number, leagueGoals: { home: number; away: number }, firstGoal: number): PlayerPick[] {
   const scale = expected / ((team.attack * (leagueGoals.home + leagueGoals.away)) / 2)
-  return (team.scorers ?? [])
+  return (team.players ?? [])
     .filter((p) => !team.absences.some((a) => sameName(a.player, p.name)))
-    .map((form) => ({ team: team.short, form, score: scoringChance(form, scale), onTarget: onTargetChance(form, scale) }))
+        .map((form) => ({
+      team: team.short, form, score: playerChance(form, 'goals1', scale), first: form.goalRate * scale * firstGoal,
+      lines: PLAYER_LINES.map(({ id, text }) => ({ id, text, p: playerChance(form, id, scale), usual: playerChance({ goalRate: USUAL_GOALS, rates: form.usual }, id, 1) })),
+    }))
 }
 
 /** A scorer needs at least this chance to take one of the eight places on the card. */
 const CARD_SCORER = 0.3
+/** Tested well enough on past matches for a place on the card. Bookings are close to a coin with a known bias, so they stay off it. */
+const CARD_PROPS: PlayerLineId[] = ['shots1', 'shots2', 'shots3', 'onTarget1', 'onTarget2', 'fouls1', 'fouls2']
+
+/** The player bet that stands out most, for someone other than the scorer already on the card. */
+function propPick(players: readonly PlayerPick[], scorer: PlayerPick | null): CardPick | null {
+  const all = players.filter((x) => x !== scorer).flatMap((x) => x.lines.filter((l) => CARD_PROPS.includes(l.id) && worthACard(l.p, l.usual)).map((l) => ({ x, l })))
+  if (!all.length) return null
+  const { x, l } = all.reduce((a, b) => (standout(b.l.p, b.l.usual) > standout(a.l.p, a.l.usual) ? b : a))
+  return { id: `player:${x.team}:${x.form.name}:${l.id}`, label: `${x.form.name} ${l.text}`, p: l.p }
+}
 
 function buildCard(legs: readonly Leg[], states: States, players: readonly PlayerPick[]): CardPick[] {
   const scorer = players.reduce<PlayerPick | null>((a, x) => (x.score > (a?.score ?? CARD_SCORER) ? x : a), null)
-  const [result, ...rest] = pickForCard(legs, states, scorer ? 7 : 8).map((l): CardPick => ({ id: l.id, label: l.label, p: l.model, ...(l.odds && !l.derived ? { odds: l.odds } : {}) }))
-  const others = [...rest, ...(scorer ? [{ id: `player:${scorer.team}:${scorer.form.name}`, label: `${scorer.form.name} to score`, note: `${scorer.form.goals} in ${scorer.form.appearances}`, p: scorer.score }] : [])]
+  const prop = propPick(players, scorer)
+  const [result, ...rest] = pickForCard(legs, states, 8 - Number(Boolean(scorer)) - Number(Boolean(prop))).map((l): CardPick => ({ id: l.id, label: l.label, p: l.model, ...(l.odds && !l.derived ? { odds: l.odds } : {}) }))
+  const others = [...rest, ...(scorer ? [{ id: `player:${scorer.team}:${scorer.form.name}`, label: `${scorer.form.name} to score`, note: `${scorer.form.goals} in ${scorer.form.appearances}`, p: scorer.score }] : []), ...(prop ? [prop] : [])]
   return markLikely([result!, ...others.sort((a, b) => b.p - a.p)])
 }
 
@@ -267,7 +287,8 @@ export function analyse(match: Match): Analysis {
   const states = matchStates(grid)
   const marketStates = marketGrid && matchStates(marketGrid)
   const legs = buildLegs({ home: home.short, away: away.short, states, market: marketStates, counts, marketCorners, odds })
-  const players = [...playerPicks(home, goals.home, match.leagueGoals), ...playerPicks(away, goals.away, match.leagueGoals)].sort((a, b) => b.score - a.score)
+  const firstGoal = (1 - grid[0]![0]!) / (goals.home + goals.away)
+  const players = [...playerPicks(home, goals.home, match.leagueGoals, firstGoal), ...playerPicks(away, goals.away, match.leagueGoals, firstGoal)].sort((a, b) => b.score - a.score)
   const ranked = grid.flatMap((row, h) => row.map((p, a): Score => ({ h, a, p }))).sort((x, y) => y.p - x.p)
   const homeFavored = probs[0] >= probs[2]
   const scores = { favorite: homeFavored ? home.short : away.short, wins: ranked.filter((s) => (homeFavored ? s.h > s.a : s.h < s.a)).slice(0, 3), draw: ranked.find((s) => s.h === s.a)! }
@@ -344,9 +365,9 @@ export function priceBuilder(analysis: Pick<Analysis, 'states' | 'counts' | 'mar
       const own = legs.filter((l) => l.kind === kind)
       if (total === null) return null
       if (kind === 'player') return total * own.reduce((a, l) => a * l.model, 1)
-      if (kind === 'score') return total * chance(score, (...s) => own.every((l) => l.event(...s)))
+      if (kind === 'score') return total * chance(score, (...s) => own.every((l) => l.event(...s)), own.some((l) => l.order))
       const counts = grid(kind)
-      return counts ? total * probability(counts, (h, a) => own.every((l) => l.event(h, a, 0, 0))) : null
+      return counts ? total * probability(counts, (h, a) => own.every((l) => l.event(h, a, 0, 0, 0))) : null
     }, 1)
   const { states, counts, marketCorners } = analysis
   const jointModel = joint(states.model, (k) => counts[k]?.grid)!

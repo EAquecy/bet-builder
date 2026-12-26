@@ -6,8 +6,8 @@ import { LEAGUES, type LeagueId, type Match, type SlateResponse } from '../types
 import { parseBriefing, type Briefing } from './briefing'
 import { csvSeasons, leagueSlate, openFootballSeason } from './build'
 import history from './history.json'
-import { regularScorers, type PlayerForm } from './players'
-import { DIVISION_CODES, fromCsv, fromMatchday, fromOpenFootball, matchdayOdds, matchdayPlayers, mergeRecords, seasonOf, type MatchRecord, type OpenFootballMatch } from './records'
+import { positionRates, regularPlayers, type PlayerForm } from './players'
+import { DIVISION_CODES, fromCsv, fromMatchday, fromOpenFootball, matchdayExtras, matchdayOdds, matchdayPlayers, mergeRecords, seasonOf, type MatchRecord, type OpenFootballMatch } from './records'
 
 const HOUR = 3600
 const OPENFOOTBALL = 'https://raw.githubusercontent.com/openfootball/football.json/master'
@@ -26,7 +26,7 @@ export async function load(url: string): Promise<Response> {
 }
 
 /** Raise the number when the parsed shape or the league list changes, because the host keeps this cache between releases. */
-const CACHE = 'pitchquant-public-5'
+const CACHE = 'pitchquant-public-6'
 const cached = <T>(key: string[], seconds: number, get: () => Promise<T>) =>
   // The daily script runs outside Next.js, where this cache does not exist.
   process.env.PITCHQUANT_SCRIPT === '1' ? get() : unstable_cache(get, [CACHE, ...key], { revalidate: seconds })()
@@ -64,12 +64,16 @@ export const FOLDERS: Record<LeagueId, string> = {
   ligaportugal: 'POR_1_primeira-liga', scotland: 'SCO_1_premiership', cymru: 'WAL_1_cymru-premier',
 }
 
-/** Goalscorers per club. The full player file is far too large to cache, so only the summary is kept. */
-const scorers = (league: LeagueId, season: string) =>
-  source(['scorers', league, season], 12 * HOUR, async (): Promise<Record<string, PlayerForm[]>> => {
+/** Regular starters per club. The full player file is far too large to cache, so only the summary is kept. */
+const regulars = (league: LeagueId, season: string) =>
+  source(['regulars', league, season], 12 * HOUR, async (): Promise<Record<string, PlayerForm[]>> => {
     const rows = matchdayPlayers(league, await (await load(`${MATCHDAY}/${FOLDERS[league]}/players_${season}.csv`)).text())
-    return Object.fromEntries([...new Set(rows.map((r) => r.team))].map((team) => [team, regularScorers(rows, team)]))
+    const ordinary = positionRates(rows)
+    return Object.fromEntries([...new Set(rows.map((r) => r.team))].map((team) => [team, regularPlayers(rows, team, ordinary)]))
   })
+
+const extras = (league: LeagueId, season: string) =>
+  source(['extras', league, season], 12 * HOUR, async () => matchdayExtras(league, await (await load(`${MATCHDAY}/${FOLDERS[league]}/results_${season}.csv`)).text()))
 
 /** The Cymru Premier is covered by neither of the other two sources. */
 const cymru = (season: string) =>
@@ -101,12 +105,12 @@ export async function publicSlate(tz: string, now = new Date()): Promise<SlateRe
         ...(csvEnabled() && DIVISION_CODES[id] ? csvSeasons(today).map((s) => results(id, s)) : []),
       ])
       const records = mergeRecords(past.filter((r) => r.league === id), fixtures ?? [], ...csv.map((c) => c ?? []), (next ?? []).filter((r) => r.league === id))
-      const slate = leagueSlate(id, name, records, news, tz, now, id === 'championship' ? topFlight : undefined)
-      // No player data is published for the Cymru Premier.
-      const players = slate.matches.length && id !== 'cymru' ? await scorers(id, csvSeasons(today).at(-1)!) : null
+      // Neither offsides, saves nor player figures are published for the Cymru Premier.
+      const [more, players] = id === 'cymru' ? [null, null] : await Promise.all([extras(id, csvSeasons(today).at(-1)!), regulars(id, csvSeasons(today).at(-1)!)])
+      const slate = leagueSlate(id, name, records, news, tz, now, id === 'championship' ? topFlight : undefined, more ?? [])
       for (const m of slate.matches) {
-        for (const t of [m.home, m.away]) if (players?.[t.name]?.length) t.scorers = players[t.name]
-        if (!m.home.scorers || !m.away.scorers) m.gaps.push('No player statistics for at least one side, so its goalscorers are left out.')
+        for (const t of [m.home, m.away]) if (players?.[t.name]?.length) t.players = players[t.name]
+        if (!m.home.players || !m.away.players) m.gaps.push('No player statistics for at least one side, so its player picks are left out.')
       }
       return slate
     }),

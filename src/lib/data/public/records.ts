@@ -109,7 +109,7 @@ function csvStats(row: Row): StatRow['stats'] {
   const stats = {
     shots: pair(row, 'HS', 'AS') ?? undefined, shotsOnTarget: pair(row, 'HST', 'AST') ?? undefined, fouls: pair(row, 'HF', 'AF') ?? undefined,
     // SportyBet counts a yellow card as one booking and a red as two.
-    cards: yellow && red ? ([yellow[0] + 2 * red[0], yellow[1] + 2 * red[1]] as [number, number]) : undefined,
+    cards: yellow && red ? ([yellow[0] + 2 * red[0], yellow[1] + 2 * red[1]] as [number, number]) : undefined, reds: red ?? undefined,
   }
   return Object.values(stats).some(Boolean) ? stats : null
 }
@@ -143,6 +143,14 @@ export function fromMatchday(league: LeagueId, text: string): MatchRecord[] {
   })
 }
 
+/** Offsides and saves, which only open-matchday counts. */
+export function matchdayExtras(league: LeagueId, text: string): StatRow[] {
+  return parseCsv(text).flatMap((row) => {
+    const stats = { offsides: pair(row, 'home_offsides', 'away_offsides') ?? undefined, saves: pair(row, 'home_saves', 'away_saves') ?? undefined }
+    return row.date && row.home && row.away && (stats.offsides || stats.saves) ? [{ date: row.date, home: clubName(league, row.home), away: clubName(league, row.away), stats }] : []
+  })
+}
+
 /** Best prices from open-matchday, keyed by "date|home|away". Used where football-data.co.uk has no odds. */
 export function matchdayOdds(league: LeagueId, text: string): Record<string, MatchOdds> {
   return Object.fromEntries(parseCsv(text).flatMap((row) => {
@@ -155,8 +163,9 @@ export function matchdayOdds(league: LeagueId, text: string): Record<string, Mat
 
 export function matchdayPlayers(league: LeagueId, text: string): PlayerRow[] {
   return parseCsv(text).flatMap((row) => (row.date && row.team && row.name ? [{
-    date: row.date, team: clubName(league, row.team), name: row.name, starter: row.starter === '1',
-    minutes: number(row, 'minutes') || 0, goals: number(row, 'goals') || 0, onTarget: number(row, 'sot') || 0,
+    date: row.date, team: clubName(league, row.team), name: row.name, position: row.position ?? '', starter: row.starter === '1',
+    minutes: number(row, 'minutes') || 0, goals: number(row, 'goals') || 0, assists: number(row, 'assists') || 0, shots: number(row, 'shots') || 0, onTarget: number(row, 'sot') || 0,
+    fouls: number(row, 'fouls_committed') || 0, cards: number(row, 'yellow') > 0 || number(row, 'red') > 0 ? 1 : 0,
   }] : []))
 }
 

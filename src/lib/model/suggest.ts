@@ -58,10 +58,10 @@ function boldLegs(legs: readonly Leg[]): Leg[] {
 export function sameMatch(row: Row, mood: Mood): Suggestion | null {
   if (!isOpen(row)) return null
   const states: States = row.analysis.states.model
-  const scoring = row.analysis.legs.filter((l) => l.kind === 'score')
+  const scoring = row.analysis.legs.filter((l) => l.kind === 'score' && !l.order)
   const legs = mood === 'safe' ? pickForCard(scoring, states, CANDIDATES).filter((l) => l.model >= 0.6) : boldLegs(scoring)
   const p = Float64Array.from(states, (s) => s[4])
-  const hits = legs.map((l) => Uint8Array.from(states, ([h, a, h1, a1]) => Number(l.event(h, a, h1, a1))))
+  const hits = legs.map((l) => Uint8Array.from(states, ([h, a, h1, a1]) => Number(l.event(h, a, h1, a1, 0))))
   const joint = (xs: number[]) => {
     const [x, y, z] = [hits[xs[0]!]!, hits[xs[1] ?? xs[0]!]!, hits[xs[2] ?? xs[0]!]!]
     let total = 0

@@ -1,12 +1,12 @@
 /** Turns today's analysis into a saved prediction, and marks saved predictions against results. No file or network access here. */
 import type { LeagueId, Match } from '../data/types'
 import { clubName } from '../data/public/clubs'
-import type { PlayerRow } from '../data/public/players'
+import { PLAYER_LINES, type PlayerRow } from '../data/public/players'
 import { number, pair, parseCsv } from '../data/public/records'
 import { STATS } from '../data/public/team-stats'
 import { analyse } from '../model/analyse'
-import { countModel, buildLegs, type Leg } from '../model/markets'
-import type { FinalScore, Mark, MatchResult, SavedMatch } from './types'
+import { countModel, buildLegs, runsOf, type Leg } from '../model/markets'
+import type { FinalScore, Mark, MatchResult, PlayerLine, SavedMatch } from './types'
 
 const round = (x: number) => Math.round(x * 1e4) / 1e4
 
@@ -34,12 +34,22 @@ export interface FinalRow extends FinalScore {
 }
 
 const COLUMNS = {
-  csv: { home: 'HomeTeam', away: 'AwayTeam', ft: ['FTHG', 'FTAG'], ht: ['HTHG', 'HTAG'], xg: ['HxG', 'AxG'], reds: ['HR', 'AR'], yellows: ['HY', 'AY'], corners: ['HC', 'AC'], shots: ['HS', 'AS'], shotsOnTarget: ['HST', 'AST'], fouls: ['HF', 'AF'] },
-  matchday: { home: 'home', away: 'away', ft: ['ft_home', 'ft_away'], ht: ['ht_home', 'ht_away'], xg: ['home_xg', 'away_xg'], reds: ['home_red', 'away_red'], yellows: ['home_yellow', 'away_yellow'], corners: ['home_corners', 'away_corners'], shots: ['home_shots', 'away_shots'], shotsOnTarget: ['home_target', 'away_target'], fouls: ['home_fouls', 'away_fouls'] },
+  csv: { home: 'HomeTeam', away: 'AwayTeam', ft: ['FTHG', 'FTAG'], ht: ['HTHG', 'HTAG'], xg: ['HxG', 'AxG'], reds: ['HR', 'AR'], yellows: ['HY', 'AY'], corners: ['HC', 'AC'], shots: ['HS', 'AS'], shotsOnTarget: ['HST', 'AST'], fouls: ['HF', 'AF'], offsides: null, saves: null },
+  matchday: { home: 'home', away: 'away', ft: ['ft_home', 'ft_away'], ht: ['ht_home', 'ht_away'], xg: ['home_xg', 'away_xg'], reds: ['home_red', 'away_red'], yellows: ['home_yellow', 'away_yellow'], corners: ['home_corners', 'away_corners'], shots: ['home_shots', 'away_shots'], shotsOnTarget: ['home_target', 'away_target'], fouls: ['home_fouls', 'away_fouls'], offsides: ['home_offsides', 'away_offsides'], saves: ['home_saves', 'away_saves'] },
 } as const
 
-/** Finished matches from football-data.co.uk ("csv") or open-matchday. */
-export function finalRows(league: LeagueId, text: string, source: keyof typeof COLUMNS): FinalRow[] {
+/** Scorelines as goals went in, by "date|home|away" in the file's own spelling. */
+function runs(text: string): Map<string, [number, number][]> {
+  const rows = parseCsv(text).flatMap((row) => {
+    const at = pair(row, 'score_home', 'score_away')
+    return at ? [{ key: `${row.date}|${row.home}|${row.away}`, at }] : []
+  })
+  return new Map([...Map.groupBy(rows, (r) => r.key)].map(([key, own]) => [key, own.map((r) => r.at).sort((a, b) => a[0] + a[1] - b[0] - b[1])]))
+}
+
+/** Finished matches from football-data.co.uk ("csv") or open-matchday, which also has a file of goals. */
+export function finalRows(league: LeagueId, text: string, source: keyof typeof COLUMNS, goals = ''): FinalRow[] {
+  const goalRuns = runs(goals)
   const c = COLUMNS[source]
   return parseCsv(text).flatMap((row) => {
     const get = ([h, a]: readonly [string, string]) => pair(row, h, a)
@@ -49,10 +59,11 @@ export function finalRows(league: LeagueId, text: string, source: keyof typeof C
     if (!ft || !date) return []
     const [yellows, reds] = [get(c.yellows), get(c.reds)]
     const xg: [number, number] = [number(row, c.xg[0]), number(row, c.xg[1])]
+    const run = goalRuns.get(`${row.date}|${row.home}|${row.away}`)
     return [{
-      league, date, home: clubName(league, row[c.home]!), away: clubName(league, row[c.away]!), ft, ht: get(c.ht), xg: xg.every((x) => x >= 0) ? xg : null, reds,
+      league, date, home: clubName(league, row[c.home]!), away: clubName(league, row[c.away]!), ft, ht: get(c.ht), xg: xg.every((x) => x >= 0) ? xg : null, reds, ...(run ? { run } : {}),
       stats: Object.fromEntries(Object.entries({
-        corners: get(c.corners), shots: get(c.shots), shotsOnTarget: get(c.shotsOnTarget), fouls: get(c.fouls),
+        corners: get(c.corners), shots: get(c.shots), shotsOnTarget: get(c.shotsOnTarget), fouls: get(c.fouls), offsides: c.offsides && get(c.offsides), saves: c.saves && get(c.saves), reds,
         // SportyBet counts a yellow card as one booking and a red as two.
         cards: yellows && reds && [yellows[0] + 2 * reds[0], yellows[1] + 2 * reds[1]],
       }).filter(([, v]) => v)),
@@ -68,7 +79,8 @@ export function findFinal(saved: SavedMatch, rows: readonly FinalRow[]): FinalSc
   const own = rows.filter((r) => r.league === saved.league && r.home === saved.home && r.away === saved.away && sameDay(r.date, saved.kickoff))
   if (!own.length) return null
   const first = <T,>(get: (r: FinalRow) => T | null) => own.map(get).find((x) => x !== null) ?? null
-  return { ft: own[0]!.ft, ht: first((r) => r.ht), xg: first((r) => r.xg), reds: first((r) => r.reds), stats: Object.assign({}, ...own.map((r) => r.stats).reverse()) }
+  const run = first((r) => r.run ?? null)
+  return { ...(run ? { run } : {}), ft: own[0]!.ft, ht: first((r) => r.ht), xg: first((r) => r.xg), reds: first((r) => r.reds), stats: Object.assign({}, ...own.map((r) => r.stats).reverse()) }
 }
 
 const ORDINARY = { home: 5, away: 5, spread: 1.5, average: { home: 5, away: 5 } }
@@ -83,32 +95,45 @@ function decide(leg: Leg, final: FinalScore): Mark {
   if (leg.kind === 'player') return null
   if (leg.kind !== 'score') {
     const n = final.stats[leg.kind]
-    return n ? (leg.event(n[0], n[1], 0, 0) ? 'right' : 'wrong') : null
+    return n ? (leg.event(n[0], n[1], 0, 0, 0) ? 'right' : 'wrong') : null
   }
   const [h, a] = final.ft
-  if (leg.refund?.(h, a, 0, 0)) return 'void'
-  if (final.ht) return leg.event(h, a, ...final.ht) ? 'right' : 'wrong'
-  // Without a half-time score, a pick can still be marked when every possible one gives the same answer.
-  const all = new Set<boolean>()
-  for (let h1 = 0; h1 <= h; h1++) for (let a1 = 0; a1 <= a; a1++) all.add(leg.event(h, a, h1, a1))
+  if (leg.refund?.(h, a, 0, 0, 0)) return 'void'
+  // When the half-time score or the order of the goals is not known, a pick can still be marked if every possible one gives the same answer.
+  const halves = final.ht ? [final.ht] : Array.from({ length: (h + 1) * (a + 1) }, (_, i): [number, number] => [i % (h + 1), Math.floor(i / (h + 1))])
+  const all = new Set(halves.flatMap(([h1, a1]) => (leg.order ? [...runsOf(h, a, h1, a1, final.run).keys()] : [0]).map((run) => leg.event(h, a, h1, a1, run))))
+  if (!all.size) return null
   return all.size > 1 ? null : all.has(true) ? 'right' : 'wrong'
 }
 
-const isPlayer = (id: string) => id.startsWith('player:')
+/** The player, and what was predicted. An id without a line is a scorer. */
+function playerPick(id: string) {
+  const [kind, team, name, line = 'goals1'] = id.split(':')
+  return kind === 'player' ? { team: team!, name: name!, line: PLAYER_LINES.find((l) => l.id === line)! } : null
+}
 
 /** Marks every pick. A mark already given is kept, so later corrections in a source cannot rewrite the record. */
-export function settle(saved: SavedMatch, final: FinalScore, players: readonly PlayerRow[], before?: MatchResult): MatchResult {
+export function settle(saved: SavedMatch, final: FinalScore, rows: readonly PlayerRow[], before?: MatchResult): MatchResult {
   const legs = new Map(legsFor(saved).map((l) => [l.id, l]))
-  const pick = saved.card.find((c) => isPlayer(c.id))
-  const [, team, name] = pick?.id.split(':') ?? []
-  const squad = players.filter((r) => r.team === team && sameDay(r.date, saved.kickoff))
-  const row = squad.find((r) => r.name === name)
-  const scorer = before?.scorer ?? (pick && squad.length ? { minutes: row?.minutes ?? 0, goals: row?.goals ?? 0, onTarget: row?.onTarget ?? 0 } : null)
+  const today = rows.filter((r) => sameDay(r.date, saved.kickoff))
+  const players: Record<string, PlayerLine> = { ...before?.players }
+  for (const { id } of saved.card) {
+    const pick = playerPick(id)
+    if (!pick || players[pick.name] || !today.some((r) => r.team === pick.team)) continue
+    const row = today.find((r) => r.team === pick.team && r.name === pick.name)
+    players[pick.name] = { minutes: row?.minutes ?? 0, goals: row?.goals ?? 0, assists: row?.assists ?? 0, shots: row?.shots ?? 0, onTarget: row?.onTarget ?? 0, fouls: row?.fouls ?? 0, cards: row?.cards ?? 0 }
+  }
   const marks = saved.card.map((c, i): Mark => {
     if (before?.marks[i]) return before.marks[i]
-    if (isPlayer(c.id)) return !scorer ? null : scorer.goals > 0 ? 'right' : scorer.minutes > 0 ? 'wrong' : 'void'
+    const pick = playerPick(c.id)
+    if (pick) {
+      const did = players[pick.name]
+      if (!did) return null
+      const { key, from } = pick.line
+      return (key === 'involved' ? did.goals + did.assists : did[key]) >= from ? 'right' : did.minutes > 0 ? 'wrong' : 'void'
+    }
     const leg = legs.get(c.id)
     return leg ? decide(leg, final) : null
   })
-  return { ...final, scorer, marks }
+  return { ...final, players, marks }
 }

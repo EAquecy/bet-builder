@@ -16,7 +16,7 @@ const saved: SavedMatch = {
   card: [pick(`result:${home} win`), pick('goals:o2.5'), pick('half1Goals:1st half: goals o0.5'), pick('corners:Corners o9.5'), pick(`awayCorners:${away} corners o3.5`), pick(`player:${home}:A Striker`, 0.4)],
 }
 const final: FinalScore = { ft: [0, 1], ht: null, xg: null, reds: null, stats: {} }
-const row = { date: '2026-12-26', team: home, name: 'A Striker', starter: true, minutes: 90, goals: 1, onTarget: 2 }
+const row = { date: '2026-12-26', team: home, name: 'A Striker', position: 'F', starter: true, minutes: 90, goals: 1, assists: 0, shots: 3, onTarget: 2, fouls: 1, cards: 0 }
 
 describe('marking', () => {
   it('knows how to decide every pick the app can save', () => {
@@ -39,8 +39,20 @@ describe('marking', () => {
     const csv = finalRows('epl', 'Div,Date,HomeTeam,AwayTeam,FTHG,FTAG,HTHG,HTAG,HY,AY,HR,AR,HC,AC\nE0,26/12/2026,Man United,Tottenham,2,1,1,0,1,2,0,1,5,6', 'csv')
     const other = finalRows('epl', 'date,home,away,ft_home,ft_away,ht_home,ht_away,home_corners,away_corners,home_xg,away_xg\n2026-12-26,Man Utd,Spurs,2,1,1,0,9,9,1.5,0.7', 'matchday')
     const m = { ...saved, home: 'Man United', away: 'Tottenham' }
-    expect(findFinal(m, [...csv, ...other])).toEqual({ ft: [2, 1], ht: [1, 0], xg: [1.5, 0.7], reds: [0, 1], stats: { corners: [5, 6], cards: [1, 4] } })
+    expect(findFinal(m, [...csv, ...other])).toEqual({ ft: [2, 1], ht: [1, 0], xg: [1.5, 0.7], reds: [0, 1], stats: { corners: [5, 6], cards: [1, 4], reds: [0, 1] } })
     expect(findFinal({ ...m, kickoff: '2027-01-20T15:00:00Z' }, csv)).toBeNull()
+  })
+  it('marks each kind of player bet', () => {
+    const m = { ...saved, card: ['shots2', 'onTarget2', 'fouls2', 'assists1', 'involved1'].map((line) => pick(`player:${home}:A Striker:${line}`)) }
+    expect(settle(m, final, [row]).marks).toEqual(['right', 'right', 'wrong', 'wrong', 'right'])
+  })
+  it('marks goal order bets only when every possible order agrees', () => {
+    const m = { ...saved, card: ['firstGoal:home', 'firstGoal:away', 'lead:home1', 'lead:away2up'].map((id) => pick(id)) }
+    const marks = (f: Partial<FinalScore>) => settle(m, { ...final, ...f }, []).marks
+    expect(marks({ ft: [0, 2] })).toEqual(['wrong', 'right', 'wrong', 'right'])
+    expect(marks({ ft: [2, 1] })).toEqual([null, null, 'right', 'wrong'])
+    expect(marks({ ft: [2, 1], ht: [0, 1] })).toEqual(['wrong', 'right', 'right', 'wrong'])
+    expect(marks({ ft: [2, 1], run: [[1, 0]] })).toEqual(['right', 'wrong', 'right', 'wrong'])
   })
 })
 

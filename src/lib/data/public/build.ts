@@ -72,7 +72,7 @@ export interface LeagueSlate {
   warnings: string[]
 }
 
-export function leagueSlate(league: LeagueId, leagueLabel: string, records: readonly MatchRecord[], briefing: Briefing | null, tz: string, now: Date, divisionAbove: ReadonlySet<string> = new Set()): LeagueSlate {
+export function leagueSlate(league: LeagueId, leagueLabel: string, records: readonly MatchRecord[], briefing: Briefing | null, tz: string, now: Date, divisionAbove: ReadonlySet<string> = new Set(), extras: readonly StatRow[] = []): LeagueSlate {
   const today = dateIn(tz, now)
   const season = seasonOf(today)
   const pairKey = (m: { home: string; away: string }) => `${m.home}|${m.away}`
@@ -94,6 +94,7 @@ export function leagueSlate(league: LeagueId, leagueLabel: string, records: read
   const rated = rateTeams(played, today, options, starts)
   const positions = fresh && !PARTIAL_RESULTS.has(league) ? table(current) : new Map<string, number>()
   const counted = played.flatMap((r): StatRow[] => (r.stats || r.corners ? [{ date: r.date, home: r.home, away: r.away, stats: { ...r.stats, ...(r.corners ? { corners: r.corners } : {}) } }] : []))
+  counted.push(...extras.filter((r) => r.date < today).sort((a, b) => a.date.localeCompare(b.date)))
   const warnings = fresh ? [] : [`${leagueLabel}: ${latest ? `the newest result in the free feed is from ${longDate(latest)}` : 'the free feed has no results for this season'}, so recent form is missing from the ratings.`]
 
   const matches = [...fixtures.values()].map(({ home, away, kickoff, record }): Match => {

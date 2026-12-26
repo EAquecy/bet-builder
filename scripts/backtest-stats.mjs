@@ -49,6 +49,7 @@ function test(key, season, prior) {
   return `${key} prior ${prior}: log loss ${(model / n).toFixed(4)} vs ${(base / n).toFixed(4)} for league averages; rated 60%+: predicted ${(100 * likely.p / likely.n).toFixed(1)}%, happened ${(100 * likely.hit / likely.n).toFixed(1)}% of ${likely.n}`
 }
 
-for (const key of STATS)
+// Offsides, saves and red cards were tested the same way on the open-matchday results of 2026-27, which this script does not read.
+for (const key of STATS.filter((k) => LINES[k]))
   if (process.argv.includes('--tune')) for (const prior of [4, 8, 16, 30]) console.log(test(key, '2526', prior))
   else console.log(test(key, '2627', STAT_PRIOR[key]))

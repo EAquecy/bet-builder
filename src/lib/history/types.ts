@@ -40,17 +40,24 @@ export interface FinalScore {
   xg: Pair | null
   reds: Pair | null
   stats: Partial<Record<StatKey, Pair>>
+  /** Scorelines known to have come up on the way, in order. Often incomplete. */
+  run?: Pair[]
 }
 
-export interface ScorerLine {
+/** What one player did in the match. */
+export interface PlayerLine {
   minutes: number
   goals: number
+  assists: number
+  shots: number
   onTarget: number
+  fouls: number
+  cards: number
 }
 
 export interface MatchResult extends FinalScore {
-  /** The picked scorer's match. Null until player figures arrive, or when no scorer was picked. */
-  scorer: ScorerLine | null
+  /** Each picked player's match, by name. Empty until player figures arrive. */
+  players: Record<string, PlayerLine>
   marks: Mark[]
 }
 

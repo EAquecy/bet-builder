@@ -4,7 +4,8 @@ import { useMemo, useState } from 'react'
 import { dateIn } from '@/lib/data/dates'
 import type { Match } from '@/lib/data/types'
 import { pct } from '@/lib/format'
-import { priceBuilder, type Analysis, type LegGroup } from '@/lib/model/analyse'
+import { PLAYER_LINES, type PlayerLineId } from '@/lib/data/public/players'
+import { priceBuilder, type Analysis, type LegGroup, type PlayerPick } from '@/lib/model/analyse'
 import { MARKET_GROUPS, SECTIONS } from '@/lib/model/markets'
 import { expectedValue } from '@/lib/quant/edge'
 import { fullKelly } from '@/lib/quant/kelly'
@@ -15,6 +16,43 @@ import { Suggestions } from './suggestions'
 import { Button, Notice, NumberField, Panel, Stat, Term, cx, td, th, toneOf } from '../ui'
 
 const MAX_LEGS = 3
+
+/** A bookmaker keeps about this much on player bets. */
+const PLAYER_MARGIN = 0.09
+
+function Players({ players }: { players: PlayerPick[] }) {
+  const [bet, setBet] = useState<PlayerLineId | 'first'>('goals1')
+  const [all, setAll] = useState(false)
+  const rows = players.map((x) => ({ ...x, p: bet === 'first' ? x.first : x.lines.find((l) => l.id === bet)!.p })).sort((a, b) => b.p - a.p)
+  return (
+    <div>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-lg">Players</h3>
+        <select aria-label="Player bet" value={bet} onChange={(e) => setBet(e.target.value as PlayerLineId | 'first')} className="min-h-10 rounded-lg border border-line bg-surface px-3 text-sm font-medium">
+          {PLAYER_LINES.map((l) => <option key={l.id} value={l.id}>{l.text[0]!.toUpperCase() + l.text.slice(1)}</option>)}
+          <option value="first">To score first</option>
+        </select>
+      </div>
+      <p className="mb-2 text-sm text-mute">Regular starters who are not listed as injured. Chances assume the player starts, so check the lineup first.{bet === 'cards1' && ' Bookings are hard to predict, so these never go on a match card.'}</p>
+      <table className="w-full text-sm">
+        <thead className="border-b border-line">
+          <tr><th className={cx(th, 'pl-0')}>Player</th><th className={cx(th, 'text-right')}>Season goals</th><th className={cx(th, 'text-right')}>Chance</th><th className={cx(th, 'pr-0 text-right')}>Odds</th></tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {rows.slice(0, all ? undefined : 6).map((x) => (
+            <tr key={x.team + x.form.name}>
+              <td className={cx(td, 'pl-0')}><span className="font-medium">{x.form.name}</span> <span className="text-xs text-mute">{x.team}</span></td>
+              <td className={cx(td, 'num text-right')}>{x.form.goals} in {x.form.appearances}</td>
+              <td className={cx(td, 'num text-right font-semibold')}>{pct(x.p, 0)}</td>
+              <td className={cx(td, 'num pr-0 text-right text-mute')}>~{Math.max(1.01, 1 / (x.p * (1 + PLAYER_MARGIN))).toFixed(2)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {rows.length > 6 && <button type="button" onClick={() => setAll(!all)} className="mt-2 min-h-8 text-sm font-medium text-pos hover:underline">{all ? 'Show fewer' : `Show all ${rows.length}`}</button>}
+    </div>
+  )
+}
 
 export function BuilderTab({ match, analysis }: { match: Match; analysis: Analysis }) {
   const { timezone, bankroll } = useApp()
@@ -44,30 +82,7 @@ export function BuilderTab({ match, analysis }: { match: Match; analysis: Analys
       <Suggestions rows={rows} single />
       <Panel title="Predictions" note="Each button shows the model’s chance, then the price where one is known. Choose up to three picks to build a combination.">
         <div className="space-y-5">
-          {analysis.players.length > 0 && (
-            <div>
-              <h3 className="text-lg">Goalscorers</h3>
-              <p className="mb-2 text-sm text-mute">Regular starters who are not listed as injured. Chances assume the player starts, so check the lineup first.</p>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="border-b border-line">
-                    <tr><th className={cx(th, 'pl-0')}>Player</th><th className={cx(th, 'text-right')}>Season</th><th className={cx(th, 'text-right')}>Last 5</th><th className={cx(th, 'text-right')}>To score</th><th className={cx(th, 'pr-0 text-right')}>Shot on target</th></tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {analysis.players.slice(0, 8).map((x) => (
-                      <tr key={x.team + x.form.name}>
-                        <td className={cx(td, 'pl-0')}><span className="font-medium">{x.form.name}</span> <span className="block text-xs text-mute">{x.team}</span></td>
-                        <td className={cx(td, 'num text-right')}>{x.form.goals} in {x.form.appearances}</td>
-                        <td className={cx(td, 'text-right')}>scored in <span className="num">{x.form.scoredInLastFive}</span></td>
-                        <td className={cx(td, 'num text-right font-semibold')}>{pct(x.score, 0)}</td>
-                        <td className={cx(td, 'num pr-0 text-right')}>{pct(x.onTarget, 0)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
+          {analysis.players.length > 0 && <Players players={analysis.players} />}
           {SECTIONS.map((section) => {
             const groups = MARKET_GROUPS.filter((g) => g.section === section && analysis.legs.some((l) => l.group === g.key))
             return groups.length > 0 && (

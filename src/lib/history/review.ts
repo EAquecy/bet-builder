@@ -1,4 +1,5 @@
 /** Explains marked predictions: what happened, what went wrong in each match, and which kinds of pick are off overall. */
+import { PLAYER_LINES } from '../data/public/players'
 import type { StatKey } from '../data/public/team-stats'
 import { isGroup, sectionOf } from '../model/markets'
 import type { Mark, MatchResult, SavedDay, SavedMatch, ResultsDay } from './types'
@@ -26,32 +27,45 @@ export interface ReviewedDay {
 
 const STAT_NAMES: Record<StatKey, [one: string, many: string]> = {
   corners: ['corner', 'corners'], shots: ['shot', 'shots'], shotsOnTarget: ['shot on target', 'shots on target'], cards: ['booking point', 'booking points'], fouls: ['foul', 'fouls'],
+  offsides: ['offside', 'offsides'], saves: ['save', 'saves'], reds: ['red card', 'red cards'],
 }
 const countOf = (n: number, key: StatKey) => `${n} ${STAT_NAMES[key][n === 1 ? 0 : 1]}`
 const score = ([h, a]: readonly [number, number]) => `${h}:${a}`
 const pct = (p: number) => `${Math.round(p * 100)}%`
 
-type Topic = 'result' | 'goals' | 'halves' | 'scorer' | StatKey
+type Topic = 'result' | 'goals' | 'halves' | 'player' | StatKey
 
 function topicOf(id: string): Topic {
   const group = id.split(':')[0]!
-  if (group === 'player') return 'scorer'
+  if (group === 'player') return 'player'
   if (!isGroup(group)) return 'goals'
-  if (group === 'homeCorners' || group === 'awayCorners' || group === 'cornerResult') return 'corners'
-  if (group === 'corners' || group === 'shots' || group === 'shotsOnTarget' || group === 'cards' || group === 'fouls') return group
+  if (sectionOf(group) === 'Corners') return 'corners'
+  if (group === 'cardResult') return 'cards'
+  if (group === 'shots' || group === 'shotsOnTarget' || group === 'cards' || group === 'fouls' || group === 'offsides' || group === 'saves' || group === 'reds') return group
   if (sectionOf(group) === 'Halves') return 'halves'
-  return sectionOf(group) === 'Main' ? 'result' : 'goals'
+  return sectionOf(group) === 'Main' || group === 'lead' ? 'result' : 'goals'
 }
 
 function actual(id: string, saved: SavedMatch, r: MatchResult): string | null {
   const topic = topicOf(id)
-  if (topic === 'scorer') return !r.scorer ? null : r.scorer.minutes === 0 ? 'did not play' : r.scorer.goals ? `scored ${r.scorer.goals}` : `no goal in ${r.scorer.minutes} min`
+  if (topic === 'player') {
+    const [, , name = '', line = 'goals1'] = id.split(':')
+    const did = r.players[name]
+    if (!did) return null
+    if (did.minutes === 0) return 'did not play'
+    if (line.startsWith('goals')) return did.goals ? `scored ${did.goals}` : `no goal in ${did.minutes} min`
+    const { key } = PLAYER_LINES.find((l) => l.id === line)!
+    if (key === 'involved') return `${did.goals} goals, ${did.assists} assists`
+    const names = { goals: ['goal', 'goals'], assists: ['assist', 'assists'], shots: STAT_NAMES.shots, onTarget: STAT_NAMES.shotsOnTarget, fouls: STAT_NAMES.fouls, cards: ['card', 'cards'] }[key]
+    return `${did[key]} ${names[did[key] === 1 ? 0 : 1]} in ${did.minutes} min`
+  }
   if (topic === 'halves') return r.ht ? `half-time ${score(r.ht)}, final ${score(r.ft)}` : `final ${score(r.ft)}`
   if (topic === 'result' || topic === 'goals') return `final ${score(r.ft)}`
   const n = r.stats[topic]
   if (!n) return null
   // Team lines start with the club's name.
   const line = id.slice(id.indexOf(':') + 1)
+  if (/^(home|away)$/.test(line) || line.startsWith(`${saved.home}-`) || line.startsWith(`${saved.home}1.`) || line.startsWith(`${saved.away}-`) || line.startsWith(`${saved.away}1.`)) return `${n[0]} and ${countOf(n[1], topic)}`
   const side = line.startsWith(`${saved.home} `) ? 0 : line.startsWith(`${saved.away} `) ? 1 : null
   return countOf(side === null ? n[0] + n[1] : n[side], topic)
 }
@@ -96,18 +110,17 @@ function lessons(saved: SavedMatch, r: MatchResult, picks: readonly ReviewedPick
     out.push(`The number of goals was about as expected, but not when they came: ${first} before half-time and ${total - first} after.`)
   }
 
-  for (const key of ['corners', 'shots', 'shotsOnTarget', 'cards', 'fouls'] as const) {
+  for (const key of ['corners', 'shots', 'shotsOnTarget', 'cards', 'fouls', 'offsides', 'saves'] as const) {
     const [f, n] = [saved.stats[key], r.stats[key]]
     if (topics.has(key) && f && n) out.push(`We expected about ${saved.home} ${f.home.toFixed(0)} and ${saved.away} ${f.away.toFixed(0)} for ${STAT_NAMES[key][1]}. It was ${n[0]} and ${n[1]}.`)
   }
 
-  const scorer = missed.find((p) => topicOf(p.id) === 'scorer')
-  if (scorer && r.scorer) {
-    const name = scorer.id.split(':')[2]!
-    out.push(
-      r.scorer.minutes < 45 ? `${name} played only ${r.scorer.minutes} minutes. Our chance assumed a start.`
-      : `${name} had ${countOf(r.scorer.onTarget, 'shotsOnTarget')} in ${r.scorer.minutes} minutes without scoring. At ${pct(scorer.p)}, no goal was the likelier outcome.`,
-    )
+  for (const pick of missed) {
+    const [kind, , name = '', line = 'goals1'] = pick.id.split(':')
+    const did = kind === 'player' && r.players[name]
+    if (!did) continue
+    if (did.minutes < 45) out.push(`${name} played only ${did.minutes} minutes. Our chance assumed a start.`)
+    else if (line === 'goals1') out.push(`${name} had ${countOf(did.onTarget, 'shotsOnTarget')} in ${did.minutes} minutes without scoring. At ${pct(pick.p)}, no goal was the likelier outcome.`)
   }
   for (const [i, n] of (r.reds ?? []).entries()) if (n) out.push(`${names[i]} had ${n === 1 ? 'a player' : `${n} players`} sent off, which no estimate before kickoff can see.`)
   if (!saved.newsChecked) out.push('We had no injury news for this match.')
@@ -147,7 +160,7 @@ export interface TypeRecord extends Tally {
 }
 
 const TYPES: [name: string, topics: Topic[]][] = [
-  ['Match result', ['result']], ['Goals', ['goals']], ['Halves', ['halves']], ['Goalscorers', ['scorer']], ['Corners', ['corners']], ['Shots', ['shots', 'shotsOnTarget']], ['Bookings and fouls', ['cards', 'fouls']],
+  ['Match result', ['result']], ['Goals', ['goals']], ['Halves', ['halves']], ['Players', ['player']], ['Corners', ['corners']], ['Shots and saves', ['shots', 'shotsOnTarget', 'saves']], ['Offsides', ['offsides']], ['Bookings and fouls', ['cards', 'fouls', 'reds']],
 ]
 /** Fewer matches than this say nothing about a kind of pick. */
 export const MIN_MATCHES = 50

@@ -1,6 +1,7 @@
 /**
  * Saves today's predictions before kickoff and marks earlier ones against the results.
- * Run with `npm run predictions`, then commit data/picks and data/results. Safe to run again: saved predictions never change.
+ * Run with `npm run predictions`, then commit data/picks and data/results. Safe to run again: saved predictions stay as they are.
+ * After a change to the app, `npm run predictions -- --renew` saves today's matches again if they are still well before kickoff.
  */
 import { LEAGUES, type LeagueId } from '../src/lib/data/types'
 import { csvSeasons } from '../src/lib/data/public/build'
@@ -15,15 +16,19 @@ const today = now.toISOString().slice(0, 10)
 /** Matches are over by then, even with a long stoppage. */
 const FULL_TIME = 2.5 * 3_600_000
 const KEEP_TRYING_DAYS = 14
+const renew = process.argv.includes('--renew')
+/** Leaves time to publish the new picks before the match starts. */
+const RENEW_BEFORE = 10 * 60_000
 
 async function save() {
   const slate = await publicSlate('UTC', now)
   if (slate.mode !== 'public') throw new Error('Only real matches are saved.')
   for (const w of slate.warnings) console.warn('Warning:', w)
   const day = readPicks(today) ?? { date: today, matches: [] }
-  const known = new Set(day.matches.map((m) => m.id))
+  const kept = day.matches.filter((m) => !renew || Date.parse(m.kickoff) - RENEW_BEFORE <= now.getTime() || !slate.matches.some((x) => x.id === m.id))
+  const known = new Set(kept.map((m) => m.id))
   const fresh = slate.matches.filter((m) => !known.has(m.id) && Date.parse(m.kickoff) > now.getTime()).map((m) => savePrediction(m, now))
-  if (fresh.length) writePicks({ date: today, matches: [...day.matches, ...fresh].sort((a, b) => a.kickoff.localeCompare(b.kickoff)) })
+  if (fresh.length) writePicks({ date: today, matches: [...kept, ...fresh].sort((a, b) => a.kickoff.localeCompare(b.kickoff)) })
   const late = slate.matches.filter((m) => !known.has(m.id) && Date.parse(m.kickoff) <= now.getTime()).length
   console.log(`${today}: saved ${fresh.length} matches, ${known.size} were already saved, ${late} had kicked off and were left out.`)
 }
@@ -49,10 +54,10 @@ async function mark() {
   for (const { id } of LEAGUES) {
     if (!leagues.has(id)) continue
     const folder = `${MATCHDAY}/${FOLDERS[id]}`
-    const [csv, matchday, players] = await Promise.all([
-      DIVISION_CODES[id] ? text(`${CSV}/mmz4281/${season}/${DIVISION_CODES[id]}.csv`) : '', text(`${folder}/results_${season}.csv`), id === 'cymru' ? '' : text(`${folder}/players_${season}.csv`),
+    const [csv, matchday, goals, players] = await Promise.all([
+      DIVISION_CODES[id] ? text(`${CSV}/mmz4281/${season}/${DIVISION_CODES[id]}.csv`) : '', text(`${folder}/results_${season}.csv`), id === 'cymru' ? '' : text(`${folder}/goals_${season}.csv`), id === 'cymru' ? '' : text(`${folder}/players_${season}.csv`),
     ])
-    sources.set(id, { rows: [...finalRows(id, csv, 'csv'), ...finalRows(id, matchday, 'matchday')], players: matchdayPlayers(id, players) })
+    sources.set(id, { rows: [...finalRows(id, csv, 'csv'), ...finalRows(id, matchday, 'matchday', goals)], players: matchdayPlayers(id, players) })
   }
   for (const { results, matches } of open) {
     let found = 0
