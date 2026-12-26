@@ -31,6 +31,8 @@ export interface PlayerForm {
   /** Expected number of each in a typical start, and for an ordinary starter in the same position. */
   rates: Rates
   usual: Rates
+  /** What the player did in each of the last ten starts, oldest first. */
+  lastStarts?: (Rates & { goals: number })[]
 }
 
 /** Share of shots on target that become goals across the leagues covered. */
@@ -87,6 +89,7 @@ export function regularPlayers(rows: readonly PlayerRow[], team: string, ordinar
         name: all[0]!.name, goals, appearances: played.length, starts: played.filter((r) => r.starter).length,
         scoredInLastFive: played.slice(-5).filter((r) => r.goals > 0).length, goalRate: goalsPer90 * usual,
         rates, usual: Object.fromEntries(RATES.map((k) => [k, ordinary[position][k] * typical(k)])) as Rates,
+        lastStarts: played.filter((r) => r.starter).slice(-10).map(({ goals, shots, onTarget, assists, fouls, cards }) => ({ goals, shots, onTarget, assists, fouls, cards })),
       }]
     })
     .sort((a, b) => b.goalRate - a.goalRate)

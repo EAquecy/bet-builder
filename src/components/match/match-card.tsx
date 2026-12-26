@@ -25,15 +25,16 @@ const box = 'size-4 shrink-0 accent-pos'
 const FIRST = 4
 
 /** Says where the same bet is on SportyBet. */
-function Where({ id, label, match }: { id: string; label: string; match: Match }) {
+function Where({ id, label, why, match }: { id: string; label: string; why?: string; match: Match }) {
   const at = onSportyBet(id, match.home.short, match.away.short)
-  const text = at ? (
+  const place = at ? (
     <>
       <span className="block">{at.path.slice(0, -1).join(' › ')}</span>
       <span className="block font-semibold text-ink">{at.path.at(-1)}</span>
       {at.note && <span className="mt-1 block">{at.note}</span>}
     </>
   ) : 'We have not seen this bet on SportyBet yet.'
+  const text = why ? <>{place}<span className="mt-1.5 block border-t border-edge pt-1.5">{why}</span></> : place
   return (
     <Tip title="On SportyBet" text={text} label={`Where to find ${label} on SportyBet`} className="grid w-6 shrink-0 cursor-help place-items-center text-faint hover:text-pos">
       <Info size={14} aria-hidden />
@@ -61,7 +62,7 @@ function Picks({ match, analysis, ticked, onTick }: { match: Match; analysis: An
                   <input id={`${id}${line.id}`} type="checkbox" className={box} checked={on} onChange={() => onTick(on ? ticked.filter((x) => x !== line.id) : [...ticked, line.id])} />
                   <span className={cx('min-w-0 font-medium', line.label.length + (line.note ? line.note.length + 3 : 0) > 26 && 'text-[0.8125rem] tracking-tight')}>{line.label}{line.note && <span className="font-normal text-mute"> ({line.note})</span>}</span>
                 </label>
-                <Where id={line.id} label={line.label} match={match} />
+                <Where id={line.id} label={line.label} why={line.why} match={match} />
                 <label htmlFor={`${id}${line.id}`} className="flex flex-1 cursor-pointer items-center justify-end gap-1 py-1 pr-2.5">
                   <span className={cx('num rounded px-1.5 py-0.5 text-xs', line.likely ? 'bg-sun font-semibold text-night' : 'text-mute')}><span className="sr-only">Chance </span>{pct(line.p, 0)}</span>
                   <Odds price={prices[i]!} className="w-12 text-right font-semibold" />

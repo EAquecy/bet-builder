@@ -65,6 +65,13 @@ export interface ScheduleEntry {
   result?: string
 }
 
+/** One of a team's own past matches, with its figure first and the opponent's second. */
+export interface RecentMatch {
+  ft: [own: number, other: number]
+  ht: [own: number, other: number] | null
+  stats: Partial<Record<StatKey, [own: number, other: number]>>
+}
+
 export interface TeamContext {
   id: string
   name: string
@@ -80,6 +87,8 @@ export interface TeamContext {
   continuity: number | null
   signings: Signing[]
   absences: Absence[]
+  /** Last ten league matches, oldest first. */
+  recent?: RecentMatch[]
   /** Regular starters who shoot most, when the league has player data. */
   players?: PlayerForm[]
   previous: ScheduleEntry | null

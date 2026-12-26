@@ -413,12 +413,18 @@ export function buildLegs({ home, away, states, market, counts, marketCorners, o
   return legs
 }
 
+export const themeOf = (group: LegGroup): string => GROUPS[group][2]
+
 const logit = (p: number) => Math.log(p / (1 - p))
 
-/** Correlation between two events in the same match, from -1 (never together) to 1 (always together). */
-function overlap(x: Leg, y: Leg, states: States): number {
-  if (x.kind !== 'score' || y.kind !== 'score') return 0
+/** Correlation between two events in the same match, from -1 (never together) to 1 (always together). Different counts are treated as unrelated. */
+export function overlap(x: Leg, y: Leg, states: States, counts: Counts = {}): number {
+  if (x.kind !== y.kind || x.kind === 'player') return 0
   const [px, py] = [x.model, y.model]
+  if (x.kind !== 'score') {
+    const both = counts[x.kind] && probability(counts[x.kind]!.grid, (h, a) => x.event(h, a, 0, 0, 0) && y.event(h, a, 0, 0, 0))
+    return both === undefined ? 0 : (both - px * py) / Math.sqrt(px * (1 - px) * py * (1 - py))
+  }
   return (chance(states, (...s) => x.event(...s) && y.event(...s), Boolean(x.order || y.order)) - px * py) / Math.sqrt(px * (1 - px) * py * (1 - py))
 }
 
@@ -439,8 +445,8 @@ function resultPick(legs: readonly Leg[]): Leg {
 }
 
 /**
- * What most people look for first: the result, total goals, goals by the side with the clearer pick, corners, then goals by the other side.
- * Without corner figures the other side's goals move up.
+ * What most people look for first: the result, total goals, goals by the side with the clearer pick, and corners.
+ * Without corner figures, goals by the other side take the last place.
  */
 export function leadPicks(legs: readonly Leg[], states: States): Leg[] {
   const lead = [resultPick(legs)]
@@ -452,8 +458,7 @@ export function leadPicks(legs: readonly Leg[], states: States): Leg[] {
   add(best('goals'))
   const teams = (['homeGoals', 'awayGoals'] as const).flatMap((g) => best(g) ?? []).sort((a, b) => standout(b.model, b.usual) - standout(a.model, a.usual))
   add(teams[0])
-  add(best('corners'))
-  add(teams[1])
+  add(best('corners') ?? teams[1])
   return lead
 }
 

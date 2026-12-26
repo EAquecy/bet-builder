@@ -2,9 +2,11 @@ import type { Absence, Match, OverUnder, QuoteSet, TeamContext } from '@/lib/dat
 import { devigPower } from '@/lib/quant/odds'
 import { edgeVerdict, expectedValue, probabilityGap } from '@/lib/quant/edge'
 import { PLAYER_LINES, playerChance, type PlayerForm, type PlayerLineId } from '@/lib/data/public/players'
+import { onSportyBet } from '@/lib/sportybet'
 import type { StatKey } from '@/lib/data/public/team-stats'
 import { cornerGrid, impliedGoalMeans, outcomes, probability, scoreGrid, type Grid } from './distributions'
-import { buildLegs, chance, countModel, leadPicks, matchStates, pickForCard, sectionOf, standout, worthACard, type Counts, type Leg, type States } from './markets'
+import { legEvidence, agrees, playerEvidence, support, type Evidence } from './evidence'
+import { buildLegs, chance, countModel, leadPicks, matchStates, overlap, pickForCard, sectionOf, standout, themeOf, worthACard, type Counts, type Leg, type States } from './markets'
 import { highestRisk, rotationAudit, type RotationAudit, type RotationRisk } from './schedule'
 import { tacticalEdge, type TacticalEdge } from './tactics'
 
@@ -46,6 +48,8 @@ export interface CardPick {
   note?: string
   /** Best price from a bookmaker, when one is quoted for this pick. */
   odds?: number
+  /** How often it came true lately, in words. */
+  why?: string
   /** One of the card's likeliest lines, picked by `markLikely`. */
   likely?: boolean
 }
@@ -174,25 +178,68 @@ const CARD_SCORER = 0.3
 /** Tested well enough on past matches for a place on the card. Bookings are close to a coin with a known bias, so they stay off it. */
 const CARD_PROPS: PlayerLineId[] = ['shots1', 'shots2', 'shots3', 'onTarget1', 'onTarget2', 'fouls1', 'fouls2']
 
-/** The two player bets that stand out most, on different players and different things, for anyone but the scorer already on the card. */
-function propPicks(players: readonly PlayerPick[], scorer: PlayerPick | null): CardPick[] {
-  const all = players.filter((x) => x !== scorer).flatMap((x) => x.lines.filter((l) => CARD_PROPS.includes(l.id) && worthACard(l.p, l.usual)).map((l) => ({ x, l })))
-  const kind = (id: string) => (id.startsWith('fouls') ? 'fouls' : 'shots')
-  const [first, ...rest] = all.sort((a, b) => standout(b.l.p, b.l.usual) - standout(a.l.p, a.l.usual))
-  const second = first && rest.find(({ x, l }) => x !== first.x && kind(l.id) !== kind(first.l.id))
-  return [first, second].flatMap((pick) => (pick ? [{ id: `player:${pick.x.team}:${pick.x.form.name}:${pick.l.id}`, label: `${pick.x.form.name} ${pick.l.text}`, p: pick.l.p }] : []))
-}
-
 /** Results for the Cymru Premier come without half-time scores or goal times, so these picks could never be marked. */
 const canMark = (match: Match, leg: Leg) => match.league !== 'cymru' || (!leg.order && sectionOf(leg.group) !== 'Halves')
 
-function buildCard(legs: readonly Leg[], states: States, players: readonly PlayerPick[]): CardPick[] {
+/** Players on one card besides the scorer. */
+const MAX_PLAYERS = 2
+/** Bets that join two others. They say little of their own, so they only fill places the stats cannot. */
+const JOINED = new Set(['combo', 'mix'])
+/** How much the recent record counts beside how unusual the forecast is. */
+const RECORD_WEIGHT = 0.5
+
+/** Picks backed by what these teams and players have been doing: the forecast sets the match apart, and the recent record agrees. One of each kind. */
+export function statPicks(legs: readonly Leg[], states: States, counts: Counts, players: readonly PlayerPick[], home: TeamContext, away: TeamContext, lead: readonly Leg[], count: number, scorer: PlayerPick | null = null): { leg?: Leg; pick: CardPick }[] {
+  const value = (p: number, usual: number, e: Evidence) => standout(p, usual) + RECORD_WEIGHT * support(e, usual)
+  const fromLegs = legs.flatMap((leg) => {
+    const theme = themeOf(leg.group)
+    if (leg.refund || leg.order || theme === 'none' || theme === 'result' || JOINED.has(theme) || !worthACard(leg.model, leg.usual)) return []
+    const e = legEvidence(leg, home, away)
+    return e && agrees(e) ? [{ leg, theme, player: null, value: value(leg.model, leg.usual, e), pick: legPick(leg) }] : []
+  })
+  const fromPlayers = players.filter((x) => x !== scorer).flatMap((x) => x.lines.flatMap((l) => {
+    if (!CARD_PROPS.includes(l.id) || !worthACard(l.p, l.usual)) return []
+    const { key, from } = PLAYER_LINES.find((y) => y.id === l.id)!
+    const e = playerEvidence(x.form, key, from)
+    const pick: CardPick = { id: `player:${x.team}:${x.form.name}:${l.id}`, label: `${x.form.name} ${l.text}`, p: l.p }
+    return e && agrees(e) ? [{ leg: undefined, theme: `player ${key === 'onTarget' ? 'shots' : key}`, player: x, value: value(l.p, l.usual, e), pick }] : []
+  }))
+  const chosen: (typeof fromLegs[number] | typeof fromPlayers[number])[] = []
+  for (const c of [...fromLegs, ...fromPlayers].sort((a, b) => b.value - a.value)) {
+    if (chosen.length >= count) break
+    if (chosen.some((x) => x.theme === c.theme)) continue
+    if (c.player && (chosen.some((x) => x.player === c.player) || chosen.filter((x) => x.player).length >= MAX_PLAYERS)) continue
+    const { leg } = c
+    if (leg && sectionOf(leg.group) === 'Halves' && chosen.filter((x) => x.leg && sectionOf(x.leg.group) === 'Halves').length >= 2) continue
+    if (leg && [...lead, ...chosen.flatMap((x) => x.leg ?? [])].some((x) => { const r = overlap(x, leg, states, counts); return r > 0.6 || r < -0.35 })) continue
+    chosen.push(c)
+  }
+  return chosen.map(({ leg, pick }) => ({ ...(leg ? { leg } : {}), pick }))
+}
+
+const legPick = (l: Leg): CardPick => ({ id: l.id, label: l.label, p: l.model, ...(l.odds && !l.derived ? { odds: l.odds } : {}) })
+
+/** Four picks everyone looks for, then the ones these teams' and players' numbers point to. */
+function buildCard(legs: readonly Leg[], states: States, counts: Counts, players: readonly PlayerPick[], home: TeamContext, away: TeamContext): CardPick[] {
   const scorer = players.reduce<PlayerPick | null>((a, x) => (x.score > (a?.score ?? CARD_SCORER) ? x : a), null)
-  const props = propPicks(players, scorer)
   const lead = leadPicks(legs, states)
-  const picks = pickForCard(legs, states, CARD_SIZE - Number(Boolean(scorer)) - props.length, lead).map((l): CardPick => ({ id: l.id, label: l.label, p: l.model, ...(l.odds && !l.derived ? { odds: l.odds } : {}) }))
-  const others = [...picks.slice(lead.length), ...(scorer ? [{ id: `player:${scorer.team}:${scorer.form.name}`, label: `${scorer.form.name} to score`, note: `${scorer.form.goals} in ${scorer.form.appearances}`, p: scorer.score }] : []), ...props]
-  return markLikely([...picks.slice(0, lead.length), ...others.sort((a, b) => b.p - a.p)])
+  const wanted = CARD_SIZE - lead.length - Number(Boolean(scorer))
+  const picked = statPicks(legs, states, counts, players, home, away, lead, wanted, scorer)
+  const start = [...lead, ...picked.flatMap((x) => x.leg ?? [])]
+  // Where there are too few figures, picks that differ most from an ordinary match fill the card. Those the recent record speaks against go last.
+  const full = start.length + wanted - picked.length
+  const fill = (from: readonly Leg[], now: Leg[]) => pickForCard(from, states, full, now)
+  const backed = legs.filter((l) => { const e = legEvidence(l, home, away); return !e || agrees(e) })
+  const rest = fill(legs, fill(backed, start)).slice(start.length)
+  const others = [...picked.map((x) => x.pick), ...rest.map(legPick), ...(scorer ? [{ id: `player:${scorer.team}:${scorer.form.name}`, label: `${scorer.form.name} to score`, note: `${scorer.form.goals} in ${scorer.form.appearances}`, p: scorer.score }] : [])]
+  const why = (c: CardPick) => {
+    const leg = legs.find((l) => l.id === c.id)
+    if (leg) return legEvidence(leg, home, away)?.text
+    const [, team, name, line = 'goals1'] = c.id.split(':')
+    const { key, from } = PLAYER_LINES.find((l) => l.id === line)!
+    return playerEvidence(players.find((x) => x.team === team && x.form.name === name)!.form, key, from)?.text
+  }
+  return markLikely([...lead.map(legPick), ...others.sort((a, b) => b.p - a.p)].map((c) => { const text = why(c); return text ? { ...c, why: text } : c }))
 }
 
 const fairOver = (quote: OverUnder) => devigPower([quote.over, quote.under]).p[0]!
@@ -330,7 +377,7 @@ export function analyse(match: Match): Analysis {
     errorBand,
     action,
     actionReason: reason,
-    card: buildCard(legs.filter((l) => canMark(match, l)), states, players),
+    card: buildCard(legs.filter((l) => canMark(match, l) && (l.group !== 'saves' || onSportyBet(l.id, home.short, away.short))), states, counts, players, home, away),
     legs,
     handicap: fairHandicap(grid),
   }

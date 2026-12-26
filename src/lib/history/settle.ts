@@ -17,7 +17,7 @@ export function savePrediction(match: Match, now: Date): SavedMatch {
   const score = <T extends { p: number }>(s: T) => ({ ...s, p: round(s.p) })
   return {
     id: match.id, league: match.league, home: match.home.short, away: match.away.short, kickoff: match.kickoff, savedAt: now.toISOString(),
-    card: a.card.map(({ id, label, p, note, odds }) => ({ id, label, p: round(p), ...(note ? { note } : {}), ...(odds ? { odds } : {}) })),
+    card: a.card.map(({ id, label, p, note, odds, why }) => ({ id, label, p: round(p), ...(note ? { note } : {}), ...(why ? { why } : {}), ...(odds ? { odds } : {}) })),
     scores: { favorite: a.scores.favorite, wins: a.scores.wins.map(score), draw: score(a.scores.draw), top: a.scores.top?.map(score) },
     chances: a.outcomes.map((o) => round(o.model)) as [number, number, number],
     goals: pairOf(a.goals), ratingGoals: pairOf(rating), marketGoals: a.marketGoals && pairOf(a.marketGoals), odds: match.odds?.best.h2h ?? null,

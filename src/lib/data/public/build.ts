@@ -1,7 +1,7 @@
 /** Builds today's matches from records. Pure, so it can be tested with fixed inputs. */
 import { dateIn } from '../dates'
 import { namedCoach, teamCoach } from '../coaches'
-import type { H2HMeeting, LeagueId, Match, QuoteSet, ScheduleEntry, TeamContext } from '../types'
+import type { H2HMeeting, LeagueId, Match, QuoteSet, RecentMatch, ScheduleEntry, TeamContext } from '../types'
 import type { Briefing, BriefingMatch } from './briefing'
 import { RATING_OPTIONS, SECOND_TIER_OPTIONS, rateTeams, startingRatings } from './ratings'
 import { seasonOf, type MatchRecord } from './records'
@@ -39,6 +39,18 @@ function cornerAverages(played: readonly Played[], team: string): TeamContext['c
   const rows = played.flatMap((m) => (m.corners && (m.home === team || m.away === team) ? [m.home === team ? m.corners : [m.corners[1], m.corners[0]]] : [])).slice(-19)
   if (rows.length < MIN_CORNER_MATCHES) return null
   return { won: rows.reduce((a, r) => a + r[0]!, 0) / rows.length, conceded: rows.reduce((a, r) => a + r[1]!, 0) / rows.length }
+}
+
+const RECENT = 10
+
+function recentMatches(played: readonly Played[], extras: readonly StatRow[], team: string): RecentMatch[] {
+  return played.filter((m) => m.home === team || m.away === team).slice(-RECENT).map((m) => {
+    const own = (n: readonly [number, number]): [number, number] => (m.home === team ? [n[0], n[1]] : [n[1], n[0]])
+    // The two sources can date a match a day apart.
+    const extra = extras.find((x) => x.home === m.home && x.away === m.away && Math.abs(days(x.date, m.date)) <= 2)
+    const stats = { ...m.stats, ...extra?.stats, ...(m.corners ? { corners: m.corners } : {}) }
+    return { ft: own(m.ft), ht: m.ht && own(m.ht), stats: Object.fromEntries(Object.entries(stats).flatMap(([k, n]) => (n ? [[k, own(n)]] : []))) }
+  })
 }
 
 function schedule(records: readonly MatchRecord[], team: string, today: string): Pick<TeamContext, 'previous' | 'next'> {
@@ -103,7 +115,7 @@ export function leagueSlate(league: LeagueId, leagueLabel: string, records: read
       const r = rated.teams.get(name) ?? starts.get(name) ?? { attack: 1, defence: 1 }
       return {
         id: slug(name), name, short: name, position: positions.get(name) ?? null, coach: coach === undefined ? teamCoach(league, name) : coach === null ? null : namedCoach(coach), attack: r.attack, defence: r.defence,
-        corners: cornerAverages(played, name), continuity: null, signings: [], absences: [], ...schedule(records, name, today),
+        corners: cornerAverages(played, name), continuity: null, signings: [], absences: [], recent: recentMatches(played, extras, name), ...schedule(records, name, today),
       }
     }
     const [h, a] = [team(home, report?.coaches?.home), team(away, report?.coaches?.away)]
