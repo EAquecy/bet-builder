@@ -1,6 +1,6 @@
 'use client'
 
-import { FlaskConical, LayoutGrid, NotebookPen, PanelLeftClose, PanelLeftOpen, Scale, Sigma, Wallet } from 'lucide-react'
+import { History, LayoutGrid, NotebookPen, PanelLeftClose, PanelLeftOpen, Scale, Sigma, Wallet } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
@@ -12,7 +12,7 @@ import { Button, Field, Modal, NumberField, cx } from './ui'
 
 const NAV = [
   { href: '/', label: 'Match Center', short: 'Matches', icon: LayoutGrid },
-  { href: '/quant-lab', label: 'Quant Lab', short: 'Lab', icon: FlaskConical },
+  { href: '/history', label: 'Prediction History', short: 'History', icon: History },
   { href: '/staking', label: 'Staking', short: 'Staking', icon: Scale },
   { href: '/journal', label: 'Bet Journal', short: 'Journal', icon: NotebookPen },
 ]

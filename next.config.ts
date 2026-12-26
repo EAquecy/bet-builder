@@ -2,6 +2,9 @@ import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async redirects() {
+    return [{ source: '/quant-lab', destination: '/history', permanent: false }]
+  },
   async headers() {
     return [
       {

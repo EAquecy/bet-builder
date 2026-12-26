@@ -1,0 +1,65 @@
+import { describe, expect, it, vi } from 'vitest'
+import { sampleDay } from '@/lib/data/sample'
+import { byType, reviewMatch, tally } from '@/lib/history/review'
+import { finalRows, findFinal, legsFor, savePrediction, settle } from '@/lib/history/settle'
+import { pickDates, readPicks } from '@/lib/history/store'
+import type { FinalScore, SavedMatch } from '@/lib/history/types'
+
+vi.mock('server-only', () => ({}))
+
+const at = new Date('2026-12-26T07:00:00Z')
+const base = savePrediction(sampleDay('2026-12-26')[0]!, at)
+const { home, away } = base
+const pick = (id: string, p = 0.6) => ({ id, label: id, p })
+const saved: SavedMatch = {
+  ...base, league: 'epl', kickoff: '2026-12-26T15:00:00Z', chances: [0.6, 0.2, 0.2],
+  card: [pick(`result:${home} win`), pick('goals:o2.5'), pick('half1Goals:1st half: goals o0.5'), pick('corners:Corners o9.5'), pick(`awayCorners:${away} corners o3.5`), pick(`player:${home}:A Striker`, 0.4)],
+}
+const final: FinalScore = { ft: [0, 1], ht: null, xg: null, reds: null, stats: {} }
+const row = { date: '2026-12-26', team: home, name: 'A Striker', starter: true, minutes: 90, goals: 1, onTarget: 2 }
+
+describe('marking', () => {
+  it('knows how to decide every pick the app can save', () => {
+    for (const match of [...sampleDay('2026-12-26').map((m) => savePrediction(m, at)), ...pickDates().flatMap((d) => readPicks(d)!.matches)]) {
+      const ids = new Set(legsFor(match).map((l) => l.id))
+      for (const c of match.card) if (!c.id.startsWith('player:')) expect(ids, `${match.id} ${c.id}`).toContain(c.id)
+    }
+  })
+  it('leaves picks open until their figures arrive, then keeps the marks', () => {
+    const early = settle(saved, final, [])
+    expect(early.marks).toEqual(['wrong', 'wrong', null, null, null, null])
+    const later = settle(saved, { ...final, ft: [3, 0], ht: [0, 0], stats: { corners: [7, 3] } }, [row], early)
+    expect(later.marks).toEqual(['wrong', 'wrong', 'wrong', 'right', 'wrong', 'right'])
+  })
+  it('does not count a scorer who never played', () => {
+    expect(settle(saved, final, [{ ...row, name: 'Someone Else' }]).marks[5]).toBe('void')
+    expect(settle(saved, final, [{ ...row, minutes: 20, goals: 0 }]).marks[5]).toBe('wrong')
+  })
+  it('reads both result sources and ignores a match played on another date', () => {
+    const csv = finalRows('epl', 'Div,Date,HomeTeam,AwayTeam,FTHG,FTAG,HTHG,HTAG,HY,AY,HR,AR,HC,AC\nE0,26/12/2026,Man United,Tottenham,2,1,1,0,1,2,0,1,5,6', 'csv')
+    const other = finalRows('epl', 'date,home,away,ft_home,ft_away,ht_home,ht_away,home_corners,away_corners,home_xg,away_xg\n2026-12-26,Man Utd,Spurs,2,1,1,0,9,9,1.5,0.7', 'matchday')
+    const m = { ...saved, home: 'Man United', away: 'Tottenham' }
+    expect(findFinal(m, [...csv, ...other])).toEqual({ ft: [2, 1], ht: [1, 0], xg: [1.5, 0.7], reds: [0, 1], stats: { corners: [5, 6], cards: [1, 4] } })
+    expect(findFinal({ ...m, kickoff: '2027-01-20T15:00:00Z' }, csv)).toBeNull()
+  })
+})
+
+describe('review', () => {
+  it('uses the chances created to tell bad luck from a bad read', () => {
+    const text = (xg: [number, number]) => { const f = { ...final, xg }; return reviewMatch(saved, settle(saved, f, [])).lessons.join(' ') }
+    expect(text([2.1, 0.6])).toContain('poor finishing')
+    expect(text([0.6, 2.1])).toContain('too high')
+  })
+  it('has nothing to explain when every pick was right', () => {
+    const m = { ...saved, card: [pick(`result:${away} win`)] }
+    const r = reviewMatch(m, settle(m, final, []))
+    expect(r.lessons).toEqual([])
+    expect(tally([r])).toEqual({ right: 1, marked: 1 })
+  })
+  it('judges a kind of pick only after enough matches', () => {
+    const m = { ...saved, card: [pick(`result:${home} win`)] }
+    const many = (n: number) => byType([{ date: '2026-12-26', matches: Array.from({ length: n }, () => reviewMatch(m, settle(m, final, []))) }])[0]!.verdict
+    expect(many(49)).toBe('early')
+    expect(many(50)).toBe('confident')
+  })
+})

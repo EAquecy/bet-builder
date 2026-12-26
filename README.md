@@ -22,6 +22,7 @@ With no configuration the app shows **real matches from free sources**. No key o
 | [football-data.co.uk](https://www.football-data.co.uk) | Results, corners, shots, cards, fouls, xG and bookmaker prices for this season and last, plus upcoming fixtures. Its owner offers it for private, non-commercial use, so keep this app personal. |
 | [openfootball](https://github.com/openfootball/football.json) | Fixture dates and four past seasons of results. Public domain. |
 | [open-matchday](https://github.com/oladeeayo/open-matchday) | Player statistics for goalscorers in every league but the Cymru Premier, and that league's fixtures, results and odds. Non-commercial use, credit required. |
+| `data/picks`, `data/results` | The app's own record of predictions and how they turned out. |
 | `data/briefing.json` | Injuries, suspensions and coach changes, gathered once a day from public reports with a link to each source. |
 
 A match appears only when a source confirms its kickoff time. If injuries were not checked, the match says so and its error band is wider. Squad continuity and new-signing output have no free source, so they are left out. You can type your own bookmaker's odds on the Verdict tab.
@@ -43,13 +44,22 @@ SofaScore and LiveScore are not used: neither offers a public data feed.
 
 `src/lib/data/public/briefing.ts` defines the format. Club names must match the short names in `clubs.ts`. `npx vitest run tests/public.test.ts` checks the file.
 
+### The prediction record
+
+`npm run predictions` does two things, once a day after the briefing:
+
+- Saves today's eight picks per match to `data/picks/<date>.json`, with the expected goals, chances and odds behind them. Only matches that have not kicked off are saved, and a saved match is never changed. The commit time shows when it was saved.
+- Marks earlier picks in `data/results/<date>.json`, using football-data.co.uk and open-matchday. A mark is kept once given. It keeps looking for a missing result for 14 days.
+
+Cards show the saved picks for the rest of the day, so the history marks what was on screen. A scorer who did not play counts as neither right nor wrong. A kind of pick is judged only after 50 matches. The record is evidence for changing the model, which it never does by itself.
+
 ## Screens
 
 | Route | Contents |
 | --- | --- |
 | `/` | Today's matches as prediction cards, suggested bet builders by risk level, or a scanner table that compares the odds with the model. There is no date picker by design. |
 | `/match/[id]` | Verdict, coach and formation, H2H and squads, injuries and fatigue, predictions and bet builder. |
-| `/quant-lab` | Margin removal, EV against error, arbitrage, lagging quotes, middles, combo margin. |
+| `/history` | Past predictions, each marked right or wrong, with a review of what went wrong and a running check of each kind of pick. |
 | `/staking` | Kelly sizing, growth curve, Monte Carlo drawdown. |
 | `/journal` | Positions, closing line value and a sample-size test. |
 
@@ -110,6 +120,7 @@ Left out for lack of data: player passes, tackles, fouls and cards, throw-ins, g
 ```
 src/lib/quant      pricing, Kelly and CLV maths, no dependencies
 src/lib/model      scoreline grid, tactics, schedule, match analysis
+src/lib/history    saving, marking and reviewing predictions
 src/lib/data       types, free sources (public/), sample slate, paid adapters (live/), service.ts picks between them
 src/lib/storage    repository interfaces and the localStorage version
 src/components     screens

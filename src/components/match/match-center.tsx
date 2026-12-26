@@ -6,7 +6,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { dateIn, slateTitle } from '@/lib/data/dates'
 import type { SlateResponse } from '@/lib/data/types'
 import { pct } from '@/lib/format'
-import { LIKELY, analyse } from '@/lib/model/analyse'
+import type { SavedMatch } from '@/lib/history/types'
+import { LIKELY, analyse, markLikely } from '@/lib/model/analyse'
 import type { RotationRisk } from '@/lib/model/schedule'
 import { useApp } from '../app-state'
 import { Button, Modal, Notice, Segmented } from '../ui'
@@ -27,9 +28,12 @@ function useToday(tz: string) {
   return dateIn(tz)
 }
 
-export function MatchCenter() {
+/** The picks saved this morning. Cards show these all day, so the history marks exactly what was on screen. */
+export type SavedCard = Pick<SavedMatch, 'id' | 'kickoff' | 'card' | 'scores'>
+
+export function MatchCenter({ saved }: { saved: SavedCard[] }) {
   const { ready } = useApp()
-  return ready ? <Slate /> : <Skeleton />
+  return ready ? <Slate saved={saved} /> : <Skeleton />
 }
 
 function Skeleton() {
@@ -43,7 +47,7 @@ function Skeleton() {
   )
 }
 
-function Slate() {
+function Slate({ saved }: { saved: SavedCard[] }) {
   const { timezone, league, setLeague } = useApp()
   const today = useToday(timezone)
   const [view, setView] = useState<'cards' | 'risk' | 'scanner'>('cards')
@@ -55,7 +59,11 @@ function Slate() {
 
   // The price filter judges the win, draw and loss odds, which the Risk level combinations do not depend on.
   const valueOnly = edge === 'ev' && view !== 'risk'
-  const rows = useMemo(() => data?.matches.map((match) => ({ match, analysis: analyse(match) })) ?? [], [data])
+  const rows = useMemo(() => data?.matches.map((match) => {
+    const analysis = analyse(match)
+    const kept = saved.find((s) => s.id === match.id && s.kickoff.slice(0, 10) === match.kickoff.slice(0, 10))
+    return { match, analysis: kept ? { ...analysis, card: markLikely(kept.card), scores: kept.scores } : analysis }
+  }) ?? [], [data, saved])
   const shown = rows.filter(
     ({ match, analysis }) =>
       (league === 'all' || match.league === league) &&
