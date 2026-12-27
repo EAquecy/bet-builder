@@ -46,6 +46,13 @@ export interface FinalScore {
   run?: Pair[]
 }
 
+/** Final scores looked up in news reports while the free feeds were not in yet. Each needs two reports that agree. */
+export interface ConfirmedDay {
+  date: string
+  matches: Record<string, { ft: Pair; sources: [string, string, ...string[]] }>
+  postponed: Record<string, [string, string, ...string[]]>
+}
+
 /** What one player did in the match. */
 export interface PlayerLine {
   minutes: number
@@ -65,5 +72,7 @@ export interface MatchResult extends FinalScore {
 
 export interface ResultsDay {
   date: string
+  /** Matches that were not played that day. Their picks count as neither right nor wrong. */
+  postponed?: string[]
   matches: Record<string, MatchResult>
 }

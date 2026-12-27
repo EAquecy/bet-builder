@@ -2,14 +2,15 @@
  * Saves today's predictions before kickoff and marks earlier ones against the results.
  * Run with `npm run predictions`, then commit data/picks and data/results. Safe to run again: saved predictions stay as they are.
  * After a change to the app, `npm run predictions -- --renew` saves today's matches again in each league whose first game is still well before kickoff.
+ * `npm run predictions -- --results` only marks results (from data/scores too, where scores confirmed in two news reports can be entered before the feeds have them), so that today's predictions can wait for the morning's team news.
  */
 import { LEAGUES, type LeagueId } from '../src/lib/data/types'
 import { csvSeasons } from '../src/lib/data/public/build'
 import { CSV, FOLDERS, MATCHDAY, load, publicSlate } from '../src/lib/data/public/client'
 import { DIVISION_CODES, matchdayPlayers } from '../src/lib/data/public/records'
 import { shiftDate } from '../src/lib/data/dates'
-import { finalRows, findFinal, savePrediction, settle } from '../src/lib/history/settle'
-import { pickDates, readPicks, readResults, writePicks, writeResults } from '../src/lib/history/store'
+import { confirmedRows, finalRows, findFinal, savePrediction, settle } from '../src/lib/history/settle'
+import { pickDates, readConfirmed, readPicks, readResults, writePicks, writeResults } from '../src/lib/history/store'
 
 const now = new Date()
 const today = now.toISOString().slice(0, 10)
@@ -47,8 +48,11 @@ async function text(url: string) {
 async function mark() {
   const open = pickDates().filter((d) => d >= shiftDate(today, -KEEP_TRYING_DAYS)).flatMap((date) => {
     const results = readResults(date) ?? { date, matches: {} }
-    const matches = readPicks(date)!.matches.filter((m) => Date.parse(m.kickoff) + FULL_TIME < now.getTime() && !results.matches[m.id]?.marks.every(Boolean))
-    return matches.length ? [{ results, matches }] : []
+    const confirmed = readConfirmed(date)
+    const postponed = Object.keys(confirmed?.postponed ?? {})
+    if (postponed.length) results.postponed = postponed
+    const matches = readPicks(date)!.matches.filter((m) => !postponed.includes(m.id) && Date.parse(m.kickoff) + FULL_TIME < now.getTime() && !results.matches[m.id]?.marks.every(Boolean))
+    return matches.length ? [{ results, matches, confirmed: confirmedRows(matches, confirmed) }] : []
   })
   const leagues = new Set(open.flatMap((d) => d.matches.map((m) => m.league)))
   const sources = new Map<LeagueId, { rows: ReturnType<typeof finalRows>; players: ReturnType<typeof matchdayPlayers> }>()
@@ -61,11 +65,11 @@ async function mark() {
     ])
     sources.set(id, { rows: [...finalRows(id, csv, 'csv'), ...finalRows(id, matchday, 'matchday', goals)], players: matchdayPlayers(id, players) })
   }
-  for (const { results, matches } of open) {
+  for (const { results, matches, confirmed } of open) {
     let found = 0
     for (const m of matches) {
       const { rows, players } = sources.get(m.league)!
-      const final = findFinal(m, rows)
+      const final = findFinal(m, [...rows, ...confirmed])
       if (!final) continue
       results.matches[m.id] = settle(m, final, players, results.matches[m.id])
       found++
@@ -76,4 +80,4 @@ async function mark() {
 }
 
 // One part failing must not stop the other.
-for (const step of [save, mark]) await step().catch((error: unknown) => { console.error(error); process.exitCode = 1 })
+for (const step of process.argv.includes('--results') ? [mark] : [save, mark]) await step().catch((error: unknown) => { console.error(error); process.exitCode = 1 })

@@ -6,7 +6,7 @@ import { number, pair, parseCsv } from '../data/public/records'
 import { STATS } from '../data/public/team-stats'
 import { analyse } from '../model/analyse'
 import { countModel, buildLegs, runsOf, type Leg } from '../model/markets'
-import type { FinalScore, Mark, MatchResult, Pair, PlayerLine, SavedMatch } from './types'
+import type { ConfirmedDay, FinalScore, Mark, MatchResult, Pair, PlayerLine, SavedMatch } from './types'
 
 const round = (x: number) => Math.round(x * 1e4) / 1e4
 
@@ -72,6 +72,13 @@ export function finalRows(league: LeagueId, text: string, source: keyof typeof C
     }]
   })
 }
+
+/** Scores from news reports, for the feeds to add to. They come last, so a feed's own figures win. */
+export const confirmedRows = (saved: readonly SavedMatch[], day: ConfirmedDay | null): FinalRow[] =>
+  saved.flatMap(({ id, league, home, away, kickoff }) => {
+    const found = day?.matches[id]
+    return found ? [{ league, home, away, date: kickoff.slice(0, 10), ft: found.ft, ht: null, xg: null, reds: null, stats: {} }] : []
+  })
 
 /** Sources can date a late kickoff a day apart. A match played later than that was postponed, so its picks stay open. */
 const sameDay = (date: string, kickoff: string) => Math.abs(Date.parse(`${date}T12:00:00Z`) - Date.parse(kickoff)) <= 36 * 3_600_000

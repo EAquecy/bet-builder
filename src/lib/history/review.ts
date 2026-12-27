@@ -16,6 +16,7 @@ export interface ReviewedPick {
 export interface ReviewedMatch {
   saved: SavedMatch
   result: MatchResult | null
+  postponed: boolean
   picks: ReviewedPick[]
   lessons: string[]
 }
@@ -140,12 +141,12 @@ function lessons(saved: SavedMatch, r: MatchResult, picks: readonly ReviewedPick
   return out
 }
 
-export function reviewMatch(saved: SavedMatch, result: MatchResult | null): ReviewedMatch {
+export function reviewMatch(saved: SavedMatch, result: MatchResult | null, postponed = false): ReviewedMatch {
   const picks = saved.card.map(({ id, label, p }, i): ReviewedPick => ({ id, label, p, mark: result?.marks[i] ?? null, actual: result && actual(id, saved, result) }))
-  return { saved, result, picks, lessons: result ? lessons(saved, result, picks) : [] }
+  return { saved, result, postponed, picks, lessons: result ? lessons(saved, result, picks) : [] }
 }
 
-export const reviewDay = (day: SavedDay, results: ResultsDay | null): ReviewedDay => ({ date: day.date, matches: day.matches.map((m) => reviewMatch(m, results?.matches[m.id] ?? null)) })
+export const reviewDay = (day: SavedDay, results: ResultsDay | null): ReviewedDay => ({ date: day.date, matches: day.matches.map((m) => reviewMatch(m, results?.matches[m.id] ?? null, results?.postponed?.includes(m.id))) })
 
 export interface Tally {
   right: number
