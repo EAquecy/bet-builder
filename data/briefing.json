@@ -1,6 +1,6 @@
 {
  "date": "2026-12-27",
- "checkedAt": "2026-12-27T02:43:04Z",
+ "checkedAt": "2026-12-27T07:37:11Z",
  "matches": [
   {
    "league": "epl",
@@ -92,7 +92,8 @@
    },
    "sources": [
     "https://www.si.com/soccer/coventry-vs-chelsea-predicted-lineups-premier-league-12-27-26",
-    "https://thefalse9.com/2026/12/coventry-city-vs-chelsea-lineups-team-news-colwill-rudoni-27-december.html"
+    "https://thefalse9.com/2026/12/coventry-city-vs-chelsea-lineups-team-news-colwill-rudoni-27-december.html",
+    "https://www.squawka.com/us/epl-premier-league/premier-league-injuries-and-suspensions/"
    ]
   },
   {
@@ -303,7 +304,7 @@
      {
       "player": "Stephen Kingsley",
       "position": "LB",
-      "status": "out",
+      "status": "doubtful",
       "reason": "Hamstring",
       "severity": "Unrated"
      },
@@ -317,7 +318,7 @@
      {
       "player": "Calvin Miller",
       "position": null,
-      "status": "doubtful",
+      "status": "out",
       "reason": "Knee",
       "severity": "Unrated"
      },
@@ -326,6 +327,13 @@
       "position": "CM",
       "status": "doubtful",
       "reason": "Fitness",
+      "severity": "Unrated"
+     },
+     {
+      "player": "Ageu",
+      "position": null,
+      "status": "out",
+      "reason": "Calf",
       "severity": "Unrated"
      }
     ],
@@ -347,7 +355,7 @@
      {
       "player": "Felix Passlack",
       "position": null,
-      "status": "out",
+      "status": "doubtful",
       "reason": "Hamstring",
       "severity": "Unrated"
      },
@@ -355,19 +363,20 @@
       "player": "Nathan Lowe",
       "position": "ST",
       "status": "out",
-      "reason": "Back",
+      "reason": "Foot",
       "severity": "Unrated"
      },
      {
       "player": "Ante Suto",
       "position": null,
-      "status": "doubtful",
+      "status": "out",
       "reason": "Groin",
       "severity": "Unrated"
      }
     ]
    },
    "sources": [
+    "https://sports.yahoo.com/soccer/articles/hearts-v-hibernian-team-news-121347441.html",
     "https://www.sportsmole.co.uk/football/hearts/edinburgh-derby/preview/hearts-vs-hibernian-prediction-team-news-lineups_611816.html",
     "https://dave.sport/news/hearts-vs-hibs-injury-news/"
    ],
