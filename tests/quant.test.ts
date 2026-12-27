@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { arbitrage, comboMarginKept, edgeVerdict, expectedValue, middle, probabilityGap } from '@/lib/quant/edge'
-import { fullKelly, growthRate, logGrowth, simulateBankrolls, stakePlan, zeroGrowthFraction } from '@/lib/quant/kelly'
+import { fullKelly, logGrowth, stakePlan } from '@/lib/quant/kelly'
 import { priceRatio, probabilityShift, requiredSample, trackRecord } from '@/lib/quant/clv'
 import { devigPower, devigProportional, devigShin, formatOdds, overround, parseOdds, sum } from '@/lib/quant/odds'
 
@@ -84,24 +84,14 @@ describe('Kelly', () => {
   it('matches the textbook case and peaks there', () => {
     const f = fullKelly(0.55, 2)
     expect(f).toBeCloseTo(0.1)
-    expect(growthRate(0.55, 2, f)).toBeGreaterThan(growthRate(0.55, 2, f - 0.01))
-    expect(growthRate(0.55, 2, f)).toBeGreaterThan(growthRate(0.55, 2, f + 0.01))
-  })
-  it('has zero growth near twice Kelly', () => {
-    const zero = zeroGrowthFraction(0.55, 2)!
-    expect(logGrowth(0.55, 2, zero)).toBeCloseTo(0, 10)
-    expect(zero / 0.2).toBeCloseTo(1, 1)
+    expect(logGrowth(0.55, 2, f)).toBeGreaterThan(logGrowth(0.55, 2, f - 0.01))
+    expect(logGrowth(0.55, 2, f)).toBeGreaterThan(logGrowth(0.55, 2, f + 0.01))
   })
   it('limits the stake to the exposure still available', () => {
     const plan = stakePlan(1000, 0.55, 2, 0.5, 0.05, 0.02)
     expect(plan.capped).toBe(true)
     expect(plan.stake).toBeCloseTo(30)
     expect(stakePlan(1000, 0.4, 2, 1, 0.05).stake).toBe(0)
-  })
-  it('simulates medians close to the closed form', () => {
-    const { outcomes } = simulateBankrolls({ p: 0.55, d: 2, bets: 400, paths: 3000, seed: 7 })
-    for (const o of outcomes) expect(Math.abs(Math.log(o.median) - 400 * logGrowth(0.55, 2, o.fraction))).toBeLessThan(0.45)
-    expect(outcomes[0]!.medianMaxDrawdown).toBeLessThan(outcomes[3]!.medianMaxDrawdown)
   })
 })
 

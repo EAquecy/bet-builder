@@ -1,6 +1,6 @@
 'use client'
 
-import { History, Layers, LayoutGrid, NotebookPen, PanelLeftClose, PanelLeftOpen, Scale, Sigma, Wallet } from 'lucide-react'
+import { ChartColumn, History, Layers, LayoutGrid, NotebookPen, PanelLeftClose, PanelLeftOpen, Sigma, Wallet } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
@@ -14,7 +14,7 @@ const NAV = [
   { href: '/', label: 'Match Center', short: 'Matches', icon: LayoutGrid },
   { href: '/bet-builder', label: 'Bet Builder', short: 'Builder', icon: Layers },
   { href: '/history', label: 'Prediction History', short: 'History', icon: History },
-  { href: '/staking', label: 'Staking', short: 'Staking', icon: Scale },
+  { href: '/analytics', label: 'Analytics', short: 'Analytics', icon: ChartColumn },
   { href: '/journal', label: 'Bet Journal', short: 'Journal', icon: NotebookPen },
 ]
 

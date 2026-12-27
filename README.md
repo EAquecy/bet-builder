@@ -51,7 +51,7 @@ SofaScore and LiveScore are not used: neither offers a public data feed.
 - Saves today's ten picks per match to `data/picks/<date>.json`, with the expected goals, chances and odds behind them. Only matches that have not kicked off are saved, and a saved match stays as it is. The one exception is `npm run predictions -- --renew`, for use after a change to the app: it saves matches again if they are at least ten minutes from kickoff. Git keeps the earlier version. The commit time shows when it was saved.
 - Marks earlier picks in `data/results/<date>.json`, using football-data.co.uk and open-matchday. A mark is kept once given. It keeps looking for a missing result for 14 days.
 
-Cards show the saved picks until the match is over, so the history marks what was on screen. A match then moves to the history: when a feed has its result, or 2 hours and 15 minutes after kickoff, because no free source says when a match ends. Its picks wait there for the daily run to mark them, since the free results come out once a day at most. A score can be entered sooner in `data/scores` when two news reports agree on it. That decides the picks that depend on the final score, and the feeds decide the rest later. A player who did not play counts as neither right nor wrong. A kind of pick is judged only after 50 matches. The record is evidence for changing the model, which it never does by itself.
+Cards show the saved picks until the match is over, so the history marks what was on screen. A match then moves to the history: when a feed has its result, or 2 hours and 15 minutes after kickoff, because no free source says when a match ends. Its picks wait there for the daily run to mark them, since the free results come out once a day at most. A score, and the half-time score, can be entered sooner in `data/scores` when two news reports agree on it. That decides the picks that depend on the score, and the feeds decide the rest later. A player who did not play counts as neither right nor wrong. A kind of pick is judged only after 50 matches. The record is evidence for changing the model, which it never does by itself.
 
 ## Screens
 
@@ -60,8 +60,8 @@ Cards show the saved picks until the match is over, so the history marks what wa
 | `/` | Today's matches as prediction cards, suggested bet builders by risk level, or a scanner table that compares the odds with the model. There is no date picker by design. |
 | `/match/[id]` | Verdict, coach and formation, H2H and squads, injuries and fatigue, predictions and bet builder. |
 | `/bet-builder` | One long slip per league, from every game: up to two of the likeliest picks a game from the Bet Builder in the Premier League, and the likeliest ordinary bet a game elsewhere, and the chance that it all lands. It covers every league playing today or tomorrow. A slip keeps all its games until the last has been played, and each game shows whether it is in play or finished. A step-by-step list shows the tab, market and option for each pick in SportyBet's Bet Builder and lets users tick off what they have added. The app does not make booking codes, because SportyBet's terms rule out robots; users can keep a code they made on each slip, saved in their browser. |
-| `/history` | Today's saved predictions and all past ones, each marked right or wrong, with a review of what went wrong and a running check of each kind of pick. |
-| `/staking` | Kelly sizing, growth curve, Monte Carlo drawdown. |
+| `/history` | Today's saved predictions and all past ones, each marked right or wrong, with a review of what went wrong. |
+| `/analytics` | Bet types sorted into mostly right, moderate and mostly wrong, from every marked pick, with where we fell short and each league's record. |
 | `/journal` | Positions, closing line value and a sample-size test. |
 
 ## How a prediction is made
@@ -139,7 +139,6 @@ Left out because no free source has the figures: anything in the first half othe
 ## Two notes on the formulas
 
 - `t = 2.33` is the one-sided **1%** critical value. The one-sided 5% value is 1.645. The journal defaults to 2.33 and offers both.
-- Growth at twice Kelly is only exactly zero in the continuous approximation. The staking page shows the exact zero point.
 
 ## Code layout
 

@@ -6,10 +6,10 @@ import { kickoffTime, slateTitle } from '@/lib/data/dates'
 import { statusAt } from '@/lib/data/status'
 import { LEAGUES, leagueName } from '@/lib/data/types'
 import { pct } from '@/lib/format'
-import { MIN_MATCHES, tally, type ReviewedDay, type ReviewedMatch, type ReviewedPick, type TypeRecord } from '@/lib/history/review'
+import { tally, type ReviewedDay, type ReviewedMatch, type ReviewedPick } from '@/lib/history/review'
 import { useApp, type LeagueFilter } from './app-state'
 import { useNow } from './use-now'
-import { Badge, PageTitle, Panel, cx, td, th, type Tone } from './ui'
+import { Badge, PageTitle, cx, type Tone } from './ui'
 
 const MARKS = {
   right: { icon: Check, text: 'Right', className: 'bg-pos text-white' },
@@ -72,33 +72,6 @@ function MatchReview({ match, now, tz }: { match: ReviewedMatch; now: number; tz
   )
 }
 
-const VERDICT: Record<TypeRecord['verdict'], { text: string; tone: Tone }> = {
-  early: { text: 'Too early to say', tone: 'plain' }, fine: { text: 'On track', tone: 'pos' }, confident: { text: 'We are too confident', tone: 'neg' }, careful: { text: 'We are too careful', tone: 'warn' },
-}
-
-function Learning({ types }: { types: readonly TypeRecord[] }) {
-  return (
-    <Panel title="What we are learning" note={`“We said” is the average chance we gave. “Came in” is how often it happened. The closer they are, the better the model. A kind of pick is judged only after ${MIN_MATCHES} matches, because a few days can be luck.`} className="mb-6">
-      <div className="-mx-1 overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead><tr className="border-b border-line"><th className={th}>Kind of pick</th><th className={cx(th, 'text-right')}>We said</th><th className={cx(th, 'text-right')}>Came in</th><th className={cx(th, 'text-right')}>Right</th><th className={th}>Verdict</th></tr></thead>
-          <tbody>
-            {types.map((t) => (
-              <tr key={t.name} className="border-b border-line last:border-0">
-                <td className={cx(td, 'font-medium')}>{t.name}</td>
-                <td className={cx(td, 'num text-right')}>{pct(t.expected, 0)}</td>
-                <td className={cx(td, 'num text-right')}>{pct(t.right / t.marked, 0)}</td>
-                <td className={cx(td, 'num text-right whitespace-nowrap')}>{t.right} of {t.marked}</td>
-                <td className={td}><Badge tone={VERDICT[t.verdict].tone}>{VERDICT[t.verdict].text}</Badge></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Panel>
-  )
-}
-
 function Day({ day, open, now, tz }: { day: ReviewedDay; open: boolean; now: number; tz: string }) {
   const { right, marked } = tally(day.matches)
   return (
@@ -112,7 +85,7 @@ function Day({ day, open, now, tz }: { day: ReviewedDay; open: boolean; now: num
   )
 }
 
-export function History({ days, types }: { days: ReviewedDay[]; types: TypeRecord[] }) {
+export function History({ days }: { days: ReviewedDay[] }) {
   const { ready, timezone } = useApp()
   const now = useNow()
   const [league, setLeague] = useState<LeagueFilter>('all')
@@ -134,7 +107,6 @@ export function History({ days, types }: { days: ReviewedDay[]; types: TypeRecor
       >
         Today’s games and their picks, then every earlier day. Picks are saved before kickoff and never changed. They get a tick or a cross once the result is in, usually the next morning. The percentage is the chance we gave a pick.
       </PageTitle>
-      {types.length > 0 && <Learning types={types} />}
       {shown.length > 0 ? shown.map((d, i) => <Day key={d.date} day={d} open={i === 0 || i === latest} now={now} tz={timezone} />) : (
         <div className="rounded-2xl border border-line bg-surface px-5 py-14 text-center">
           <p className="font-medium">No saved picks yet</p>

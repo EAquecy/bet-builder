@@ -3,7 +3,10 @@ import type { NextConfig } from 'next'
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async redirects() {
-    return [{ source: '/quant-lab', destination: '/history', permanent: false }]
+    return [
+      { source: '/quant-lab', destination: '/history', permanent: false },
+      { source: '/staking', destination: '/analytics', permanent: false },
+    ]
   },
   async headers() {
     return [

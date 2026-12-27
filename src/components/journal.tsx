@@ -44,7 +44,7 @@ function Charts({ entries, currency }: { entries: JournalEntry[]; currency: stri
                   return active && point ? <TooltipBox title={`Position ${point.n}, ${shortDate(point.date)}`} rows={[{ label: 'Total', value: money(point.total, currency, true) }]} /> : null
                 }} />
                 <ReferenceLine y={0} stroke={COLORS.ref} strokeWidth={1.5} strokeDasharray="6 4" />
-                <Area dataKey="total" stroke={SERIES.quarter} strokeWidth={2} fill={SERIES.quarter} fillOpacity={0.1} isAnimationActive={false} />
+                <Area dataKey="total" stroke={SERIES} strokeWidth={2} fill={SERIES} fillOpacity={0.1} isAnimationActive={false} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -63,7 +63,7 @@ function Charts({ entries, currency }: { entries: JournalEntry[]; currency: stri
                   return active && point ? <TooltipBox title={`Position ${point.n}, ${shortDate(point.date)}`} rows={[{ label: 'Running average', value: points(point.average, 2) }]} /> : null
                 }} />
                 <ReferenceLine y={0} stroke={COLORS.ref} strokeWidth={1.5} strokeDasharray="6 4" />
-                <Line dataKey="average" stroke={SERIES.quarter} strokeWidth={2} dot={false} isAnimationActive={false} />
+                <Line dataKey="average" stroke={SERIES} strokeWidth={2} dot={false} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>

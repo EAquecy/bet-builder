@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { sampleDay } from '@/lib/data/sample'
-import { byType, reviewMatch, tally } from '@/lib/history/review'
+import { byEvent, eventOf, report } from '@/lib/history/analytics'
+import { reviewDay, reviewMatch, tally } from '@/lib/history/review'
 import { finalRows, findFinal, legsFor, savePrediction, settle } from '@/lib/history/settle'
-import { pickDates, readPicks } from '@/lib/history/store'
+import { pickDates, readPicks, readResults } from '@/lib/history/store'
 import type { FinalScore, SavedMatch } from '@/lib/history/types'
 
 vi.mock('server-only', () => ({}))
@@ -80,8 +81,30 @@ describe('review', () => {
   })
   it('judges a kind of pick only after enough matches', () => {
     const m = { ...saved, card: [pick(`result:${home} win`)] }
-    const many = (n: number) => byType([{ date: '2026-12-26', matches: Array.from({ length: n }, () => reviewMatch(m, settle(m, final, []))) }])[0]!.verdict
+    const many = (n: number) => byEvent(Array.from({ length: n }, () => reviewMatch(m, settle(m, final, []))))[0]!.verdict
     expect(many(49)).toBe('early')
     expect(many(50)).toBe('confident')
+  })
+})
+
+describe('analytics', () => {
+  it('names every saved kind of pick', () => {
+    for (const m of pickDates().flatMap((d) => readPicks(d)!.matches)) for (const c of m.card) expect(eventOf(c.id), c.id).not.toBe('Other bets')
+    expect(['goals:o1.5', 'goals:u3.5', 'result:Leeds win', 'result:Leeds or draw', 'homeGoals:Leeds goals u1.5', 'player:Leeds:A Striker', 'player:Leeds:A Striker:fouls1'].map(eventOf)).toEqual(['Total goals over', 'Total goals under', 'Match winner', 'Win or draw', 'One team’s goals under', 'Player to score', 'Player fouls'])
+  })
+  it('counts each marked pick once', () => {
+    const days = pickDates().map((d) => reviewDay(readPicks(d)!, readResults(d)))
+    const { total, events, leagues } = report(days, 'all')
+    const { right, marked } = tally(days.flatMap((d) => d.matches))
+    for (const rows of [[total], events, leagues]) {
+      expect(rows.reduce((a, r) => a + r.marked, 0)).toBe(marked)
+      expect(rows.reduce((a, r) => a + r.right, 0)).toBe(right)
+    }
+  })
+  it('owns up to unlikely picks only when they mostly miss', () => {
+    const m = { ...saved, card: [pick(`player:${home}:A Striker`, 0.4)] }
+    const titles = (goals: number) => report([{ date: '2026-12-26', matches: Array.from({ length: 6 }, () => reviewMatch(m, settle(m, final, [{ ...row, goals }]))) }], 'all').faults.map((f) => f.title)
+    expect(titles(0)).toContain('We put unlikely picks beside likely ones')
+    expect(titles(1)).toEqual([])
   })
 })

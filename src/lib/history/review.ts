@@ -1,4 +1,4 @@
-/** Explains marked predictions: what happened, what went wrong in each match, and which kinds of pick are off overall. */
+/** Explains marked predictions: what happened, what went wrong in each match. */
 import { PLAYER_LINES } from '../data/public/players'
 import type { StatKey } from '../data/public/team-stats'
 import { isGroup, sectionOf } from '../model/markets'
@@ -76,7 +76,7 @@ function actual(id: string, saved: SavedMatch, r: MatchResult): string | null {
 }
 
 /** Chances created count as clearly different from this many expected goals. */
-const CLEAR_XG = 0.4
+export const CLEAR_XG = 0.4
 
 function lessons(saved: SavedMatch, r: MatchResult, picks: readonly ReviewedPick[]): string[] {
   const missed = picks.filter((p) => p.mark === 'wrong')
@@ -91,12 +91,13 @@ function lessons(saved: SavedMatch, r: MatchResult, picks: readonly ReviewedPick
 
   if (scored <= conceded && (['result', 'goals', 'halves'] as const).some((t) => topics.has(t))) {
     const [mine, theirs] = r.xg ? [r.xg[fav], r.xg[1 - fav]!] : [0, 0]
-    const said = `We made ${us} the likelier winner at ${pct(Math.max(ph, pa))}, and they ${scored === conceded ? 'drew' : 'lost'} ${score(r.ft)}.`
+    const sure = Math.max(ph, pa)
+    const said = `We backed ${us} at ${pct(sure)}${sure < 0.55 ? ', little better than a coin flip,' : ''} and they ${scored === conceded ? 'drew' : 'lost'} ${score(r.ft)}.`
     out.push(
       !r.xg ? said
-      : mine - theirs >= CLEAR_XG ? `${said} They created the better chances (${mine.toFixed(1)} expected goals to ${theirs.toFixed(1)}), so this looks more like poor finishing than a bad read.`
-      : theirs - mine >= CLEAR_XG ? `${said} ${them} also created the better chances (${theirs.toFixed(1)} expected goals to ${mine.toFixed(1)}), so we rated ${us} too high.`
-      : `${said} The chances were about even (${mine.toFixed(1)} expected goals to ${theirs.toFixed(1)}), so it was closer than we thought.`,
+      : mine - theirs >= CLEAR_XG ? `${said} They created the better chances (${mine.toFixed(1)} expected goals to ${theirs.toFixed(1)}), so this was poor finishing more than a bad read.`
+      : theirs - mine >= CLEAR_XG ? `${said} ${them} also created the better chances (${theirs.toFixed(1)} expected goals to ${mine.toFixed(1)}), so we got this one wrong: we rated ${us} too high.`
+      : `${said} The chances were about even (${mine.toFixed(1)} expected goals to ${theirs.toFixed(1)}), so we made ${us} look safer than they were.`,
     )
   }
 
@@ -108,7 +109,7 @@ function lessons(saved: SavedMatch, r: MatchResult, picks: readonly ReviewedPick
     out.push(
       created === null ? said
       : Math.abs(created - expected) <= Math.abs(created - total) ? `${said} The chances were worth ${created.toFixed(1)}, close to our estimate, so finishing made the difference.`
-      : `${said} The chances were worth ${created.toFixed(1)}, so our goal estimate was too ${total < expected ? 'high' : 'low'}.`,
+      : `${said} The chances were worth ${created.toFixed(1)}, so our estimate was wrong: too ${total < expected ? 'high' : 'low'}.`,
     )
   } else if (topics.has('halves') && r.ht) {
     const first = r.ht[0] + r.ht[1]
@@ -125,19 +126,16 @@ function lessons(saved: SavedMatch, r: MatchResult, picks: readonly ReviewedPick
     const did = kind === 'player' && r.players[name]
     if (!did) continue
     if (did.minutes < 45) out.push(`${name} played only ${did.minutes} minutes. Our chance assumed a start.`)
-    else if (line === 'goals1') out.push(`${name} had ${countOf(did.onTarget, 'shotsOnTarget')} in ${did.minutes} minutes without scoring. At ${pct(pick.p)}, no goal was the likelier outcome.`)
+    else if (line === 'goals1') out.push(`${name} had ${countOf(did.onTarget, 'shotsOnTarget')} in ${did.minutes} minutes without scoring.${pick.p < 0.5 ? ` We gave this ${pct(pick.p)}, so it was always likelier to miss. Putting it on the card was our choice, not bad luck.` : ''}`)
   }
   for (const [i, n] of (r.reds ?? []).entries()) if (n) out.push(`${names[i]} had ${n === 1 ? 'a player' : `${n} players`} sent off, which no estimate before kickoff can see.`)
   if (!saved.newsChecked) out.push('We had no injury news for this match.')
 
+  const linked = missed.filter((p) => ['result', 'goals', 'halves'].includes(topicOf(p.id))).length
+  if (linked >= 3) out.push(`${linked} of the misses hang on the same thing, how the goals fell. We leaned too much on one idea, so one wrong read sank them together.`)
   const marked = picks.filter((p) => p.mark === 'right' || p.mark === 'wrong')
   const usual = marked.reduce((a, p) => a + 1 - p.p, 0)
-  const spread = Math.sqrt(marked.reduce((a, p) => a + p.p * (1 - p.p), 0))
-  out.push(
-    missed.length <= usual + spread
-      ? `${missed.length} of ${marked.length} missed. Our own chances said to expect about ${usual.toFixed(1)}, so this is normal.`
-      : `${missed.length} of ${marked.length} missed, more than the ${usual.toFixed(1)} our own chances said to expect. Picks in one match often miss together.`,
-  )
+  out.push(`${missed.length} of ${marked.length} missed. By our own chances it should have been about ${usual.toFixed(1)}.`)
   return out
 }
 
@@ -155,33 +153,4 @@ export interface Tally {
 export const tally = (matches: readonly ReviewedMatch[]): Tally => {
   const marks = matches.flatMap((m) => m.picks.map((p) => p.mark))
   return { right: marks.filter((m) => m === 'right').length, marked: marks.filter((m) => m === 'right' || m === 'wrong').length }
-}
-
-export interface TypeRecord extends Tally {
-  name: string
-  /** Average chance we gave these picks. */
-  expected: number
-  verdict: 'early' | 'fine' | 'confident' | 'careful'
-}
-
-const TYPES: [name: string, topics: Topic[]][] = [
-  ['Match result', ['result']], ['Goals', ['goals']], ['Halves', ['halves']], ['Players', ['player']], ['Corners', ['corners']], ['Shots and saves', ['shots', 'shotsOnTarget', 'saves']], ['Offsides', ['offsides']], ['Bookings and fouls', ['cards', 'fouls', 'reds']],
-]
-/** Fewer matches than this say nothing about a kind of pick. */
-export const MIN_MATCHES = 50
-
-/** Compares what we said with what happened, for each kind of pick. Picks in one match move together, so the unit of evidence is the match. */
-export function byType(days: readonly ReviewedDay[]): TypeRecord[] {
-  return TYPES.flatMap(([name, topics]): TypeRecord[] => {
-    const matches = days.flatMap((d) => d.matches).map((m) => m.picks.filter((p) => topics.includes(topicOf(p.id)) && (p.mark === 'right' || p.mark === 'wrong'))).filter((ps) => ps.length)
-    const picks = matches.flat()
-    if (!picks.length) return []
-    const gaps = matches.map((ps) => ps.reduce((a, p) => a + (p.mark === 'right' ? 1 : 0) - p.p, 0))
-    const gap = gaps.reduce((a, x) => a + x, 0)
-    const error = Math.sqrt(gaps.reduce((a, x) => a + x * x, 0))
-    return [{
-      name, marked: picks.length, right: picks.filter((p) => p.mark === 'right').length, expected: picks.reduce((a, p) => a + p.p, 0) / picks.length,
-      verdict: matches.length < MIN_MATCHES ? 'early' : Math.abs(gap) < 2.5 * error ? 'fine' : gap < 0 ? 'confident' : 'careful',
-    }]
-  })
 }
