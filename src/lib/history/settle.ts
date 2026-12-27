@@ -77,7 +77,7 @@ export function finalRows(league: LeagueId, text: string, source: keyof typeof C
 export const confirmedRows = (saved: readonly SavedMatch[], day: ConfirmedDay | null): FinalRow[] =>
   saved.flatMap(({ id, league, home, away, kickoff }) => {
     const found = day?.matches[id]
-    return found ? [{ league, home, away, date: kickoff.slice(0, 10), ft: found.ft, ht: null, xg: null, reds: null, stats: {} }] : []
+    return found ? [{ league, home, away, date: kickoff.slice(0, 10), ft: found.ft, ht: found.ht ?? null, xg: null, reds: null, stats: {} }] : []
   })
 
 /** Sources can date a late kickoff a day apart. A match played later than that was postponed, so its picks stay open. */

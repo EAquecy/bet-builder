@@ -46,10 +46,10 @@ export interface FinalScore {
   run?: Pair[]
 }
 
-/** Final scores looked up in news reports while the free feeds were not in yet. Each needs two reports that agree. */
+/** Final scores, and half-time scores where known, looked up in news reports while the free feeds were not in yet. Each needs two reports that agree. */
 export interface ConfirmedDay {
   date: string
-  matches: Record<string, { ft: Pair; sources: [string, string, ...string[]] }>
+  matches: Record<string, { ft: Pair; ht?: Pair; sources: [string, string, ...string[]] }>
   postponed: Record<string, [string, string, ...string[]]>
 }
 
