@@ -8,6 +8,10 @@ const PLAYER_EVENTS: Record<(typeof PLAYER_LINES)[number]['key'], string> = {
   goals: 'Player to score', involved: 'Player to score or assist', assists: 'Player to assist', shots: 'Player shots', onTarget: 'Player shots on target', fouls: 'Player fouls', cards: 'Player to be booked',
 }
 
+/** Names for the picks made of two parts, one where either part is enough and one that needs both. */
+export const ONE_ENOUGH = 'Picks where one is enough'
+export const BOTH_NEEDED = 'Picks where both must happen'
+
 /** The everyday name for a pick's bet type. */
 export function eventOf(id: string): string {
   const [group = '', ...rest] = id.split(':')
@@ -18,7 +22,7 @@ export function eventOf(id: string): string {
   if (group === 'homeGoals' || group === 'awayGoals') return `One team’s goals ${side}`
   if (group === 'range' || group === 'homeRange' || group === 'awayRange') return 'Goals range, like 1 to 3'
   if (group === 'btts' || group === 'btts2') return 'Both teams to score'
-  if (group === 'mix') return 'Two bets, one must win'
+  if (group === 'mix') return ONE_ENOUGH
   if (group === 'corners' || group === 'cornerRange') return 'Match corners'
   if (group === 'homeCorners' || group === 'awayCorners') return 'One team’s corners'
   if (group === 'cornerHandicap') return 'Corners with a head start'
@@ -31,7 +35,7 @@ export function eventOf(id: string): string {
   if (group === 'saves') return 'Goalkeeper saves'
   if (group === 'offsides') return 'Offsides'
   const section = sectionOf(group)
-  return section === 'Combos' ? 'Two bets, both must win' : section === 'Bookings' ? 'Booking points' : section === 'Halves' ? 'Other half bets' : 'Other bets'
+  return section === 'Combos' ? BOTH_NEEDED : section === 'Bookings' ? 'Booking points' : section === 'Halves' ? 'Other half bets' : 'Other bets'
 }
 
 export type Verdict = 'early' | 'fine' | 'confident' | 'careful'

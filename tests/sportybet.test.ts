@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { pickDates, readPicks } from '@/lib/history/store'
 import { legsFor } from '@/lib/history/settle'
+import { meaning } from '@/lib/model/meaning'
 import { onSportyBet } from '@/lib/sportybet'
 
 vi.mock('server-only', () => ({}))
@@ -39,4 +40,16 @@ describe('SportyBet locations', () => {
     }))
     expect([...new Set(missing)]).toEqual(['saves'])
   })
+})
+
+describe('meaning', () => {
+  it.each([
+    ['mix:Leedso', 'Leeds or over 2.5 goals', 'Right if at least one happens: Leeds win, or there are 3 or more goals.'],
+    ['mix:Drawcs', 'Draw or any clean sheet', 'Right if at least one happens: the match is a draw, or at least one team does not score.'],
+    ['dcGoals:Leeds or drawu4.5', 'Leeds or draw & under 4.5 goals', 'Right only if both happen: Leeds win or draw, and there are 4 goals or fewer.'],
+    ['dcGoals:Leeds or Villao1.5', 'Leeds or Villa & over 1.5 goals', 'Right only if both happen: there is a winner (no draw), and there are 2 or more goals.'],
+    ['resultGoals:Leeds winu1.5', 'Leeds win & under 1.5 goals', 'Right only if both happen: Leeds win, and there is 1 goal or none.'],
+    ['goalsBtts:overgg', 'Goals over 2.5 & GG', 'Right only if both happen: there are 3 or more goals, and both teams score.'],
+  ])('%s', (id, label, text) => expect(meaning(id, label)).toBe(text))
+  it('leaves picks with one part alone', () => expect(meaning('result:Leeds or draw', 'Leeds or draw')).toBeNull())
 })

@@ -4,7 +4,7 @@ import { Check, Minus, X } from 'lucide-react'
 import { useState } from 'react'
 import { leagueName, type LeagueId } from '@/lib/data/types'
 import { pct } from '@/lib/format'
-import { MIN_MATCHES, MIN_PICKS, MODERATE, MOSTLY_RIGHT, type EventRecord, type Fault, type Report, type Verdict } from '@/lib/history/analytics'
+import { BOTH_NEEDED, MIN_MATCHES, MIN_PICKS, MODERATE, MOSTLY_RIGHT, ONE_ENOUGH, type EventRecord, type Fault, type Report, type Verdict } from '@/lib/history/analytics'
 import { Badge, PageTitle, Panel, Stat, Tip, cx, type Tone } from './ui'
 
 const GROUPS = [
@@ -93,6 +93,7 @@ export function Analytics({ reports }: { reports: (Report & { id: LeagueId | 'al
   const { total, events, leagues, faults } = shown
   const sorted = events.filter((e) => e.marked >= MIN_PICKS)
   const few = events.filter((e) => e.marked < MIN_PICKS)
+  const twoPart = sorted.some((e) => e.name === ONE_ENOUGH || e.name === BOTH_NEEDED)
   return (
     <>
       <PageTitle
@@ -130,6 +131,16 @@ export function Analytics({ reports }: { reports: (Report & { id: LeagueId | 'al
               )
             })}
           </div>
+          {twoPart && (
+            <div className="mt-5 border-t border-line pt-4 text-sm text-mute">
+              <h3 className="text-lg leading-tight text-ink">Picks with two parts</h3>
+              <p className="mt-1 max-w-prose">Each of these is one pick, not two bets. Take Barry Town 0:2 Penybont on 26 December.</p>
+              <ul className="mt-2 max-w-prose space-y-2">
+                <li><span className="font-semibold text-ink">One is enough:</span> “Penybont or over 2.5 goals” was right. There were only 2 goals, but Penybont won.</li>
+                <li><span className="font-semibold text-ink">Both must happen:</span> “Barry Town or Penybont &amp; over 1.5 goals” was right. One of the teams won, and there were 2 goals. With only 1 goal it would have been wrong.</li>
+              </ul>
+            </div>
+          )}
         </Panel>
 
         {leagues.length > 1 && <Panel title="How often each league came in" note={<Said />}><div className="sm:hidden"><BarChart records={[...leagues].sort((a, b) => rateOf(b) - rateOf(a))} fill="bg-info" /></div><LeagueColumns leagues={leagues} /></Panel>}

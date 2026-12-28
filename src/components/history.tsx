@@ -6,6 +6,7 @@ import { kickoffTime, slateTitle } from '@/lib/data/dates'
 import { statusAt } from '@/lib/data/status'
 import { LEAGUES, leagueName } from '@/lib/data/types'
 import { pct } from '@/lib/format'
+import { meaning } from '@/lib/model/meaning'
 import { tally, type ReviewedDay, type ReviewedMatch, type ReviewedPick } from '@/lib/history/review'
 import { useApp, type LeagueFilter } from './app-state'
 import { useNow } from './use-now'
@@ -20,6 +21,7 @@ const MARKS = {
 
 function Pick({ pick }: { pick: ReviewedPick }) {
   const { icon: Icon, text, className } = MARKS[pick.mark ?? 'open']
+  const means = meaning(pick.id, pick.label)
   return (
     <li className="flex items-start gap-2.5 py-1.5">
       <span className={cx('mt-0.5 grid size-5 shrink-0 place-items-center rounded-full', className)} title={text}>
@@ -27,6 +29,7 @@ function Pick({ pick }: { pick: ReviewedPick }) {
       </span>
       <span className="min-w-0 flex-1 leading-snug">
         <span className="block text-[0.9375rem] font-semibold">{pick.label}</span>
+        {means && <span className="block text-xs text-mute">{means}</span>}
         {pick.actual && <span className="block text-xs text-mute">{pick.actual[0]!.toUpperCase() + pick.actual.slice(1)}</span>}
       </span>
       <span className="num mt-0.5 text-sm text-mute"><span className="sr-only">We said </span>{pct(pick.p, 0)}</span>

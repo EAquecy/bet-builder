@@ -8,6 +8,7 @@ import { timesUsual, type Analysis } from '@/lib/model/analyse'
 import { priceCard, type Price } from '@/lib/model/price-card'
 import { matchKits } from '@/lib/kits'
 import { pct } from '@/lib/format'
+import { meaning } from '@/lib/model/meaning'
 import { onSportyBet } from '@/lib/sportybet'
 import { Badge, Tip, cx } from '../ui'
 import { Shirt } from '../kit'
@@ -24,7 +25,7 @@ export const box = 'size-4 shrink-0 accent-pos'
 /** The result, total goals, a side's goals and corners, which most people look for first. The rest open on request, which keeps a full Saturday short enough to scan. */
 const FIRST = 4
 
-/** Says where the same bet is on SportyBet. */
+/** Says what a two-part pick needs, and where the same bet is on SportyBet. */
 function Where({ id, label, why, match }: { id: string; label: string; why?: string; match: Match }) {
   const at = onSportyBet(id, match.home.short, match.away.short)
   const place = at ? (
@@ -34,9 +35,11 @@ function Where({ id, label, why, match }: { id: string; label: string; why?: str
       {at.note && <span className="mt-1 block">{at.note}</span>}
     </>
   ) : 'We have not seen this bet on SportyBet yet.'
-  const text = why ? <>{place}<span className="mt-1.5 block border-t border-edge pt-1.5">{why}</span></> : place
+  const means = meaning(id, label)
+  const found = why ? <>{place}<span className="mt-1.5 block border-t border-edge pt-1.5">{why}</span></> : place
+  const text = means ? <>{means}<span className="mt-1.5 mb-0.5 block border-t border-edge pt-1.5 font-semibold text-ink">On SportyBet</span>{found}</> : found
   return (
-    <Tip title="On SportyBet" text={text} label={`Where to find ${label} on SportyBet`} className="grid w-6 shrink-0 cursor-help place-items-center text-faint hover:text-pos">
+    <Tip title={means ? 'What it means' : 'On SportyBet'} text={text} label={`${means ? `What ${label} means, and where` : `Where`} to find ${means ? 'it' : label} on SportyBet`} className="grid w-6 shrink-0 cursor-help place-items-center text-faint hover:text-pos">
       <Info size={14} aria-hidden />
     </Tip>
   )

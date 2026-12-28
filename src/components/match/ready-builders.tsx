@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { kickoffTime, shiftDate, slateTitle } from '@/lib/data/dates'
 import { LEAGUES } from '@/lib/data/types'
 import { pct } from '@/lib/format'
+import { meaning } from '@/lib/model/meaning'
 import { priceCard, type Price } from '@/lib/model/price-card'
 import { singlePick, slipStays, slipTotal, type SinglePick } from '@/lib/model/ready'
 import { repositories, type SlipMarks } from '@/lib/storage'
@@ -141,6 +142,7 @@ const Game = ({ row, tz }: { row: SlateRow; tz: string }) => <>{vs(row)}, {kicko
 const chance = (p: number) => (p < 0.01 ? 'under 1%' : pct(p, 0))
 
 function PickRow({ pick: x, row, tz, price, on, toggle }: { pick: SinglePick; row: SlateRow; tz: string; price: Price; on: boolean; toggle: () => void }) {
+  const means = meaning(x.id, x.label)
   return (
     <li className="py-0.5">
       <label className={cx('flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm leading-tight hover:bg-canvas', !on && 'opacity-60')}>
@@ -148,6 +150,7 @@ function PickRow({ pick: x, row, tz, price, on, toggle }: { pick: SinglePick; ro
         <span className="min-w-0 flex-1">
           <span className="mb-0.5 block text-xs text-mute"><Game row={row} tz={tz} /></span>
           <span className="block font-medium">{x.label}</span>
+          {means && <span className="mt-0.5 block text-xs text-mute">{means}</span>}
         </span>
         <span className="num text-xs text-mute"><span className="sr-only">Chance </span>{pct(x.p, 0)}</span>
         <Odds price={price} className="w-12 text-right font-semibold" />
