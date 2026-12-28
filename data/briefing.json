@@ -1,453 +1,191 @@
 {
- "date": "2026-12-27",
- "checkedAt": "2026-12-27T07:37:11Z",
- "matches": [
-  {
-   "league": "epl",
-   "home": "Coventry",
-   "away": "Chelsea",
-   "kickoff": "2026-12-27T14:00:00Z",
-   "teamNews": {
-    "home": [
-     {
-      "player": "Haji Wright",
-      "position": "ST",
-      "status": "out",
-      "reason": "Fitness after thigh injury",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Taiwo Awoniyi",
-      "position": "ST",
-      "status": "out",
-      "reason": "Ankle",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Josh Eccles",
-      "position": "CM",
-      "status": "out",
-      "reason": "Ankle",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Luke Woolfenden",
-      "position": "CB",
-      "status": "out",
-      "reason": "Knee",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Jack Rudoni",
-      "position": "AM",
-      "status": "doubtful",
-      "reason": "Calf",
-      "severity": "Starter"
-     }
-    ],
-    "away": [
-     {
-      "player": "Levi Colwill",
-      "position": "CB",
-      "status": "out",
-      "reason": "Suspended",
-      "severity": "Starter"
-     },
-     {
-      "player": "Reece James",
-      "position": "RB",
-      "status": "out",
-      "reason": "Knee",
-      "severity": "Starter"
-     },
-     {
-      "player": "Jorrel Hato",
-      "position": "LB",
-      "status": "out",
-      "reason": "Back",
-      "severity": "Rotation"
-     },
-     {
-      "player": "Aaron Anselmino",
-      "position": "CB",
-      "status": "out",
-      "reason": "Thigh",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Emmanuel Emegha",
-      "position": "ST",
-      "status": "out",
-      "reason": "Hamstring",
-      "severity": "Rotation"
-     },
-     {
-      "player": "Jamie Gittens",
-      "position": "LW",
-      "status": "doubtful",
-      "reason": "Fitness",
-      "severity": "Rotation"
-     }
-    ]
-   },
-   "sources": [
-    "https://www.si.com/soccer/coventry-vs-chelsea-predicted-lineups-premier-league-12-27-26",
-    "https://thefalse9.com/2026/12/coventry-city-vs-chelsea-lineups-team-news-colwill-rudoni-27-december.html",
-    "https://www.squawka.com/us/epl-premier-league/premier-league-injuries-and-suspensions/"
-   ]
-  },
-  {
-   "league": "epl",
-   "home": "Man United",
-   "away": "Nottingham Forest",
-   "kickoff": "2026-12-27T16:30:00Z",
-   "teamNews": {
-    "home": [
-     {
-      "player": "Manuel Ugarte",
-      "position": "DM",
-      "status": "out",
-      "reason": "Knee",
-      "severity": "Rotation"
-     },
-     {
-      "player": "Benjamin Sesko",
-      "position": "ST",
-      "status": "out",
-      "reason": "Shin",
-      "severity": "Starter"
-     },
-     {
-      "player": "Carlos Baleba",
-      "position": "CM",
-      "status": "out",
-      "reason": "Thigh",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Leny Yoro",
-      "position": "CB",
-      "status": "out",
-      "reason": "Thigh",
-      "severity": "Rotation"
-     },
-     {
-      "player": "Lisandro Martinez",
-      "position": "CB",
-      "status": "doubtful",
-      "reason": "Knock",
-      "severity": "Starter"
-     },
-     {
-      "player": "Matthijs de Ligt",
-      "position": "CB",
-      "status": "doubtful",
-      "reason": "Knock",
-      "severity": "Starter"
-     },
-     {
-      "player": "Bryan Mbeumo",
-      "position": "RW",
-      "status": "doubtful",
-      "reason": "Ankle",
-      "severity": "Starter"
-     }
-    ],
-    "away": [
-     {
-      "player": "Nicolo Savona",
-      "position": "RB",
-      "status": "out",
-      "reason": "Knee",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Chris Wood",
-      "position": "ST",
-      "status": "out",
-      "reason": "Thigh",
-      "severity": "Unrated"
-     },
-     {
-      "player": "James McAtee",
-      "position": "AM",
-      "status": "doubtful",
-      "reason": "Thigh",
-      "severity": "Rotation"
-     },
-     {
-      "player": "Nicolas Dominguez",
-      "position": "CM",
-      "status": "doubtful",
-      "reason": "Thigh",
-      "severity": "Rotation"
-     }
-    ]
-   },
-   "sources": [
-    "https://www.sportsmole.co.uk/football/man-utd/injury-news/team-news/man-united-vs-nottingham-forest-injury-suspension-list-predicted-xis_611818.html"
-   ]
-  },
-  {
-   "league": "epl",
-   "home": "Crystal Palace",
-   "away": "Arsenal",
-   "kickoff": "2026-12-27T19:00:00Z",
-   "teamNews": {
-    "home": [
-     {
-      "player": "Chadi Riad",
-      "position": "CB",
-      "status": "out",
-      "reason": "Knee",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Honest Ahanor",
-      "position": null,
-      "status": "out",
-      "reason": "Thigh",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Jean-Philippe Mateta",
-      "position": "ST",
-      "status": "out",
-      "reason": "Thigh",
-      "severity": "Starter"
-     },
-     {
-      "player": "Quinten Timber",
-      "position": "CM",
-      "status": "out",
-      "reason": "Ankle",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Ben Chilwell",
-      "position": "LB",
-      "status": "out",
-      "reason": "Calf",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Ismaila Sarr",
-      "position": "RW",
-      "status": "out",
-      "reason": "Groin",
-      "severity": "Starter"
-     },
-     {
-      "player": "Cheick Doucoure",
-      "position": "CM",
-      "status": "out",
-      "reason": "Undisclosed",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Jorgen Strand Larsen",
-      "position": "ST",
-      "status": "doubtful",
-      "reason": "Ankle",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Tyrick Mitchell",
-      "position": "LB",
-      "status": "doubtful",
-      "reason": "Knee",
-      "severity": "Starter"
-     },
-     {
-      "player": "Walter Benitez",
-      "position": "GK",
-      "status": "doubtful",
-      "reason": "Muscle",
-      "severity": "Rotation"
-     },
-     {
-      "player": "Jaydee Canvot",
-      "position": "CB",
-      "status": "doubtful",
-      "reason": "Illness",
-      "severity": "Unrated"
-     }
-    ],
-    "away": [
-     {
-      "player": "Bukayo Saka",
-      "position": "RW",
-      "status": "out",
-      "reason": "Thigh",
-      "severity": "Critical Spine"
-     }
-    ]
-   },
-   "sources": [
-    "https://www.sportsmole.co.uk/football/arsenal/injury-news/team-news/crystal-palace-vs-arsenal-injury-suspension-list-predicted-xis_611817.html"
-   ]
-  },
-  {
-   "league": "scotland",
-   "home": "Hearts",
-   "away": "Hibernian",
-   "kickoff": "2026-12-27T12:00:00Z",
-   "teamNews": {
-    "home": [
-     {
-      "player": "Craig Halkett",
-      "position": "CB",
-      "status": "out",
-      "reason": "Achilles",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Stephen Kingsley",
-      "position": "LB",
-      "status": "doubtful",
-      "reason": "Hamstring",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Harry Milne",
-      "position": "LB",
-      "status": "out",
-      "reason": "Knee",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Calvin Miller",
-      "position": null,
-      "status": "out",
-      "reason": "Knee",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Blair Spittal",
-      "position": "CM",
-      "status": "doubtful",
-      "reason": "Fitness",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Ageu",
-      "position": null,
-      "status": "out",
-      "reason": "Calf",
-      "severity": "Unrated"
-     }
-    ],
-    "away": [
-     {
-      "player": "Rocky Bushiri",
-      "position": "CB",
-      "status": "out",
-      "reason": "Achilles",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Kanayochukwu Megwa",
-      "position": null,
-      "status": "out",
-      "reason": "Thigh",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Felix Passlack",
-      "position": null,
-      "status": "doubtful",
-      "reason": "Hamstring",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Nathan Lowe",
-      "position": "ST",
-      "status": "out",
-      "reason": "Foot",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Ante Suto",
-      "position": null,
-      "status": "out",
-      "reason": "Groin",
-      "severity": "Unrated"
-     }
-    ]
-   },
-   "sources": [
-    "https://sports.yahoo.com/soccer/articles/hearts-v-hibernian-team-news-121347441.html",
-    "https://www.sportsmole.co.uk/football/hearts/edinburgh-derby/preview/hearts-vs-hibernian-prediction-team-news-lineups_611816.html",
-    "https://dave.sport/news/hearts-vs-hibs-injury-news/"
-   ],
-   "coaches": {
-    "home": "Wouter Vrancken",
-    "away": "Marink Reedijk"
-   }
-  },
-  {
-   "league": "ligaportugal",
-   "home": "Santa Clara",
-   "away": "Estrela da Amadora",
-   "kickoff": "2026-12-27T15:30:00Z",
-   "teamNews": {
-    "home": [
-     {
-      "player": "Lucas Soares",
-      "position": null,
-      "status": "out",
-      "reason": "Muscle",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Tomas Araujo",
-      "position": null,
-      "status": "out",
-      "reason": "Knee",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Goncalo Paciencia",
-      "position": "ST",
-      "status": "out",
-      "reason": "Injured in the last match",
-      "severity": "Unrated"
-     }
-    ],
-    "away": [
-     {
-      "player": "Gueladan Doue",
-      "position": null,
-      "status": "out",
-      "reason": "Suspended",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Abraham Marcus",
-      "position": null,
-      "status": "out",
-      "reason": "Muscle",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Max Scholze",
-      "position": null,
-      "status": "out",
-      "reason": "Undisclosed",
-      "severity": "Unrated"
-     },
-     {
-      "player": "Jeremy Arevalo",
-      "position": null,
-      "status": "out",
-      "reason": "Back",
-      "severity": "Unrated"
-     }
-    ]
-   },
-   "sources": [
-    "https://www.sportsmole.co.uk/football/santa-clara/preview/santa-clara-vs-estrela-amadora-prediction-team-news-lineups_611809.html"
-   ]
-  }
- ]
+  "date": "2026-12-28",
+  "checkedAt": "2026-12-28T07:37:32Z",
+  "matches": [
+    {
+      "league": "ligaportugal",
+      "home": "Marítimo",
+      "away": "Braga",
+      "kickoff": "2026-12-28T18:00:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Jesús Santiago Pérez",
+            "position": null,
+            "status": "out",
+            "reason": "Knee",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Ibrahim Alani",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Fitness",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Raphael Guzzo",
+            "position": "CM",
+            "status": "doubtful",
+            "reason": "Fitness",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Jonas Wind",
+            "position": "ST",
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Sikou Niakaté",
+            "position": "CB",
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Gustaf Lagerbielke",
+            "position": "CB",
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Adrian Barišić",
+            "position": "CB",
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Tommy Marques",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "coaches": {
+        "home": "João Pereira",
+        "away": "Franclim Carvalho"
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/maritimo/preview/maritimo-vs-braga-prediction-team-news-lineups_611849.html",
+        "https://insights.betfred.com/football/fixtures/28-12-2026/"
+      ]
+    },
+    {
+      "league": "ligaportugal",
+      "home": "Gil Vicente",
+      "away": "Arouca",
+      "kickoff": "2026-12-28T18:45:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Marvin Elimbi",
+            "position": null,
+            "status": "out",
+            "reason": "Muscle",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Arthur Tchaptchet",
+            "position": null,
+            "status": "out",
+            "reason": "Hamstring",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Antonio Espigares",
+            "position": "CB",
+            "status": "doubtful",
+            "reason": "Knee",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Pedro Santos",
+            "position": null,
+            "status": "out",
+            "reason": "Expected to miss out",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Miguel Puche",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Tiago Esgaio",
+            "position": "RB",
+            "status": "doubtful",
+            "reason": "Missed the last match",
+            "severity": "Starter"
+          }
+        ]
+      },
+      "coaches": {
+        "away": "Vítor Severino"
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/gil-vicente/preview/gil-vicente-vs-arouca-prediction-team-news-lineups_611834.html",
+        "https://thefootballfaithful.com/gil-vicente-vs-arouca-prediction-odds-28-12-2026/",
+        "https://insights.betfred.com/football/fixtures/28-12-2026/"
+      ]
+    },
+    {
+      "league": "ligaportugal",
+      "home": "Porto",
+      "away": "Nacional",
+      "kickoff": "2026-12-28T20:45:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Santiago Giménez",
+            "position": "ST",
+            "status": "out",
+            "reason": "Ankle",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Vasco Sousa",
+            "position": "CM",
+            "status": "doubtful",
+            "reason": "Returning from a broken leg",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Léo Santos",
+            "position": "CB",
+            "status": "out",
+            "reason": "Knee",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Filipe Soares",
+            "position": "CM",
+            "status": "doubtful",
+            "reason": "Just back in the squad",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "coaches": {
+        "away": "João Henriques"
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/porto/preview/porto-vs-nacional-prediction-team-news-lineups_611836.html",
+        "https://insights.betfred.com/football/fixtures/28-12-2026/"
+      ]
+    }
+  ]
 }
