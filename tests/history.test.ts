@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { sampleDay } from '@/lib/data/sample'
-import { byEvent, eventOf, report } from '@/lib/history/analytics'
+import { SCORER, byEvent, eventOf, report } from '@/lib/history/analytics'
 import { reviewDay, reviewMatch, tally } from '@/lib/history/review'
 import { finalRows, findFinal, legsFor, savePrediction, settle } from '@/lib/history/settle'
 import { pickDates, readPicks, readResults } from '@/lib/history/store'
@@ -89,8 +89,8 @@ describe('review', () => {
 
 describe('analytics', () => {
   it('names every saved kind of pick', () => {
-    for (const m of pickDates().flatMap((d) => readPicks(d)!.matches)) for (const c of m.card) expect(eventOf(c.id), c.id).not.toBe('Other bets')
-    expect(['goals:o1.5', 'goals:u3.5', 'result:Leeds win', 'result:Leeds or draw', 'homeGoals:Leeds goals u1.5', 'player:Leeds:A Striker', 'player:Leeds:A Striker:fouls1'].map(eventOf)).toEqual(['Total goals over', 'Total goals under', 'Match winner', 'Win or draw', 'One team’s goals under', 'Player to score', 'Player fouls'])
+    for (const m of pickDates().flatMap((d) => readPicks(d)!.matches)) for (const c of m.card) expect(eventOf(c.id, m.home, m.away), c.id).not.toBe('Not seen on SportyBet')
+    expect(['goals:o1.5', 'goals:u3.5', 'result:Leeds win', 'result:Leeds or draw', 'homeGoals:Leeds goals u1.5', 'player:Leeds:A Striker', 'player:Leeds:A Striker:fouls1', 'mix:Leedso'].map((id) => eventOf(id, 'Leeds', 'Everton'))).toEqual(['Over/Under', 'Over/Under', '1X2', 'Double Chance', 'Home Team Over/Under', SCORER, 'Player Fouls', 'Home Team or Over 2.5'])
   })
   it('counts each marked pick once', () => {
     const days = pickDates().map((d) => reviewDay(readPicks(d)!, readResults(d)))

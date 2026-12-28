@@ -4,7 +4,7 @@ import { Check, Minus, X } from 'lucide-react'
 import { useState } from 'react'
 import { leagueName, type LeagueId } from '@/lib/data/types'
 import { pct } from '@/lib/format'
-import { BOTH_NEEDED, MIN_MATCHES, MIN_PICKS, MODERATE, MOSTLY_RIGHT, ONE_ENOUGH, type EventRecord, type Fault, type Report, type Verdict } from '@/lib/history/analytics'
+import { MIN_MATCHES, MIN_PICKS, MODERATE, MOSTLY_RIGHT, type EventRecord, type Fault, type Report, type Verdict } from '@/lib/history/analytics'
 import { Badge, PageTitle, Panel, Stat, Tip, cx, type Tone } from './ui'
 
 const GROUPS = [
@@ -18,6 +18,8 @@ const VERDICT: Record<Exclude<Verdict, 'early'>, { text: string; tone: Tone }> =
 }
 const KINDS: Record<Fault['kind'], { text: string; tone: Tone }> = { ours: { text: 'Our choice', tone: 'neg' }, misread: { text: 'We misjudged', tone: 'warn' }, mixed: { text: 'Part luck', tone: 'plain' } }
 
+/** Right and wrong counts, as in "25 right, 6 wrong". */
+const score = (r: EventRecord) => `${r.right} right, ${r.marked - r.right} wrong`
 const rateOf = (r: EventRecord) => r.right / r.marked
 
 const TICKS = [0, 25, 50, 75, 100]
@@ -28,10 +30,10 @@ function Bar({ record, fill }: { record: EventRecord; fill: string }) {
   const rate = rateOf(record)
   return (
     <li>
-      <Tip title={record.name} text={`${record.right} of ${record.marked} came in, which is ${pct(rate, 0)}. We said ${pct(record.expected, 0)} on average.`} className={cx(COLUMNS, 'relative w-full py-1.5 text-left')}>
+      <Tip title={record.name} text={<Details record={record} />} className={cx(COLUMNS, 'relative w-full py-1.5 text-left')}>
         <span className="min-w-0 text-[0.8125rem] leading-tight font-semibold">
           {record.name}
-          <span className="block text-xs font-normal text-mute">{record.right} of {record.marked}</span>
+          <span className="block text-xs font-normal text-mute">{score(record)}</span>
           {record.verdict !== 'early' && <Badge tone={VERDICT[record.verdict].tone}>{VERDICT[record.verdict].text}</Badge>}
         </span>
         <span className="relative block h-6">
@@ -41,6 +43,15 @@ function Bar({ record, fill }: { record: EventRecord; fill: string }) {
         <span className="num text-right text-sm font-semibold">{pct(rate, 0)}</span>
       </Tip>
     </li>
+  )
+}
+
+function Details({ record }: { record: EventRecord }) {
+  return (
+    <>
+      {score(record)}. We said {pct(record.expected, 0)} on average.
+      {record.options.length > 1 && <span className="mt-1.5 block border-t border-edge pt-1.5">{record.options.map((o) => <span key={o.name} className="flex justify-between gap-3"><span>{o.name}</span><span className="num">{o.right} of {o.marked}</span></span>)}</span>}
+    </>
   )
 }
 
@@ -93,7 +104,6 @@ export function Analytics({ reports }: { reports: (Report & { id: LeagueId | 'al
   const { total, events, leagues, faults } = shown
   const sorted = events.filter((e) => e.marked >= MIN_PICKS)
   const few = events.filter((e) => e.marked < MIN_PICKS)
-  const twoPart = sorted.some((e) => e.name === ONE_ENOUGH || e.name === BOTH_NEEDED)
   return (
     <>
       <PageTitle
@@ -104,7 +114,7 @@ export function Analytics({ reports }: { reports: (Report & { id: LeagueId | 'al
           </select>
         )}
       >
-        Which kinds of pick we get right, and which we get wrong, from every marked pick in Prediction History.
+        How we did on each SportyBet event, from every marked pick in Prediction History.
       </PageTitle>
       <div className="space-y-5">
         <Panel>
@@ -118,7 +128,7 @@ export function Analytics({ reports }: { reports: (Report & { id: LeagueId | 'al
           </div>
         </Panel>
 
-        <Panel title="How often each bet type came in" note={<>Shown in percent. Tap a bar for its figures. <Said /></>}>
+        <Panel title="How we did on each event" note={<>SportyBet’s names, with the percentage we got right. Tap one to see its options. <Said /></>}>
           <div className="grid items-start gap-x-8 gap-y-6 xl:grid-cols-3">
             {GROUPS.map(({ title, note, icon: Icon, chip, bar, from, to }) => {
               const rows = sorted.filter((e) => rateOf(e) >= from && rateOf(e) < to).sort((a, b) => rateOf(b) - rateOf(a) || b.marked - a.marked)
@@ -131,16 +141,6 @@ export function Analytics({ reports }: { reports: (Report & { id: LeagueId | 'al
               )
             })}
           </div>
-          {twoPart && (
-            <div className="mt-5 border-t border-line pt-4 text-sm text-mute">
-              <h3 className="text-lg leading-tight text-ink">Picks with two parts</h3>
-              <p className="mt-1 max-w-prose">Each of these is one pick, not two bets. Take Barry Town 0:2 Penybont on 26 December.</p>
-              <ul className="mt-2 max-w-prose space-y-2">
-                <li><span className="font-semibold text-ink">One is enough:</span> “Penybont or over 2.5 goals” was right. There were only 2 goals, but Penybont won.</li>
-                <li><span className="font-semibold text-ink">Both must happen:</span> “Barry Town or Penybont &amp; over 1.5 goals” was right. One of the teams won, and there were 2 goals. With only 1 goal it would have been wrong.</li>
-              </ul>
-            </div>
-          )}
         </Panel>
 
         {leagues.length > 1 && <Panel title="How often each league came in" note={<Said />}><div className="sm:hidden"><BarChart records={[...leagues].sort((a, b) => rateOf(b) - rateOf(a))} fill="bg-info" /></div><LeagueColumns leagues={leagues} /></Panel>}
@@ -159,8 +159,8 @@ export function Analytics({ reports }: { reports: (Report & { id: LeagueId | 'al
         )}
 
         {few.length > 0 && (
-          <Panel title="Too few to sort" note={`Fewer than ${MIN_PICKS} marked picks so far.`}>
-            <ul className="divide-y divide-line text-sm">{few.map((e) => <li key={e.name} className="flex justify-between gap-3 py-2"><span>{e.name}</span><span className="num text-mute">{e.right} of {e.marked} right</span></li>)}</ul>
+          <Panel title="Events with few picks so far" note={`Fewer than ${MIN_PICKS} marked picks each, too few to call right or wrong.`}>
+            <ul className="grid gap-x-8 text-sm sm:grid-cols-2 xl:grid-cols-3">{few.map((e) => <li key={e.name} className="flex justify-between gap-3 border-t border-line py-2"><span className="min-w-0 font-semibold">{e.name}<span className="block text-xs font-normal text-mute">{score(e)}</span></span><span className="num font-semibold">{pct(rateOf(e), 0)}</span></li>)}</ul>
           </Panel>
         )}
       </div>

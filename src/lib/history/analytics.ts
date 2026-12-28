@@ -1,42 +1,24 @@
 /** Which kinds of pick come in and which do not, and an honest account of the misses. */
-import { PLAYER_LINES } from '../data/public/players'
 import { LEAGUES, leagueName, type LeagueId } from '../data/types'
-import { isGroup, sectionOf } from '../model/markets'
+import { onSportyBet } from '../sportybet'
 import { CLEAR_XG, tally, type ReviewedDay, type ReviewedMatch, type ReviewedPick, type Tally } from './review'
 
-const PLAYER_EVENTS: Record<(typeof PLAYER_LINES)[number]['key'], string> = {
-  goals: 'Player to score', involved: 'Player to score or assist', assists: 'Player to assist', shots: 'Player shots', onTarget: 'Player shots on target', fouls: 'Player fouls', cards: 'Player to be booked',
+/** SportyBet's own name for a pick's market. Where SportyBet puts the club's name, this says Home Team or Away Team, so matches can be counted together. */
+export function eventOf(id: string, home: string, away: string): string {
+  const market = onSportyBet(id, home, away)?.path.at(-2)
+  if (!market) return 'Not seen on SportyBet'
+  return market.replace(`${home} Over/Under`, 'Home Team Over/Under').replace(`${away} Over/Under`, 'Away Team Over/Under')
 }
 
-/** Names for the picks made of two parts, one where either part is enough and one that needs both. */
-export const ONE_ENOUGH = 'Picks where one is enough'
-export const BOTH_NEEDED = 'Picks where both must happen'
-
-/** The everyday name for a pick's bet type. */
-export function eventOf(id: string): string {
-  const [group = '', ...rest] = id.split(':')
-  const side = /(^|\s)u\d/.test(rest.join(':')) ? 'under' : 'over'
-  if (group === 'player') return PLAYER_EVENTS[PLAYER_LINES.find((l) => l.id === (rest[2] ?? 'goals1'))?.key ?? 'goals']
-  if (group === 'result') return id.endsWith(' or draw') ? 'Win or draw' : / or /.test(id) ? 'Either team to win' : 'Match winner'
-  if (group === 'goals') return `Total goals ${side}`
-  if (group === 'homeGoals' || group === 'awayGoals') return `One team’s goals ${side}`
-  if (group === 'range' || group === 'homeRange' || group === 'awayRange') return 'Goals range, like 1 to 3'
-  if (group === 'btts' || group === 'btts2') return 'Both teams to score'
-  if (group === 'mix') return ONE_ENOUGH
-  if (group === 'corners' || group === 'cornerRange') return 'Match corners'
-  if (group === 'homeCorners' || group === 'awayCorners') return 'One team’s corners'
-  if (group === 'cornerHandicap') return 'Corners with a head start'
-  if (group === 'cornerResult') return 'Most corners'
-  if (group === 'shots' || group === 'shotsOnTarget') return 'Match and team shots'
-  if (group === 'handicap' || group === 'dnb') return 'Team with a head start'
-  if (group.startsWith('half1')) return 'First half bets'
-  if (group.startsWith('half2')) return 'Second half bets'
-  if (!isGroup(group)) return 'Other bets'
-  if (group === 'saves') return 'Goalkeeper saves'
-  if (group === 'offsides') return 'Offsides'
-  const section = sectionOf(group)
-  return section === 'Combos' ? BOTH_NEEDED : section === 'Bookings' ? 'Booking points' : section === 'Halves' ? 'Other half bets' : 'Other bets'
+/** The option inside the market, without club or player names. */
+function optionOf(id: string, home: string, away: string): string {
+  const option = onSportyBet(id, home, away)?.path.at(-1) ?? ''
+  if (id.startsWith('player:')) return option.slice(option.lastIndexOf(', ') + 2)
+  return option.replace(/^(Home|Away) \(.*\)$/, '$1').replace(/^.*’s goalkeeper, /, '')
 }
+
+/** SportyBet's name for a goalscorer pick. */
+export const SCORER = 'Player goals (incl. overtime)'
 
 export type Verdict = 'early' | 'fine' | 'confident' | 'careful'
 export interface EventRecord extends Tally {
@@ -44,6 +26,8 @@ export interface EventRecord extends Tally {
   /** Average chance we gave these picks. */
   expected: number
   matches: number
+  /** Results for each option inside the market, such as Over 1.5. */
+  options: { name: string; right: number; marked: number }[]
   verdict: Verdict
 }
 
@@ -65,16 +49,24 @@ function record(name: string, groups: ReviewedPick[][]): EventRecord {
   const gap = gaps.reduce((a, x) => a + x, 0)
   const error = Math.sqrt(gaps.reduce((a, x) => a + x * x, 0))
   return {
-    name, matches: matches.length, marked: picks.length, right: picks.filter((p) => p.mark === 'right').length, expected: picks.reduce((a, p) => a + p.p, 0) / Math.max(1, picks.length),
+    name, options: [], matches: matches.length, marked: picks.length, right: picks.filter((p) => p.mark === 'right').length, expected: picks.reduce((a, p) => a + p.p, 0) / Math.max(1, picks.length),
     verdict: matches.length < MIN_MATCHES ? 'early' : Math.abs(gap) < 2.5 * error ? 'fine' : gap < 0 ? 'confident' : 'careful',
   }
 }
 
 /** Every kind of pick with at least one mark, those with the most right answers first. */
 export function byEvent(matches: readonly ReviewedMatch[]): EventRecord[] {
-  const picks = matches.map((m) => m.picks.filter(counted))
-  const names = [...new Set(picks.flat().map((p) => eventOf(p.id)))]
-  return names.map((name) => record(name, picks.map((ps) => ps.filter((p) => eventOf(p.id) === name)))).sort((a, b) => b.right - a.right || rate(b) - rate(a))
+  const groups = matches.map((m) => Map.groupBy(m.picks.filter(counted), (p) => eventOf(p.id, m.saved.home, m.saved.away)))
+  const names = [...new Set(groups.flatMap((g) => [...g.keys()]))]
+  return names.map((name) => {
+    const options = new Map<string, Tally>()
+    matches.forEach((m, i) => groups[i]!.get(name)?.forEach((p) => {
+      const key = optionOf(p.id, m.saved.home, m.saved.away)
+      const { right, marked } = options.get(key) ?? { right: 0, marked: 0 }
+      options.set(key, { right: right + (p.mark === 'right' ? 1 : 0), marked: marked + 1 })
+    }))
+    return { ...record(name, groups.map((g) => g.get(name) ?? [])), options: [...options].map(([option, t]) => ({ name: option, ...t })).sort((a, b) => b.marked - a.marked) }
+  }).sort((a, b) => b.right - a.right || rate(b) - rate(a))
 }
 
 export interface Fault {
@@ -98,12 +90,12 @@ export function faults(matches: readonly ReviewedMatch[], events: readonly Event
   const long = picks.filter((p) => p.p < 0.5)
   const hits = long.filter((p) => p.mark === 'right').length
   if (long.length >= MIN_PICKS && hits / long.length < 0.5) {
-    const scorers = long.every((p) => eventOf(p.id) === 'Player to score')
+    const scorers = long.every((p) => /^player:[^:]*:[^:]*(:goals1)?$/.test(p.id))
     out.push({ kind: 'ours', title: 'We put unlikely picks beside likely ones', text: `We gave ${long.length} ${scorers ? 'goalscorer picks' : 'picks'} less than a 50% chance and still put them on the cards. ${hits} came in.` })
   }
 
-  for (const e of events.filter((x) => x.marked >= 10 && x.name !== 'Player to score' && x.expected - rate(x) >= SHORT).sort((a, b) => b.expected * b.marked - b.right - (a.expected * a.marked - a.right)).slice(0, 2)) {
-    out.push({ kind: 'misread', title: `Too sure about ${e.name[0]!.toLowerCase()}${e.name.slice(1)}`, text: `We said ${pct(e.expected)} on average. ${e.right} of ${e.marked} came in, which is ${pct(rate(e))}.` })
+  for (const e of events.filter((x) => x.marked >= 10 && x.name !== SCORER && x.expected - rate(x) >= SHORT).sort((a, b) => b.expected * b.marked - b.right - (a.expected * a.marked - a.right)).slice(0, 2)) {
+    out.push({ kind: 'misread', title: `Too sure about ${e.name}`, text: `We said ${pct(e.expected)} on average. ${e.right} of ${e.marked} came in, which is ${pct(rate(e))}.` })
   }
 
   const wrong = matches.flatMap((m) => {
