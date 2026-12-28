@@ -1,46 +1,24 @@
-/** One bet builder per match, made from the picks on its card that are highly likely. */
+/** Single picks for the long slips: the likeliest bet on each match's card. */
 import type { Match } from '@/lib/data/types'
 import { onSportyBet } from '@/lib/sportybet'
-import { LIKELY, type CardPick } from './analyse'
+import type { CardPick } from './analyse'
 import type { Total } from './price-card'
 
-/** A bet builder needs two picks. Where fewer are highly likely, the next likeliest fill in. */
-const FEWEST = 2
-/** SportyBet's tabs in the order they appear, so the list can be followed from left to right. */
-const TABS = ['Main', 'Goals', 'Corners', 'Half', 'Players', 'Bookings', 'All']
-
-export interface ReadyPick extends CardPick {
-  /** Where it is in SportyBet: tab, market and option in the Bet Builder, or market and option for an ordinary bet. */
+export interface SinglePick extends CardPick {
+  /** Where it is on SportyBet's match page: market, then option. */
   path: string[]
 }
 
-export function readyBuilder(card: readonly CardPick[], home: string, away: string): ReadyPick[] {
-  const found = card.flatMap((c) => {
-    const at = onSportyBet(c.id, home, away)
-    return at?.path[0] === 'Bet Builder' ? [{ ...c, path: at.path.slice(1) }] : []
-  }).sort((a, b) => b.p - a.p)
-  const likely = found.filter((c) => c.p >= LIKELY).length
-  return inTabOrder(found.slice(0, Math.max(FEWEST, likely)))
-}
-
-const inTabOrder = (picks: ReadyPick[]) => picks.sort((a, b) => TABS.indexOf(a.path[0]!) - TABS.indexOf(b.path[0]!) || b.p - a.p)
-
-/** Each game adds this many picks at most to its league's slip. Every extra pick makes the whole slip less likely to land. */
-const PER_GAME = 2
-
-/** What one match adds to its league's slip: its likeliest picks, and a second one only when it is highly likely too, unless `least` asks for it. */
-export function slipPicks(builder: readonly ReadyPick[], least = 1): ReadyPick[] {
-  return inTabOrder([...builder].sort((a, b) => b.p - a.p).filter((x, i) => i < PER_GAME && (i < least || x.p >= LIKELY)))
-}
-
-/** Bets that SportyBet lists under Markets for an ordinary slip: 1X2, Double Chance, Over/Under, each side's goals and GG/NG. */
-const ORDINARY = ['result', 'goals', 'btts', 'homeGoals', 'awayGoals']
-
-/** The likeliest ordinary bet on a card, for a slip with one pick per game and no bet builder. The path is market, then option. */
-export function singlePick(card: readonly CardPick[], home: string, away: string): ReadyPick[] {
-  const best = card.filter((c) => ORDINARY.includes(c.id.slice(0, c.id.indexOf(':')))).sort((a, b) => b.p - a.p)[0]
-  const at = best && onSportyBet(best.id, home, away)
-  return at ? [{ ...best, path: at.path.slice(2) }] : []
+/**
+ * The likeliest bet on a card that SportyBet takes as a single event. Player picks are left out: their chance only holds if the player starts,
+ * which is not known when the slip is made.
+ */
+export function singlePick(card: readonly CardPick[], home: string, away: string): SinglePick | null {
+  return card.flatMap((c): SinglePick[] => {
+    const at = c.id.startsWith('player:') ? null : onSportyBet(c.id, home, away)
+    // The same markets are in the Bet Builder and on the match page, where they have no tab to choose first.
+    return at ? [{ ...c, path: at.path.slice(2) }] : []
+  }).sort((a, b) => b.p - a.p)[0] ?? null
 }
 
 /** A slip stays up, with every game on it, until all of them have been played. */
