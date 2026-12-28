@@ -26,7 +26,7 @@ export async function load(url: string): Promise<Response> {
 }
 
 /** Raise the number when the parsed shape or the league list changes, because the host keeps this cache between releases. */
-const CACHE = 'pitchquant-public-7'
+const CACHE = 'pitchquant-public-8'
 const cached = <T>(key: string[], seconds: number, get: () => Promise<T>) =>
   // The daily script runs outside Next.js, where this cache does not exist.
   process.env.PITCHQUANT_SCRIPT === '1' ? get() : unstable_cache(get, [CACHE, ...key], { revalidate: seconds })()

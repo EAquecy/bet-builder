@@ -1,4 +1,4 @@
-/** How often a pick came true in the two teams' recent matches. This is what puts a pick on a card, and it is shown beside it. */
+/** How often a pick came true in the two teams' matches this season. This is what puts a pick on a card, and it is shown beside it. */
 import type { PlayerForm } from '@/lib/data/public/players'
 import type { StatKey } from '@/lib/data/public/team-stats'
 import type { RecentMatch, TeamContext } from '@/lib/data/types'
@@ -12,7 +12,7 @@ export interface Tally {
 /** Fewer matches than this say nothing. */
 const MIN_MATCHES = 6
 
-/** Replays a pick over one team's recent matches, with the team put in the place it has today. */
+/** Replays a pick over one team's matches, with the team put in the place it has today. */
 export function replay(leg: Leg, recent: readonly RecentMatch[], side: 'home' | 'away'): Tally {
   const place = ([own, other]: readonly [number, number]) => (side === 'home' ? [own, other] : [other, own]) as [number, number]
   const outcomes = recent.flatMap((m): boolean[] => {
@@ -42,8 +42,10 @@ export function legEvidence(leg: Leg, home: TeamContext, away: TeamContext): Evi
   if (h.of < MIN_MATCHES || a.of < MIN_MATCHES) return null
   const about = [home, away].filter((t) => leg.label.includes(t.short))
   const [team, tally, other, otherTally] = about.length === 1 && about[0] === away ? [away, a, home, h] : [home, h, away, a]
-  const first = `Happened in ${tally.hits} of ${possessive(team.short)} last ${tally.of} matches`
-  const came = about.length === 1 ? `${first}. For ${possessive(other.short)} opponents, it was ${otherTally.hits} of ${otherTally.of}.` : `${first} and ${otherTally.hits} of ${possessive(other.short)} last ${otherTally.of}.`
+  const all = [home, away].every((t) => t.recent!.every((m) => m.thisSeason))
+  const last = all ? '' : 'last '
+  const first = `Happened in ${tally.hits} of ${possessive(team.short)} ${last}${tally.of} matches${all ? ' this season' : ''}`
+  const came = about.length === 1 ? `${first}. For ${possessive(other.short)} opponents, it was ${otherTally.hits} of ${otherTally.of}.` : `${first} and ${otherTally.hits} of ${possessive(other.short)} ${last}${otherTally.of}.`
   const words = leg.kind !== 'score' && leg.kind !== 'player' ? STAT_WORDS[leg.kind] : undefined
   const mean = (t: TeamContext) => {
     const own = t.recent!.flatMap((m) => m.stats[leg.kind as StatKey]?.[0] ?? [])
@@ -55,11 +57,11 @@ export function legEvidence(leg: Leg, home: TeamContext, away: TeamContext): Evi
 const PLAYER_WORDS = { goals: ['goal', 'goals'], involved: ['goal or assist', 'goals and assists'], assists: ['assist', 'assists'], shots: ['shot', 'shots'], onTarget: ['shot on target', 'shots on target'], fouls: ['foul', 'fouls'], cards: ['card', 'cards'] } as const
 
 export function playerEvidence(form: PlayerForm, key: keyof typeof PLAYER_WORDS, from: number): Evidence | null {
-  const counts = form.lastStarts?.map((s) => (key === 'involved' ? s.goals + s.assists : s[key])) ?? []
+  const counts = form.seasonStarts?.map((s) => (key === 'involved' ? s.goals + s.assists : s[key])) ?? []
   if (counts.length < MIN_MATCHES) return null
   const hits = counts.filter((n) => n >= from).length
   const total = counts.reduce((x, n) => x + n, 0)
-  return { tallies: [{ hits, of: counts.length }], text: `Had ${from === 1 ? 'at least one' : `${from} or more`} ${PLAYER_WORDS[key][from === 1 ? 0 : 1]} in ${hits} of the last ${counts.length} starts, with ${total} in all.` }
+  return { tallies: [{ hits, of: counts.length }], text: `Had ${from === 1 ? 'at least one' : `${from} or more`} ${PLAYER_WORDS[key][from === 1 ? 0 : 1]} in ${hits} of ${counts.length} starts this season, with ${total} in all.` }
 }
 
 const logit = (p: number) => Math.log(p / (1 - p))

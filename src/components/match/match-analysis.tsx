@@ -9,6 +9,7 @@ import { Badge, Tabs } from '../ui'
 import { ActionBadge } from './badges'
 import { withOwnOdds, type OwnOdds } from './own-odds'
 import { BuilderTab } from './tab-builder'
+import { SeasonTab } from './tab-season'
 import { PricingTab } from './tab-pricing'
 import { SquadTab } from './tab-squad'
 import { TacticsTab } from './tab-tactics'
@@ -16,6 +17,7 @@ import { AvailabilityTab } from './tab-availability'
 
 const TABS = [
   { value: 'pricing', label: 'Verdict' },
+  { value: 'season', label: 'This season' },
   { value: 'tactics', label: 'Coach & formation' },
   { value: 'squad', label: 'H2H & squads' },
   { value: 'availability', label: 'Injuries & fatigue' },
@@ -41,6 +43,7 @@ export function MatchAnalysis({ match }: { match: Match }) {
       </div>
       <Tabs label="Match analysis" tabs={TABS} value={tab} onChange={setTab}>
         {tab === 'pricing' && <PricingTab match={priced} analysis={analysis} ownOdds={ownOdds} onOwnOdds={setOwnOdds} />}
+        {tab === 'season' && <SeasonTab match={match} />}
         {tab === 'tactics' && <TacticsTab match={match} analysis={analysis} />}
         {tab === 'squad' && <SquadTab match={match} analysis={analysis} />}
         {tab === 'availability' && <AvailabilityTab match={match} analysis={analysis} />}

@@ -41,15 +41,17 @@ function cornerAverages(played: readonly Played[], team: string): TeamContext['c
   return { won: rows.reduce((a, r) => a + r[0]!, 0) / rows.length, conceded: rows.reduce((a, r) => a + r[1]!, 0) / rows.length }
 }
 
-const RECENT = 10
+/** Early in a season, matches from the last one make up this many. */
+const FEWEST = 10
 
-function recentMatches(played: readonly Played[], extras: readonly StatRow[], team: string): RecentMatch[] {
-  return played.filter((m) => m.home === team || m.away === team).slice(-RECENT).map((m) => {
+function recentMatches(played: readonly Played[], extras: readonly StatRow[], team: string, season: number): RecentMatch[] {
+  const all = played.filter((m) => m.home === team || m.away === team)
+  return all.filter((m, i) => m.season === season || i >= all.length - FEWEST).map((m) => {
     const own = (n: readonly [number, number]): [number, number] => (m.home === team ? [n[0], n[1]] : [n[1], n[0]])
     // The two sources can date a match a day apart.
     const extra = extras.find((x) => x.home === m.home && x.away === m.away && Math.abs(days(x.date, m.date)) <= 2)
     const stats = { ...m.stats, ...extra?.stats, ...(m.corners ? { corners: m.corners } : {}) }
-    return { ft: own(m.ft), ht: m.ht && own(m.ht), stats: Object.fromEntries(Object.entries(stats).flatMap(([k, n]) => (n ? [[k, own(n)]] : []))) }
+    return { date: m.date, opponent: m.home === team ? m.away : m.home, home: m.home === team, thisSeason: m.season === season, ft: own(m.ft), ht: m.ht && own(m.ht), xg: m.xg && own(m.xg), stats: Object.fromEntries(Object.entries(stats).flatMap(([k, n]) => (n ? [[k, own(n)]] : []))) }
   })
 }
 
@@ -117,7 +119,7 @@ export function leagueSlate(league: LeagueId, leagueLabel: string, records: read
       const r = rated.teams.get(name) ?? starts.get(name) ?? { attack: 1, defence: 1 }
       return {
         id: slug(name), name, short: name, position: positions.get(name) ?? null, coach: coach === undefined ? teamCoach(league, name) : coach === null ? null : namedCoach(coach), attack: r.attack, defence: r.defence,
-        corners: cornerAverages(played, name), continuity: null, signings: [], absences: [], recent: recentMatches(played, extras, name), ...schedule(records, name, day),
+        corners: cornerAverages(played, name), continuity: null, signings: [], absences: [], recent: recentMatches(played, extras, name, season), ...schedule(records, name, day),
       }
     }
     const [h, a] = [team(home, report?.coaches?.home), team(away, report?.coaches?.away)]

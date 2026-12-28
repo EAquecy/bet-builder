@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { dateIn } from '@/lib/data/dates'
 import { sampleJournal } from '@/lib/data/sample/journal'
-import { money, pct, points } from '@/lib/format'
+import { money, pct, points, shortDate } from '@/lib/format'
 import { CRITICAL_VALUES, cumulative, priceRatio, probabilityShift, profit, requiredSample, trackRecord, type BetResult, type TrackRecord } from '@/lib/quant/clv'
 import type { JournalEntry } from '@/lib/storage'
 import { useApp } from './app-state'
@@ -16,7 +16,6 @@ import { Badge, Button, Field, Modal, Notice, PageTitle, Panel, Segmented, Stat,
 const RESULT: Record<BetResult, { label: string; tone: Tone }> = {
   open: { label: 'Open', tone: 'plain' }, win: { label: 'Win', tone: 'pos' }, loss: { label: 'Loss', tone: 'neg' }, push: { label: 'Push', tone: 'plain' },
 }
-const shortDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 function Charts({ entries, currency }: { entries: JournalEntry[]; currency: string }) {
   const pnl = useMemo(() => {

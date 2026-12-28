@@ -14,3 +14,4 @@ export const money = (x: number, currency: string, plus = false) => {
   return sign(text === '0.00' ? 0 : x, currency + text, plus)
 }
 export const multiple = (x: number) => `${x >= 100 ? x.toLocaleString('en-GB', { maximumFractionDigits: 0 }) : x < 0.01 ? x.toPrecision(1) : x.toFixed(2)}×`
+export const shortDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })

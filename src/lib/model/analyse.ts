@@ -185,10 +185,10 @@ const canMark = (match: Match, leg: Leg) => match.league !== 'cymru' || (!leg.or
 const MAX_PLAYERS = 2
 /** Bets that join two others. They say little of their own, so they only fill places the stats cannot. */
 const JOINED = new Set(['combo', 'mix'])
-/** How much the recent record counts beside how unusual the forecast is. */
+/** How much the season's record counts beside how unusual the forecast is. */
 const RECORD_WEIGHT = 0.5
 
-/** Picks backed by what these teams and players have been doing: the forecast sets the match apart, and the recent record agrees. One of each kind. */
+/** Picks backed by what these teams and players have been doing: the forecast sets the match apart, and the season's record agrees. One of each kind. */
 export function statPicks(legs: readonly Leg[], states: States, counts: Counts, players: readonly PlayerPick[], home: TeamContext, away: TeamContext, lead: readonly Leg[], count: number, scorer: PlayerPick | null = null): { leg?: Leg; pick: CardPick }[] {
   const value = (p: number, usual: number, e: Evidence) => standout(p, usual) + RECORD_WEIGHT * support(e, usual)
   const fromLegs = legs.flatMap((leg) => {
@@ -226,7 +226,7 @@ function buildCard(legs: readonly Leg[], states: States, counts: Counts, players
   const wanted = CARD_SIZE - lead.length - Number(Boolean(scorer))
   const picked = statPicks(legs, states, counts, players, home, away, lead, wanted, scorer)
   const start = [...lead, ...picked.flatMap((x) => x.leg ?? [])]
-  // Where there are too few figures, picks that differ most from an ordinary match fill the card. Those the recent record speaks against go last.
+  // Where there are too few figures, picks that differ most from an ordinary match fill the card. Those the record speaks against go last.
   const full = start.length + wanted - picked.length
   const fill = (from: readonly Leg[], now: Leg[]) => pickForCard(from, states, full, now)
   const backed = legs.filter((l) => { const e = legEvidence(l, home, away); return !e || agrees(e) })
