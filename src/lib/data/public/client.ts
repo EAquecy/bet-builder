@@ -1,6 +1,7 @@
 import 'server-only'
 import { unstable_cache } from 'next/cache'
 import bundledBriefing from '../../../../data/briefing.json'
+import offers from '../../../../data/sportybet.json'
 import { dateIn, shiftDate } from '../dates'
 import { LEAGUES, type LeagueId, type LiveScores, type Match, type SlateResponse } from '../types'
 import { parseBriefing, type Briefing } from './briefing'
@@ -8,6 +9,7 @@ import { NO_NEWS, csvSeasons, leagueSlate, matchId, openFootballSeason } from '.
 import { addMissing, bsdEvents, teamSheet, type BsdEvent, type RawMatchFiles } from './bsd'
 import { CUPS, cupMatches, type CupMatch } from './cups'
 import history from './history.json'
+import { withOffer, type OfferDay } from './offered'
 import { positionRates, regularPlayers, type PlayerForm } from './players'
 import { DIVISION_CODES, fromCsv, fromMatchday, fromOpenFootball, matchdayExtras, matchdayOdds, matchdayPlayers, mergeRecords, seasonOf, type MatchRecord, type OpenFootballMatch } from './records'
 
@@ -174,8 +176,8 @@ async function briefing(): Promise<Briefing | null> {
   return latest && (!bundled || latest.checkedAt > bundled.checkedAt) ? latest : bundled
 }
 
-/** `ahead` is 0 for today's matches and 1 for tomorrow's. */
-export async function publicSlate(tz: string, now = new Date(), ahead = 0): Promise<SlateResponse> {
+/** `ahead` is 0 for today's matches and 1 for tomorrow's. `listed` leaves out what SportyBet offers, for the script that reads its list. */
+export async function publicSlate(tz: string, now = new Date(), ahead = 0, listed = true): Promise<SlateResponse> {
   const today = dateIn(tz, now)
   const day = shiftDate(today, ahead)
   const [news, next] = await Promise.all([briefing(), csvEnabled() ? upcoming() : null])
@@ -207,7 +209,7 @@ export async function publicSlate(tz: string, now = new Date(), ahead = 0): Prom
   const newsToday = news !== null && news.matches.some((m) => dateIn(tz, m.kickoff) === day)
   if (!next && !newsToday) warnings.push('Only the Premier League has confirmed kickoff times today. Matches in the other leagues may be missing.')
   warnings.push(...slates.flatMap((s) => s.warnings))
-  return { mode: 'public', matches: slates.flatMap((s) => s.matches).sort((a, b) => a.kickoff.localeCompare(b.kickoff)), warnings }
+  return { mode: 'public', matches: slates.flatMap((s) => s.matches).map((m) => (listed ? withOffer(m, offers as OfferDay) : m)).sort((a, b) => a.kickoff.localeCompare(b.kickoff)), warnings }
 }
 
 /** Looks the match up in the slates of the three days that are "today" somewhere. */

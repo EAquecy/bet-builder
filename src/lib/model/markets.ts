@@ -66,6 +66,8 @@ const GROUPS = {
   points: ['Booking Points-Over/Under', 'Bookings', 'cards'],
   // Nearly the same bet as booking points, so a card never carries it.
   cards: ['Bookings - Over/Under', 'Bookings', 'none'],
+  homeCards: ['Home Team Total Bookings', 'Bookings', 'cards'],
+  awayCards: ['Away Team Total Bookings', 'Bookings', 'cards'],
   cardResult: ['Bookings 1X2', 'Bookings', 'cards'],
   reds: ['Sending Off', 'Bookings', 'none'],
   lead: ['1X2 - 1UP, 1X2 - 2UP', 'Specials', 'order'],
@@ -384,7 +386,7 @@ export function buildLegs({ home, away, states, market, counts, marketCorners, o
   }
   most('cornerResult', 'corners', 'corners')
   for (const [name, lead] of [[home, (h: number, a: number) => h - a], [away, (h: number, a: number) => a - h]] as const)
-    for (const line of [-1.5, 1.5]) add('cornerHandicap', `${name}${line}`, `${name} ${line > 0 ? `+${line}` : `−${-line}`} corners`, (h, a) => lead(h, a) + line > 0, null, 'corners')
+    for (const line of [-2.5, -1.5, 1.5, 2.5]) add('cornerHandicap', `${name}${line}`, `${name} ${line > 0 ? `+${line}` : `−${-line}`} corners`, (h, a) => lead(h, a) + line > 0, null, 'corners')
   add('cornerRange', '0-8', '0 to 8 corners', (h, a) => h + a <= 8, null, 'corners')
   add('cornerRange', '9-11', '9 to 11 corners', (h, a) => h + a >= 9 && h + a <= 11, null, 'corners')
   add('cornerRange', '12', '12 or more corners', (h, a) => h + a >= 12, null, 'corners')
@@ -400,6 +402,8 @@ export function buildLegs({ home, away, states, market, counts, marketCorners, o
     if (kind !== 'saves') most(kind, kind, name)
   }
   lines('cards', 'Bookings ', (h, a) => h + a, [2.5, 3.5, 4.5, 5.5], [], 'cards')
+  lines('homeCards', `${home} bookings `, (h) => h, [0.5, 1.5, 2.5, 3.5], [], 'cards')
+  lines('awayCards', `${away} bookings `, (_, a) => a, [0.5, 1.5, 2.5, 3.5], [], 'cards')
   most('cardResult', 'cards', 'bookings')
   // 10 for a yellow and 25 for a red. Passing 35.5 takes four bookings, a red counting as two, unless there are two reds and no yellow.
   for (const n of [2, 3, 4, 5, 6]) {
@@ -466,20 +470,21 @@ export function leadPicks(legs: readonly Leg[], states: States): Leg[] {
 
 /**
  * Starts from `start`, which is the result unless given, and adds the picks where this match differs most from an ordinary one.
- * Picks that repeat or contradict an earlier one are skipped.
+ * Picks that repeat or contradict an earlier one are skipped. `again` allows a second line of a market already chosen, such as over 1.5 beside over 0.5, when nothing else is left.
  */
-export function pickForCard(legs: readonly Leg[], states: States, count: number, start: readonly Leg[] = [resultPick(legs)]): Leg[] {
+export function pickForCard(legs: readonly Leg[], states: States, count: number, start: readonly Leg[] = [resultPick(legs)], again = true): Leg[] {
   const chosen = [...start]
   const score = (l: Leg) => standout(l.model, l.usual)
   const pool = legs
     .filter((l) => l.kind !== 'player' && !l.refund && GROUPS[l.group][2] !== 'none' && worthACard(l.model, l.usual))
     .sort((a, b) => score(b) - score(a))
-  for (const [perTheme, limit] of [[1, 0.6], [2, 0.75], [9, 0.95]] as const)
+  for (const [perTheme, limit, repeat] of [[1, 0.6, false], [2, 0.75, false], [9, 0.95, false], ...(again ? [[9, 0.95, true] as const] : [])] as const)
     for (const leg of pool) {
       if (chosen.length >= count) return chosen
       const theme = GROUPS[leg.group][2]
       // Shots, shots on target and saves rise and fall together, and so do the kinds of booking. The totals treat different counts as unrelated.
       if (leg.kind !== 'score' && chosen.some((x) => x.kind !== leg.kind && GROUPS[x.group][2] === theme)) continue
+      if (!repeat && leg.kind === 'score' && chosen.some((x) => x.group === leg.group)) continue
       if (chosen.includes(leg) || (leg.group === 'result' && chosen.some((x) => x.group === 'result')) || chosen.filter((x) => GROUPS[x.group][2] === theme).length >= perTheme) continue
       if (chosen.some((x) => { const r = overlap(x, leg, states); return r > limit || r < -0.35 })) continue
       chosen.push(leg)

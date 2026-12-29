@@ -4,7 +4,7 @@ import type { LeagueId } from '../types'
 const CLUBS: Record<LeagueId, string[][]> = {
   epl: [
     ['Bournemouth', 'AFC Bournemouth'], ['Arsenal', 'Arsenal FC'], ['Aston Villa', 'Aston Villa FC'], ['Brentford', 'Brentford FC'],
-    ['Brighton', 'Brighton & Hove Albion FC'], ['Burnley', 'Burnley FC'], ['Chelsea', 'Chelsea FC'], ['Coventry', 'Coventry City FC'],
+    ['Brighton', 'Brighton & Hove Albion FC', 'Brighton and Hove Albion'], ['Burnley', 'Burnley FC'], ['Chelsea', 'Chelsea FC'], ['Coventry', 'Coventry City FC'],
     ['Crystal Palace', 'Crystal Palace FC'], ['Everton', 'Everton FC'], ['Fulham', 'Fulham FC'], ['Hull', 'Hull City AFC'],
     ['Ipswich', 'Ipswich Town FC'], ['Leeds', 'Leeds United FC'], ['Leicester', 'Leicester City FC'], ['Liverpool', 'Liverpool FC'],
     ['Luton', 'Luton Town FC'], ['Man City', 'Manchester City FC'], ['Man United', 'Manchester United FC', 'Man Utd'], ['Newcastle', 'Newcastle United FC'],

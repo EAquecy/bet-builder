@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest'
+import offers from '../data/sportybet.json'
+import { withOffer, type Offer, type OfferDay } from '@/lib/data/public/offered'
+import { sampleDay } from '@/lib/data/sample'
+import { analyse } from '@/lib/model/analyse'
+import { eventOf } from '@/lib/model/learn'
+
+const match = sampleDay('2026-12-26')[0]!
+const plain = analyse(match)
+const all = plain.legs.map((l) => l.id)
+const day = (offer: Partial<Offer>): OfferDay => ({ date: '2026-12-26', checkedAt: '', matches: { [match.id]: { kickoff: match.kickoff, goals: { home: 0.6, away: 2.6 }, stats: {}, picks: all, players: {}, ...offer } } })
+
+describe('what SportyBet offers', () => {
+  it('leaves other matches, and the same fixture on another day, alone', () => {
+    expect(withOffer(match, { ...day({}), matches: {} })).toBe(match)
+    expect(withOffer(match, day({ kickoff: '2026-11-01T15:00:00Z' }))).toBe(match)
+  })
+  it('puts only picks it offers on the card', () => {
+    const without = plain.card.filter((c) => !c.id.startsWith('player:')).slice(1).map((c) => c.id)
+    const a = analyse(withOffer(match, day({ picks: all.filter((id) => !without.includes(id)) })))
+    expect(a.card).toHaveLength(10)
+    expect(a.card.filter((c) => without.includes(c.id) || c.id.startsWith('player:'))).toEqual([])
+  })
+  it('moves the expected goals toward its prices', () => {
+    const { goals } = analyse(withOffer({ ...match, odds: null }, day({})))
+    expect(goals.home).toBeLessThan(plain.goals.home)
+    expect(goals.away).toBeGreaterThan(plain.goals.away)
+  })
+  it('keeps no prices in the repository', () => {
+    expect(JSON.stringify(offers)).not.toMatch(/odds|price/i)
+    for (const o of Object.values((offers as unknown as OfferDay).matches)) expect(Object.keys(o).sort()).toEqual(['goals', 'kickoff', 'picks', 'players', 'stats'])
+  })
+  it('counts team bets together whatever SportyBet calls the club', () => {
+    expect(eventOf('homeGoals:Hull goals u1.5', 'Hull', 'Leeds')).toBe('Home Team Over/Under')
+    expect(eventOf('half2Team:2nd half: Leeds goals o0.5', 'Hull', 'Leeds')).toBe('2nd Half - Away Team Over/Under')
+  })
+})

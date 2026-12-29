@@ -1,3 +1,4 @@
+import type { Offer } from './public/offered'
 import type { PlayerForm } from './public/players'
 import type { StatForecast, StatKey } from './public/team-stats'
 
@@ -176,6 +177,8 @@ export interface Match {
   odds: MatchOdds | null
   /** Corners, shots, cards and fouls expected from each side. Missing when the source has too few matches. */
   stats?: Partial<Record<StatKey, StatForecast>>
+  /** What SportyBet offers on this match, on days when its list was sent to us. */
+  offer?: Offer
   h2h: H2HMeeting[]
   /** False until injuries, coaches, schedule and H2H have been loaded for a live match. */
   detailed: boolean

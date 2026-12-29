@@ -8,7 +8,7 @@ import { CLEAR_XG, tally, type ReviewedDay, type ReviewedMatch, type ReviewedPic
 function optionOf(id: string, home: string, away: string): string {
   const option = onSportyBet(id, home, away)?.path.at(-1) ?? ''
   if (id.startsWith('player:')) return option.slice(option.lastIndexOf(', ') + 2)
-  return option.replace(/^(Home|Away) \(.*\)$/, '$1').replace(/^.*’s goalkeeper, /, '')
+  return option.replace(/^(Home|Away) \((?![+-]).*\)$/, '$1').replace(/^.*’s goalkeeper, /, '')
 }
 
 /** SportyBet's name for a goalscorer pick. */

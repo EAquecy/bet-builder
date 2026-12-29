@@ -5,13 +5,13 @@
 import type { CardPick } from './analyse'
 import type { Leg } from './markets'
 import learned from '../../../data/learned.json'
-import { onSportyBet } from '../sportybet'
+import { listedClub, onSportyBet } from '../sportybet'
 
 /** SportyBet's own name for a pick's market. Where SportyBet puts the club's name, this says Home Team or Away Team, so matches can be counted together. */
 export function eventOf(id: string, home: string, away: string): string {
   const market = onSportyBet(id, home, away)?.path.at(-2)
   if (!market) return 'Not seen on SportyBet'
-  return market.replace(`${home} Over/Under`, 'Home Team Over/Under').replace(`${away} Over/Under`, 'Away Team Over/Under')
+  return market.replace(`${listedClub(home)} Over/Under`, 'Home Team Over/Under').replace(`${listedClub(away)} Over/Under`, 'Away Team Over/Under')
 }
 
 /** The event, and for a total also the side taken, because overs and unders miss in opposite directions. */

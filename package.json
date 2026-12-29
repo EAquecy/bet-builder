@@ -12,7 +12,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "predictions": "PITCHQUANT_SCRIPT=1 NODE_USE_ENV_PROXY=1 tsx --conditions=react-server scripts/predictions.ts"
+    "predictions": "PITCHQUANT_SCRIPT=1 NODE_USE_ENV_PROXY=1 tsx --conditions=react-server scripts/predictions.ts",
+    "sportybet": "PITCHQUANT_SCRIPT=1 NODE_USE_ENV_PROXY=1 tsx --conditions=react-server scripts/sportybet-list.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.0",
