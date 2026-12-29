@@ -105,7 +105,13 @@ const BSD = 'https://sports.bzzoiro.com/api/v2'
 const bsdEnabled = () => Boolean(process.env.BSD_API_KEY) || process.env.PITCHQUANT_SCRIPT === '1' || process.env.BSD === 'on'
 async function bsd<T>(path: string): Promise<T> {
   const key = process.env.BSD_API_KEY?.trim()
-  return (await (await load(`${BSD}${path}`, key ? { Authorization: `Token ${key.replace(/^Token\s+/i, '')}` } : undefined)).json()) as T
+  const get = () => load(`${BSD}${path}`, key ? { Authorization: `Token ${key.replace(/^Token\s+/i, '')}` } : undefined)
+  // A full matchday asks for many lineups at once, and some of those requests fail the first time.
+  const res = await get().catch(async () => {
+    await new Promise((done) => setTimeout(done, 500 + Math.random() * 1500))
+    return get()
+  })
+  return (await res.json()) as T
 }
 
 /** Every match on these UTC days in the leagues it covers. One request serves all leagues, which matters because 7,500 a day are free. */
@@ -129,7 +135,7 @@ export async function bsdMatch(event: number): Promise<RawMatchFiles> {
 const NEAR = 2 * HOUR * 1000
 /** Lineups come out in the last 75 minutes, so a match is checked more often as kickoff gets close. */
 const sheet = (event: number, when: 'far' | 'near' | 'after') =>
-  source(['bsd', 'sheet', String(event), when], when === 'near' ? HOUR / 12 : 3 * HOUR, async () => ({ ...teamSheet(await bsd(`/events/${event}/lineups/`)), at: new Date().toISOString() }))
+  source(['bsd', 'lineups', String(event), when], when === 'near' ? HOUR / 12 : 3 * HOUR, async () => ({ ...teamSheet(await bsd(`/events/${event}/lineups/`)), at: new Date().toISOString() }))
 
 /** Adds injuries and announced lineups. The injury list keeps changing after kickoff, so from then on only the lineup is used. */
 async function addSheets(matches: readonly Match[], events: readonly BsdEvent[], now: Date) {
