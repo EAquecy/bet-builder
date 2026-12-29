@@ -1,6 +1,6 @@
 /**
  * Reads a full list of SportyBet's bets for a day's matches (a JSON file a user sent) and writes what the app needs from it to data/sportybet.json.
- * Run with `npm run sportybet -- <file>`. Keep the file itself, and any price in it, out of the repository.
+ * Run with `npm run sportybet -- <file> [more files]`. Matches already read for the same day stay in. Keep the file itself, and any price in it, out of the repository.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { LEAGUES } from '../src/lib/data/types'
@@ -13,10 +13,12 @@ import { findPlayer } from '../src/lib/data/names'
 import { countGrid, probability, scoreGrid, type Event, type Grid } from '../src/lib/model/distributions'
 import { buildLegs, countModel, matchStates } from '../src/lib/model/markets'
 import { devigPower } from '../src/lib/quant/odds'
-import { onSportyBet } from '../src/lib/sportybet'
+import { listedClub, onSportyBet } from '../src/lib/sportybet'
 
 interface Listed { match: string; home: string; away: string; kickoff_utc: string; markets: { group: string; market: string; specifier: string | null; selections: { selection: string; odds: number; available: boolean }[] }[] }
-const list = JSON.parse(readFileSync(process.argv[2]!, 'utf8')) as { date: string; odds_last_changed_utc: string; matches: Listed[] }
+const OUT = 'data/sportybet.json'
+const lists = process.argv.slice(2).map((file) => JSON.parse(readFileSync(file, 'utf8')) as { date: string; odds_last_changed_utc: string; matches: Listed[] })
+if (new Set(lists.map((l) => l.date)).size !== 1) throw new Error('Give one or more files, all for the same day.')
 
 const logit = (p: number) => Math.log(p / (1 - p))
 const round = (x: number) => Math.round(x * 1000) / 1000
@@ -95,13 +97,15 @@ function playerPower(markets: Markets): number {
 }
 
 const slate = (await publicSlate('UTC', new Date(), 0, false)).matches
-const day: OfferDay = { date: list.date, checkedAt: list.odds_last_changed_utc, matches: {} }
-for (const m of list.matches) {
+const before = JSON.parse(readFileSync(OUT, 'utf8')) as OfferDay
+const { date } = lists[0]!
+const day: OfferDay = { date, checkedAt: lists.map((l) => l.odds_last_changed_utc).sort().at(-1)!, matches: before.date === date ? before.matches : {} }
+for (const m of lists.flatMap((l) => l.matches)) {
   const match = slate.find((x) => LEAGUES.some(({ id }) => id === x.league && isKnownClub(id, m.home) && clubName(id, m.home) === x.home.name && clubName(id, m.away) === x.away.name))
   if (!match) { console.warn('Not found among today’s matches:', m.match); continue }
   const markets = index(m)
   const goals = fit([
-    ...several(markets, '1X2', SIDES), ...twoWay(markets, 'Over/Under', both), ...twoWay(markets, `${m.home} Over/Under`, (h) => h), ...twoWay(markets, `${m.away} Over/Under`, (_, a) => a),
+    ...several(markets, '1X2', SIDES), ...twoWay(markets, 'Over/Under', both), ...twoWay(markets, `${listedClub(match.home.short)} Over/Under`, (h) => h), ...twoWay(markets, `${listedClub(match.away.short)} Over/Under`, (_, a) => a),
     ...several(markets, 'GG/NG', [['Yes', (h, a) => h > 0 && a > 0], ['No', (h, a) => h === 0 || a === 0]]),
   ], scoreGrid, [1.4, 1.2])
   const report = [`goals ${goals.home.toFixed(2)} ${goals.away.toFixed(2)} (off by ${goals.error.toFixed(2)})`]
@@ -153,4 +157,4 @@ for (const m of list.matches) {
   console.log(`${m.match}: ${picks.size} of our picks are offered, player margin power ${power.toFixed(2)}\n  ${report.join('\n  ')}`)
   for (const [what, why] of unknown) console.warn('  ', what, '-', why)
 }
-writeFileSync('data/sportybet.json', `${JSON.stringify(day)}\n`)
+writeFileSync(OUT, `${JSON.stringify(day)}\n`)

@@ -155,3 +155,11 @@ export function bsdPlayers(raw: Pick<RawMatchFiles, 'players' | 'lineups'>, date
     return rows.every((r) => r !== null) ? rows : []
   })
 }
+
+/** Matches picked for TV can move by a few minutes, and the season's fixture file does not follow. The live source does. */
+export function onTime<T extends { home: string; away: string; kickoff: string | null }>(events: readonly BsdEvent[], league: LeagueId, m: T): T {
+  const { kickoff } = m
+  if (!kickoff) return m
+  const event = events.find((e) => e.league === league && e.state !== 'off' && e.home === m.home && e.away === m.away && Math.abs(Date.parse(e.kickoff) - Date.parse(kickoff)) <= 3 * 3_600_000)
+  return event ? { ...m, kickoff: event.kickoff } : m
+}

@@ -17,9 +17,9 @@ const CLUBS: Record<LeagueId, string[][]> = {
     ['Huddersfield', 'Huddersfield Town AFC'], ['Hull', 'Hull City AFC'], ['Ipswich', 'Ipswich Town FC'], ['Leeds', 'Leeds United FC'], ['Leicester', 'Leicester City FC'],
     ['Lincoln', 'Lincoln City FC'], ['Luton', 'Luton Town FC'], ['Middlesbrough', 'Middlesbrough FC'], ['Millwall', 'Millwall FC'], ['Norwich', 'Norwich City FC'],
     ['Oxford', 'Oxford United FC'], ['Plymouth', 'Plymouth Argyle FC'], ['Portsmouth', 'Portsmouth FC'], ['Preston', 'Preston North End FC'], ['QPR', 'Queens Park Rangers FC'],
-    ['Reading', 'Reading FC'], ['Rotherham', 'Rotherham United FC'], ['Sheffield United', 'Sheffield United FC'], ['Sheffield Wednesday', 'Sheffield Wednesday FC', 'Sheffield Weds'],
+    ['Reading', 'Reading FC'], ['Rotherham', 'Rotherham United FC'], ['Sheffield United', 'Sheffield United FC', 'Sheffield Utd'], ['Sheffield Wednesday', 'Sheffield Wednesday FC', 'Sheffield Weds'],
     ['Southampton', 'Southampton FC'], ['Stoke', 'Stoke City FC'], ['Sunderland', 'Sunderland AFC'], ['Swansea', 'Swansea City AFC'], ['Watford', 'Watford FC'],
-    ['West Brom', 'West Bromwich Albion FC'], ['West Ham', 'West Ham United FC'], ['Wigan', 'Wigan Athletic FC'], ['Wolves', 'Wolverhampton Wanderers FC', 'Wolverhampton'], ['Wrexham', 'Wrexham AFC'],
+    ['West Brom', 'West Bromwich Albion FC', 'West Bromwich'], ['West Ham', 'West Ham United FC'], ['Wigan', 'Wigan Athletic FC'], ['Wolves', 'Wolverhampton Wanderers FC', 'Wolverhampton'], ['Wrexham', 'Wrexham AFC'],
   ],
   laliga: [
     ['Athletic Club', 'Ath Bilbao'], ['Osasuna', 'CA Osasuna'], ['Atlético', 'Club Atlético de Madrid', 'Atlético de Madrid', 'Atlético Madrid', 'Ath Madrid', 'Atleti'], ['Alavés', 'Deportivo Alavés', 'Alaves'],

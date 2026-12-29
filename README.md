@@ -60,6 +60,7 @@ With `BSD_API_KEY` set, the app also uses [Bzzoiro Sports Data](https://sports.b
 
 - Live scores on the match cards and in Prediction History, through `/api/live`. The server keeps one copy a minute, so the number of visitors does not use up the 7,500 free requests a day.
 - Announced lineups. A player pick is flagged when the player does not start.
+- Kickoff times, when a match was moved by a few minutes, for example for TV.
 - Injuries and suspensions, added to the morning briefing. A player the briefing did not name only moves the chances if they have been starting. The list changes after kickoff, so it is not used from then on.
 - Results for `npm run predictions`: scores, goals in order, cards, match figures and player figures, soon after full time.
 
@@ -91,7 +92,7 @@ The gain is clear this season (z = −4.0) and too small to be sure of last seas
 
 ### When someone sends SportyBet's full list
 
-`npm run sportybet -- <file>` reads a JSON list of every bet SportyBet has on a day's matches and writes `data/sportybet.json`. The list and its prices stay out of this repository and off the screens. What is kept is which of our picks SportyBet offers, and the goals, corners, shots, bookings, offsides and player chances its prices as a whole expect. Those matches then show only picks it offers. Its expected goals count for 85%, like other bookmaker odds, which past matches support. Its other figures count for half beside our own forecast. That share is a judgment, because no old prices were free to test it on. The script also reports any market name in the app that SportyBet's list does not have.
+`npm run sportybet -- <file> [more files]` reads one or more JSON lists of every bet SportyBet has on a day's matches and writes `data/sportybet.json`. Matches already read for the same day stay in, and a new day starts afresh. The list and its prices stay out of this repository and off the screens. What is kept is which of our picks SportyBet offers, and the goals, corners, shots, bookings, offsides and player chances its prices as a whole expect. Those matches then show only picks it offers. Its expected goals count for 85%, like other bookmaker odds, which past matches support. Its other figures count for half beside our own forecast. That share is a judgment, because no old prices were free to test it on. The script also reports any market name in the app that SportyBet's list does not have.
 
 ## Screens
 

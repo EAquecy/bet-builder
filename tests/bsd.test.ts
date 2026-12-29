@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { findPlayer, starts } from '@/lib/data/names'
-import { addMissing, bsdEvents, bsdFinal, bsdPlayers, teamSheet } from '@/lib/data/public/bsd'
+import { addMissing, bsdEvents, bsdFinal, bsdPlayers, onTime, teamSheet } from '@/lib/data/public/bsd'
 import { liveFor, statusNow } from '@/lib/data/status'
 
 const event = { id: 1, league_id: 1, home_team: 'Hull City', away_team: 'Tottenham Hotspur', event_date: '2026-12-26T15:00:00+00:00', status: 'finished', replaced_by: null, current_minute: null, period: '', home_score: 2, away_score: 1, home_score_ht: 1, away_score_ht: 0 }
@@ -53,5 +53,17 @@ describe('Bzzoiro data', () => {
     const live = (state: 'live' | 'finished' | 'off' | 'before') => ({ state, score: null, minute: null })
     expect(['live', 'finished', 'off', 'before'].map((s) => statusNow(match, live(s as 'live'), at))).toEqual(['started', 'finished', 'postponed', 'finished'])
     expect(liveFor({ x: { ...live('live'), kickoff: '2026-10-01T15:00:00Z' } }, 'x', match.kickoff)).toBeUndefined()
+  })
+})
+
+describe('kickoff times', () => {
+  const [listed] = bsdEvents({ results: [{ ...event, status: 'notstarted', event_date: '2026-12-26T15:15:00+00:00' }] })
+  const match = { home: 'Hull', away: 'Tottenham', kickoff: '2026-12-26T15:00:00.000Z' as string | null }
+  it('follows a match that was moved by a few minutes', () => expect(onTime([listed!], 'epl', match).kickoff).toBe('2026-12-26T15:15:00.000Z'))
+  it('leaves other matches, other days and unconfirmed times alone', () => {
+    expect(onTime([listed!], 'championship', match)).toBe(match)
+    const later = { ...match, kickoff: '2026-12-28T15:00:00.000Z' }
+    expect(onTime([listed!], 'epl', later)).toBe(later)
+    expect(onTime([listed!], 'epl', { ...match, kickoff: null }).kickoff).toBeNull()
   })
 })

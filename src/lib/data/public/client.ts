@@ -6,7 +6,7 @@ import { dateIn, shiftDate } from '../dates'
 import { LEAGUES, type LeagueId, type LiveScores, type Match, type SlateResponse } from '../types'
 import { parseBriefing, type Briefing } from './briefing'
 import { NO_NEWS, csvSeasons, leagueSlate, matchId, openFootballSeason } from './build'
-import { addMissing, bsdEvents, teamSheet, type BsdEvent, type RawMatchFiles } from './bsd'
+import { addMissing, bsdEvents, teamSheet, type BsdEvent, type RawMatchFiles, onTime } from './bsd'
 import { CUPS, cupMatches, type CupMatch } from './cups'
 import history from './history.json'
 import { withOffer, type OfferDay } from './offered'
@@ -180,7 +180,8 @@ async function briefing(): Promise<Briefing | null> {
 export async function publicSlate(tz: string, now = new Date(), ahead = 0, listed = true): Promise<SlateResponse> {
   const today = dateIn(tz, now)
   const day = shiftDate(today, ahead)
-  const [news, next] = await Promise.all([briefing(), csvEnabled() ? upcoming() : null])
+  const [told, next, events] = await Promise.all([briefing(), csvEnabled() ? upcoming() : null, bsdDays(shiftDate(day, -1), shiftDate(day, 1), HOUR)])
+  const news = told && { ...told, matches: told.matches.map((m) => onTime(events ?? [], m.league, m)) }
   const warnings: string[] = []
   // Clubs that were in the Premier League last season start the Championship with a stronger rating.
   const topFlight = new Set(past.filter((r) => r.league === 'epl' && r.season === seasonOf(today) - 1).flatMap((r) => [r.home, r.away]))
@@ -191,7 +192,7 @@ export async function publicSlate(tz: string, now = new Date(), ahead = 0, liste
         id === 'cymru' ? cymru(csvSeasons(today).at(-1)!) : CODES[id] ? schedule(id, openFootballSeason(today)) : null,
         ...(csvEnabled() && DIVISION_CODES[id] ? csvSeasons(today).map((s) => results(id, s)) : []),
       ])
-      const records = mergeRecords(past.filter((r) => r.league === id), fixtures ?? [], ...csv.map((c) => c ?? []), (next ?? []).filter((r) => r.league === id))
+      const records = mergeRecords(past.filter((r) => r.league === id), fixtures ?? [], ...csv.map((c) => c ?? []), (next ?? []).filter((r) => r.league === id)).map((r) => onTime(events ?? [], id, r))
       // Neither offsides, saves nor player figures are published for the Cymru Premier.
       const [more, players] = id === 'cymru' ? [null, null] : await Promise.all([extras(id, csvSeasons(today).at(-1)!), regulars(id, csvSeasons(today).at(-1)!)])
       const cups = await cupsOf(id)
@@ -204,7 +205,6 @@ export async function publicSlate(tz: string, now = new Date(), ahead = 0, liste
       return slate
     }),
   )
-  const events = await bsdDays(shiftDate(day, -1), shiftDate(day, 1), HOUR)
   if (events) await addSheets(slates.flatMap((s) => s.matches), events, now)
   const newsToday = news !== null && news.matches.some((m) => dateIn(tz, m.kickoff) === day)
   if (!next && !newsToday) warnings.push('Only the Premier League has confirmed kickoff times today. Matches in the other leagues may be missing.')

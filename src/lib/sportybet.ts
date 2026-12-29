@@ -17,7 +17,11 @@ const builder = (tab: string, market: string, option: string): Location => ({ pa
 const full = (tab: 'Combo' | 'Match' | 'Teams' | 'Players', market: string, option: string): Location => ({ path: ['Bet Builder', 'All', market, option], note: `Outside the Bet Builder, it is under the ${tab} tab.` })
 
 /** SportyBet's own spelling, where it is not our short name. It puts these in the names of its team goal bets. */
-const CLUBS: Record<string, string> = { Hull: 'Hull City', Leeds: 'Leeds United' }
+const CLUBS: Record<string, string> = {
+  Birmingham: 'Birmingham City', Blackburn: 'Blackburn Rovers', Bolton: 'Bolton Wanderers', Cardiff: 'Cardiff City', Charlton: 'Charlton Athletic', Derby: 'Derby County',
+  Hull: 'Hull City', Leeds: 'Leeds United', Lincoln: 'Lincoln City', Middlesbrough: 'Middlesbrough FC', Millwall: 'Millwall FC', Portsmouth: 'Portsmouth FC',
+  Preston: 'Preston North End', QPR: 'Queens Park Rangers', 'Sheffield United': 'Sheffield Utd', 'West Brom': 'West Bromwich', Wrexham: 'Wrexham AFC',
+}
 
 /** What it takes to pass each line, in cards. */
 const POINTS: Record<string, string> = {
