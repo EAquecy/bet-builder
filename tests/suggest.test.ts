@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { sampleDay } from '@/lib/data/sample'
 import { LIKELY, analyse, priceBuilder } from '@/lib/model/analyse'
-import { acrossMatches, sameMatch } from '@/lib/model/suggest'
+import { acrossMatches, sameMatch, sameMatchPicks } from '@/lib/model/suggest'
 
 const rows = sampleDay('2026-12-26').map((match) => ({ match: { ...match, status: 'scheduled' as const }, analysis: analyse(match) }))
 
@@ -24,6 +24,9 @@ describe('suggested bet builders', () => {
       expect(new Set(s.picks.map((x) => x.match.id)).size).toBe(s.picks.length)
       expect(s.p).toBeCloseTo(s.picks.reduce((a, x) => a * x.leg.model, 1))
     }
+  })
+  it('has a combination for every match, however many there are', () => {
+    for (const mood of ['safe', 'daring'] as const) expect(new Set(sameMatchPicks(rows, mood).map((s) => s.picks[0]!.match.id)).size).toBe(rows.length)
   })
   it('leaves out matches that have started', () => {
     const started = rows.map((r) => ({ ...r, match: { ...r.match, status: 'started' as const } }))

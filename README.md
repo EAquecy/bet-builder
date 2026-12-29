@@ -102,7 +102,7 @@ The first four picks show at once and the rest open on request. Each card also s
 
 Every pick shows odds. A plain figure is the best bookmaker price in the free feeds, which cover only win, draw, loss and some goal lines. A figure with `~` is an estimate: the odds implied by the model's chance, less a typical bookmaker margin (5% on goals and results, 8% on corners, shots, bookings and fouls, 9% on scorers, taken from one SportyBet match page). Ticking picks adds them up in `src/lib/model/price-card.ts`. The total uses the chance that all of them land together, not the product of their odds, and is always an estimate for two or more picks.
 
-The Risk level view suggests Safe and Daring combinations. Picks from one match share one set of possible scores, so their correlation is counted. Different matches are multiplied as unrelated.
+The Risk level view suggests Safe and Daring combinations for each league, then for all leagues together. Picks from one match share one set of possible scores, so their correlation is counted. Different matches are multiplied as unrelated.
 
 Every test below predicts a match only from earlier ones. Card picks and combinations use team ratings alone.
 

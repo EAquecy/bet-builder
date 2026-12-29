@@ -144,13 +144,13 @@ export function acrossMatches(rows: readonly Row[], mood: Mood): Suggestion[] {
   return [...make('scorers', 'Goalscorer double', scorers.slice(0, 2), 2), ...make('winners', 'Four winners', winners.slice(0, 4), 4), ...make('goals', 'Both teams to score in four', both.slice(0, 4), 4)]
 }
 
-export function sameMatchPicks(rows: readonly Row[], mood: Mood, count: number): Suggestion[] {
+/** One combination per match, the best known matches first. */
+export function sameMatchPicks(rows: readonly Row[], mood: Mood): Suggestion[] {
   return rows
     .flatMap((row) => {
       const s = sameMatch(row, mood)
       return s ? [{ s, known: known(row) }] : []
     })
     .sort((a, b) => b.known - a.known || b.s.p - a.s.p)
-    .slice(0, count)
     .map((x) => x.s)
 }
