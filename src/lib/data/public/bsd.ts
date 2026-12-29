@@ -3,7 +3,7 @@
  * Its licence allows showing the data in our own app and forbids passing the raw data on, so never commit its files.
  */
 import { findPlayer, sameName } from '../names'
-import type { Absence, LeagueId, Lineups, LiveScore } from '../types'
+import type { Absence, LeagueId, LineupPlayer, Lineups, LiveScore, TeamLineup } from '../types'
 import { clubName } from './clubs'
 import type { PlayerRow } from './players'
 import type { StatRow } from './team-stats'
@@ -58,10 +58,10 @@ export function bsdEvents(raw: { results: RawEvent[] }): BsdEvent[] {
   })
 }
 
-interface RawPlayer { id: number; name: string; short_name: string }
+interface RawPlayer { id: number; name: string; short_name: string; position?: string | null; jersey_number?: number | null; captain?: boolean }
 interface RawLineups {
   lineup_status: string
-  lineups: Record<Side, { players: RawPlayer[]; substitutes: RawPlayer[] }> | null
+  lineups: Record<Side, { formation?: string | null; players: RawPlayer[]; substitutes: RawPlayer[] }> | null
   unavailable_players: Record<Side, (RawPlayer & { status: string; reason: string | null })[]> | null
 }
 
@@ -79,10 +79,11 @@ const plain = (reason: string | null, status: string) => {
 
 export function teamSheet(raw: RawLineups): TeamSheet {
   const { lineups, unavailable_players: missing } = raw
-  const names = (side: Side) => lineups![side].players.map((p) => p.name)
+  const player = (p: RawPlayer): LineupPlayer => ({ name: p.name, short: p.short_name || p.name, number: p.jersey_number ?? null, position: p.position ?? null, ...(p.captain ? { captain: true } : {}) })
+  const team = (side: Side): TeamLineup => ({ formation: lineups![side].formation ?? null, starters: lineups![side].players.map(player), substitutes: (lineups![side].substitutes ?? []).map(player) })
   const known = raw.lineup_status === 'confirmed' && lineups && SIDES.every((s) => lineups[s]?.players?.length === 11)
   const away = (side: Side) => (missing?.[side] ?? []).map((p) => ({ player: p.name, status: p.status === 'doubtful' ? ('doubtful' as const) : ('out' as const), reason: plain(p.reason, p.status) }))
-  return { lineups: known ? { home: names('home'), away: names('away') } : null, missing: { home: away('home'), away: away('away') } }
+  return { lineups: known ? { home: team('home'), away: team('away') } : null, missing: { home: away('home'), away: away('away') } }
 }
 
 /**

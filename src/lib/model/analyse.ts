@@ -376,7 +376,7 @@ export function analyse(match: Match): Analysis {
   const offered = match.offer && new Set(match.offer.picks)
   const legs = buildLegs({ home: home.short, away: away.short, states, market: marketStates, counts, marketCorners, odds }).filter((l) => !offered || offered.has(l.id))
   const firstGoal = (1 - grid[0]![0]!) / (goals.home + goals.away)
-  const players = [...playerPicks(home, goals.home, match.leagueGoals, firstGoal, match.offer, match.lineups?.home), ...playerPicks(away, goals.away, match.leagueGoals, firstGoal, match.offer, match.lineups?.away)].sort((a, b) => b.score - a.score)
+  const players = [...playerPicks(home, goals.home, match.leagueGoals, firstGoal, match.offer, match.lineups?.home.starters.map((p) => p.name)), ...playerPicks(away, goals.away, match.leagueGoals, firstGoal, match.offer, match.lineups?.away.starters.map((p) => p.name))].sort((a, b) => b.score - a.score)
   const ranked = grid.flatMap((row, h) => row.map((p, a): Score => ({ h, a, p }))).sort((x, y) => y.p - x.p)
   const homeFavored = probs[0] >= probs[2]
   const scores = { favorite: homeFavored ? home.short : away.short, wins: ranked.filter((s) => (homeFavored ? s.h > s.a : s.h < s.a)).slice(0, 3), draw: ranked.find((s) => s.h === s.a)!, top: tellingScores(grid), goals: [goals.home, goals.away] as const }

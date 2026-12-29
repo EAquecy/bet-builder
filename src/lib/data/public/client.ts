@@ -3,10 +3,10 @@ import { unstable_cache } from 'next/cache'
 import bundledBriefing from '../../../../data/briefing.json'
 import offers from '../../../../data/sportybet.json'
 import { dateIn, shiftDate } from '../dates'
-import { LEAGUES, type LeagueId, type LiveScores, type Match, type SlateResponse } from '../types'
+import { LEAGUES, type LeagueId, type LineupsById, type LiveScores, type Match, type SlateResponse } from '../types'
 import { parseBriefing, type Briefing } from './briefing'
 import { NO_NEWS, csvSeasons, leagueSlate, matchId, openFootballSeason } from './build'
-import { addMissing, bsdEvents, teamSheet, type BsdEvent, type RawMatchFiles, onTime } from './bsd'
+import { addMissing, bsdEvents, onTime, teamSheet, type BsdEvent, type RawMatchFiles } from './bsd'
 import { CUPS, cupMatches, type CupMatch } from './cups'
 import history from './history.json'
 import { withOffer, type OfferDay } from './offered'
@@ -135,9 +135,15 @@ export async function bsdMatch(event: number): Promise<RawMatchFiles> {
 }
 
 const NEAR = 2 * HOUR * 1000
-/** Lineups come out in the last 75 minutes, so a match is checked more often as kickoff gets close. */
-const sheet = (event: number, when: 'far' | 'near' | 'after') =>
-  source(['bsd', 'lineups', String(event), when], when === 'near' ? HOUR / 12 : 3 * HOUR, async () => ({ ...teamSheet(await bsd(`/events/${event}/lineups/`)), at: new Date().toISOString() }))
+/**
+ * Lineups come out in the last 75 minutes, so a match is checked every three minutes from two hours before kickoff until half an hour after.
+ * The time is part of the key then, because this cache would otherwise hand out one old copy before it looks again.
+ */
+const sheet = (event: number, left: number, now: Date) => {
+  const near = left < NEAR && left > -NEAR / 4
+  const when = near ? `near-${Math.floor(now.getTime() / 180_000)}` : left <= 0 ? 'after' : 'far'
+  return source(['bsd', 'sheets', String(event), when], near ? HOUR / 12 : 3 * HOUR, async () => ({ ...teamSheet(await bsd(`/events/${event}/lineups/`)), at: new Date().toISOString() }))
+}
 
 /** Adds injuries and announced lineups. The injury list keeps changing after kickoff, so from then on only the lineup is used. */
 async function addSheets(matches: readonly Match[], events: readonly BsdEvent[], now: Date) {
@@ -145,7 +151,7 @@ async function addSheets(matches: readonly Match[], events: readonly BsdEvent[],
     const event = findEvent(events, m)
     const left = Date.parse(m.kickoff) - now.getTime()
     if (!event || event.state === 'off' || left < -2 * NEAR) return
-    const found = await sheet(event.event, left <= 0 ? 'after' : left < NEAR ? 'near' : 'far')
+    const found = await sheet(event.event, left, now)
     if (!found) return
     if (found.lineups) {
       m.lineups = found.lineups
@@ -156,6 +162,19 @@ async function addSheets(matches: readonly Match[], events: readonly BsdEvent[],
     m.teamNews = { checked: true, at: found.at, sources: [...(m.teamNews.sources ?? []), 'https://sports.bzzoiro.com'] }
     m.gaps = m.gaps.filter((g) => g !== NO_NEWS)
   }))
+}
+
+/** Lineups announced so far for matches that start within two hours or can still be in play. */
+export async function publicLineups(now = new Date()): Promise<LineupsById> {
+  const day = now.toISOString().slice(0, 10)
+  const events = await bsdDays(shiftDate(day, -1), shiftDate(day, 1), HOUR)
+  const sheets = await Promise.all((events ?? []).map(async (e) => {
+    const left = Date.parse(e.kickoff) - now.getTime()
+    if (e.state === 'off' || left > NEAR || left < -2 * NEAR) return []
+    const found = await sheet(e.event, left, now)
+    return found?.lineups ? [[matchId(e.league, e.home, e.away), found.lineups] as const] : []
+  }))
+  return Object.fromEntries(sheets.flat())
 }
 
 /** Scores of today's matches, and of last night's while they can still be running. */

@@ -1,8 +1,7 @@
 'use client'
 
-import { ChevronDown, ChevronRight, Info } from 'lucide-react'
+import { ChevronDown, ChevronRight, Info, Users } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
-import { starts } from '@/lib/data/names'
 import { kickoffTime } from '@/lib/data/dates'
 import { leagueName, type Match } from '@/lib/data/types'
 import { timesUsual, type Analysis } from '@/lib/model/analyse'
@@ -11,8 +10,9 @@ import { matchKits } from '@/lib/kits'
 import { pct } from '@/lib/format'
 import { meaning } from '@/lib/model/meaning'
 import { onSportyBet } from '@/lib/sportybet'
-import { Badge, Tip, cx } from '../ui'
+import { Badge, Modal, Tip, cx } from '../ui'
 import { Shirt } from '../kit'
+import { LineupsView, notStarting } from './lineups'
 
 const STATUS = { scheduled: null, started: 'In play', finished: 'Finished', postponed: 'Postponed' } as const
 
@@ -47,9 +47,9 @@ function Where({ id, label, why, match }: { id: string; label: string; why?: str
 }
 
 /** True for a player pick when the announced lineup leaves the player out. */
-function benched({ lineups, home }: Match, id: string): boolean {
+function benched(match: Match, id: string): boolean {
   const [kind, team, name] = id.split(':')
-  return kind === 'player' && lineups !== undefined && starts(name!, team === home.short ? lineups.home : lineups.away) === false
+  return kind === 'player' && notStarting(match, team!, name!)
 }
 
 function Picks({ match, analysis, ticked, onTick }: { match: Match; analysis: Analysis; ticked: string[]; onTick: (ids: string[]) => void }) {
@@ -116,7 +116,7 @@ function Slip({ analysis, ticked, onTick, children }: { analysis: Analysis; tick
   const full = n === ids.length
   const total = pricesOf(analysis).total(n ? ticked : ids)
   return (
-    <div className={cx('mt-auto flex min-h-12 items-center gap-3 border-t px-4 py-2 text-sm', n ? 'on-grass border-transparent bg-night' : 'border-line bg-canvas')}>
+    <div className={cx('flex min-h-12 items-center gap-3 border-t px-4 py-2 text-sm', n ? 'on-grass border-transparent bg-night' : 'border-line bg-canvas')}>
       <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
         <input type="checkbox" className={box} aria-label={full ? 'Untick all picks' : `Tick all ${ids.length} picks`} checked={full} ref={(el) => { if (el) el.indeterminate = n > 0 && !full }} onChange={() => onTick(full ? [] : ids)} />
         <span aria-live="polite" className="min-w-0 leading-tight">
@@ -127,6 +127,23 @@ function Slip({ analysis, ticked, onTick, children }: { analysis: Analysis; tick
       </label>
       {children}
     </div>
+  )
+}
+
+/** Opens both teams, or says when to expect them. */
+function LineupsRow({ match }: { match: Match }) {
+  const [open, setOpen] = useState(false)
+  const out = match.lineups !== undefined
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} aria-label={`Lineups for ${match.home.short} vs ${match.away.short}, ${out ? 'out now' : 'not out yet'}`} className="mt-auto flex min-h-10 items-center gap-2.5 border-t border-line px-4 text-left text-sm hover:bg-canvas">
+        <Users size={16} className="shrink-0 text-pos" aria-hidden />
+        <span className="font-semibold">Lineups</span>
+        <span className={cx('ml-auto text-xs', out ? 'rounded bg-sun px-1.5 py-0.5 font-semibold text-night' : 'text-mute')}>{out ? 'Out now' : match.league !== 'cymru' && match.status === 'scheduled' ? 'Not out yet' : 'Not available'}</span>
+        <ChevronRight size={16} className="shrink-0 text-pos" aria-hidden />
+      </button>
+      {open && <Modal title={`${match.home.short} vs ${match.away.short}`} onClose={() => setOpen(false)}><LineupsView match={match} /></Modal>}
+    </>
   )
 }
 
@@ -181,6 +198,7 @@ export function MatchCard({ match, analysis, tz, onOpen, ticked, onTick }: Props
         </span>
       </div>
       <Picks match={match} analysis={analysis} ticked={ticked} onTick={onTick} />
+      <LineupsRow match={match} />
       <Slip analysis={analysis} ticked={ticked} onTick={onTick}>
         <button type="button" onClick={onOpen} aria-label={`Analysis of ${match.home.short} vs ${match.away.short}`} className="flex shrink-0 items-center gap-0.5 py-1 font-semibold text-pos hover:underline">Analysis<ChevronRight size={16} aria-hidden /></button>
       </Slip>

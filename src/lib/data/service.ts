@@ -1,9 +1,9 @@
 import 'server-only'
 import { dateIn, shiftDate } from './dates'
 import { liveConfigured, liveMatch, liveSlate } from './live/client'
-import { publicLive, publicMatch, publicSlate } from './public/client'
+import { publicLineups, publicLive, publicMatch, publicSlate } from './public/client'
 import { sampleDay, sampleMatch } from './sample'
-import type { LiveScores, Match, SlateResponse } from './types'
+import type { LineupsById, LiveScores, Match, SlateResponse } from './types'
 
 /** Real matches from free sources by default. A paid key or the sample switch overrides that. */
 const mode = () => (process.env.PITCHQUANT_SAMPLE === '1' ? 'sample' : liveConfigured() ? 'live' : 'public')
@@ -30,3 +30,5 @@ export async function getMatch(id: string): Promise<Match | null> {
 }
 
 export const liveScores = async (): Promise<LiveScores> => (mode() === 'public' ? publicLive() : {})
+
+export const announcedLineups = async (): Promise<LineupsById> => (mode() === 'public' ? publicLineups() : {})

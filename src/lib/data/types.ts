@@ -49,11 +49,28 @@ export interface Absence {
   shownOnly?: boolean
 }
 
-/** The eleven starters on each side, once announced. */
-export interface Lineups {
-  home: string[]
-  away: string[]
+export interface LineupPlayer {
+  name: string
+  short: string
+  number: number | null
+  /** G, D, M or F. */
+  position: string | null
+  captain?: boolean
 }
+export interface TeamLineup {
+  /** Such as 4-2-3-1. */
+  formation: string | null
+  /** The goalkeeper first, then line by line, each from the team's right to its left. */
+  starters: LineupPlayer[]
+  substitutes: LineupPlayer[]
+}
+/** Both teams, once announced. */
+export interface Lineups {
+  home: TeamLineup
+  away: TeamLineup
+}
+/** By match id. */
+export type LineupsById = Record<string, Lineups>
 
 /** How a match stands right now. `off` means it was postponed or stopped. */
 export interface LiveScore {

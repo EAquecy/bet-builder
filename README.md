@@ -59,7 +59,7 @@ Cards show the saved picks until the match is over, so the history marks what wa
 With `BSD_API_KEY` set, the app also uses [Bzzoiro Sports Data](https://sports.bzzoiro.com) for eight leagues, all but the Cymru Premier. `src/lib/data/public/bsd.ts` reads it.
 
 - Live scores on the match cards and in Prediction History, through `/api/live`. The server keeps one copy a minute, so the number of visitors does not use up the 7,500 free requests a day.
-- Announced lineups. A player pick is flagged when the player does not start.
+- Announced lineups, usually about an hour before kickoff. Each card opens both elevens in formation, with the substitutes. An open page asks for them every two minutes from two hours before kickoff, and the server asks the source at most every three minutes per match. The source's predicted lineups are not used. A player pick is flagged when the player does not start.
 - Kickoff times, when a match was moved by a few minutes, for example for TV.
 - Injuries and suspensions, added to the morning briefing. A player the briefing did not name only moves the chances if they have been starting. The list changes after kickoff, so it is not used from then on.
 - Results for `npm run predictions`: scores, goals in order, cards, match figures and player figures, soon after full time.

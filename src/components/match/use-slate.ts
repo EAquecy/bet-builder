@@ -8,6 +8,7 @@ import type { SavedMatch } from '@/lib/history/types'
 import { analyse, markLikely, type Analysis } from '@/lib/model/analyse'
 import { useApp } from '../app-state'
 import { useJson } from '../use-json'
+import { useLineups } from '../use-lineups'
 import { useLive } from '../use-live'
 import { useNow } from '../use-now'
 
@@ -19,6 +20,8 @@ export interface SlateRow {
   analysis: Analysis
 }
 
+const NONE: Match[] = []
+
 /** Today's matches with their picks, or tomorrow's. The status is checked again every minute, so a match that kicks off stops being offered. */
 export function useSlate(saved: readonly SavedCard[], tomorrow = false) {
   const { timezone } = useApp()
@@ -26,11 +29,12 @@ export function useSlate(saved: readonly SavedCard[], tomorrow = false) {
   const today = dateIn(timezone, new Date(now))
   // The date is part of the URL only so that a new day triggers a new request. The server ignores it.
   const { data, error, retry } = useJson<SlateResponse>(`/api/slate?tz=${encodeURIComponent(timezone)}&day=${today}${tomorrow ? '&tomorrow=1' : ''}`)
-  const loaded = useMemo(() => data?.matches.map((match): SlateRow => {
+  const matches = useLineups(data?.matches ?? NONE, now)
+  const loaded = useMemo(() => matches.map((match): SlateRow => {
     const analysis = analyse(match)
     const kept = saved.find((s) => s.id === match.id && s.kickoff.slice(0, 10) === match.kickoff.slice(0, 10))
     return { match, analysis: kept ? { ...analysis, card: markLikely(kept.card), scores: { ...kept.scores, goals: kept.goals } } : analysis }
-  }) ?? [], [data, saved])
+  }), [matches, saved])
   const scores = useLive(useMemo(() => loaded.map((r) => r.match.kickoff), [loaded]), now)
   const rows = useMemo(() => loaded.map((row): SlateRow => {
     const live = liveFor(scores, row.match.id, row.match.kickoff)

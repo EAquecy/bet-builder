@@ -2,16 +2,20 @@
 
 import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
+import { useMemo } from 'react'
 import type { Match } from '@/lib/data/types'
 import { matchKits } from '@/lib/kits'
 import { Shirt } from '../kit'
 import { Button, Notice } from '../ui'
 import { useJson } from '../use-json'
+import { useLineups } from '../use-lineups'
+import { useNow } from '../use-now'
 import { MatchAnalysis } from './match-analysis'
 
 /** Loads the full tactical file for one match when it is opened. */
 export function MatchLoader({ id, heading }: { id: string; heading?: boolean }) {
-  const { data, error, retry } = useJson<Match>(`/api/match/${encodeURIComponent(id)}`)
+  const { data: loaded, error, retry } = useJson<Match>(`/api/match/${encodeURIComponent(id)}`)
+  const [data] = useLineups(useMemo(() => (loaded ? [loaded] : []), [loaded]), useNow())
   if (error)
     return (
       <Notice tone="neg" title="This match could not be loaded">

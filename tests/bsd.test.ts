@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { formationRows } from '@/lib/data/lineups'
 import { findPlayer, starts } from '@/lib/data/names'
 import { addMissing, bsdEvents, bsdFinal, bsdPlayers, onTime, teamSheet } from '@/lib/data/public/bsd'
 import { liveFor, statusNow } from '@/lib/data/status'
@@ -21,7 +22,8 @@ describe('Bzzoiro data', () => {
   })
   it('uses a lineup only once it is announced', () => {
     expect(teamSheet({ ...lineups, lineup_status: 'predicted' }).lineups).toBeNull()
-    expect(teamSheet(lineups).lineups!.home).toHaveLength(11)
+    expect(teamSheet(lineups).lineups!.home.starters).toHaveLength(11)
+    expect(teamSheet(lineups).lineups!.home.substitutes[0]).toMatchObject({ name: 'Søren Bank', number: null })
     expect(teamSheet(lineups).missing.home[1]!.reason).toBe('Suspended after a red card')
   })
   it('adds players the briefing left out, and lets only regular starters move the chances', () => {
@@ -65,5 +67,15 @@ describe('kickoff times', () => {
     const later = { ...match, kickoff: '2026-12-28T15:00:00.000Z' }
     expect(onTime([listed!], 'epl', later)).toBe(later)
     expect(onTime([listed!], 'epl', { ...match, kickoff: null }).kickoff).toBeNull()
+  })
+})
+
+describe('lineups on the pitch', () => {
+  const starters = [...'GDDDDMMMMMF'].map((position, i) => ({ name: `P${i}`, short: `P${i}`, number: i, position }))
+  const sizes = (formation: string | null) => formationRows({ formation, starters, substitutes: [] }).map((r) => r.length)
+  it('follows the formation', () => expect(sizes('4-2-3-1')).toEqual([1, 4, 2, 3, 1]))
+  it('falls back to positions when the formation is missing or does not add up', () => {
+    expect(sizes(null)).toEqual([1, 4, 5, 1])
+    expect(sizes('4-4-1')).toEqual([1, 4, 5, 1])
   })
 })
