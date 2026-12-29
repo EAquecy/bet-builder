@@ -14,6 +14,7 @@ import { MatchCard } from './match-card'
 import { MatchLoader } from './match-page'
 import { Scanner } from './scanner'
 import { Suggestions } from './suggestions'
+import { TotalCircle } from './total-circle'
 import { useSlate, type SavedCard } from './use-slate'
 
 const NONE: string[] = []
@@ -42,6 +43,7 @@ function Slate({ saved }: { saved: SavedCard[] }) {
   /** Ticked picks per match, kept here so that switching views or filters does not lose them. */
   const [ticked, setTicked] = useState<Record<string, string[]>>({})
   const [openId, setOpenId] = useState<string | null>(null)
+  const tick = (match: string, ids: string[]) => setTicked((now) => ({ ...now, [match]: ids }))
   const { today, rows: all, data, error, retry } = useSlate(saved)
   // A finished match moves to Prediction History, where its saved picks are. One without saved picks has nowhere to go.
   const moved = all.filter(({ match }) => match.status === 'finished' && saved.some((s) => s.id === match.id && s.kickoff.slice(0, 10) === match.kickoff.slice(0, 10)))
@@ -110,7 +112,7 @@ function Slate({ saved }: { saved: SavedCard[] }) {
             <li>Some picks have two parts. With “or” in “Leeds or over 2.5 goals”, one part is enough. With “&amp;” in “Leeds win &amp; over 1.5 goals”, both must happen. The info sign spells it out. GG means both teams score.</li>
             <li>The three scores next to the league are the ones that fit this match best: likely here, and more so than in an ordinary match. The percentage is the chance of that exact score. The info sign beside them gives the goals we expect from each side.</li>
             <li>Odds with ~ are our estimate of what a bookmaker would pay. Odds without it are the best bookmaker price we found, usually a day old. Neither is SportyBet’s own price.</li>
-            <li>Tick picks to total their odds. Picks in one match affect each other, so the total is not just the odds multiplied, and a bookmaker may not let you combine them all.</li>
+            <li>Tick picks to total their odds. The yellow circle adds up everything you ticked, across all matches. Tap it to see or remove picks, or drag it out of the way. Picks in one match affect each other, so the total is not just the odds multiplied, and a bookmaker may not let you combine them all.</li>
             <li>A value bet is a result whose odds pay more than we think they should. It is often an outsider that will probably lose, so it can differ from the card’s first pick.</li>
             <li>Likely does not mean certain, or good value at the price.</li>
           </ul>
@@ -137,12 +139,14 @@ function Slate({ saved }: { saved: SavedCard[] }) {
       ) : view === 'cards' ? (
         <div className="grid items-start gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,21.5rem),1fr))]">
           {shown.map(({ match, analysis }) => (
-            <MatchCard key={match.id} match={match} analysis={analysis} tz={timezone} onOpen={() => setOpenId(match.id)} ticked={ticked[match.id] ?? NONE} onTick={(ids) => setTicked((now) => ({ ...now, [match.id]: ids }))} />
+            <MatchCard key={match.id} match={match} analysis={analysis} tz={timezone} onOpen={() => setOpenId(match.id)} ticked={ticked[match.id] ?? NONE} onTick={(ids) => tick(match.id, ids)} />
           ))}
         </div>
       ) : (
         <Scanner rows={shown} tz={timezone} onOpen={setOpenId} />
       )}
+
+      <TotalCircle rows={rows} ticked={ticked} onTick={tick} onClear={() => setTicked({})} />
 
       {open && (
         <Modal

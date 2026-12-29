@@ -97,7 +97,7 @@ The gain is clear this season (z = −4.0) and too small to be sure of last seas
 
 | Route | Contents |
 | --- | --- |
-| `/` | Today's matches as prediction cards, suggested bet builders by risk level, or a scanner table that compares the odds with the model. There is no date picker by design. |
+| `/` | Today's matches as prediction cards, suggested bet builders by risk level, or a scanner table that compares the odds with the model. There is no date picker by design. A floating circle totals the odds of every ticked pick across all matches. It can be dragged, and a tap lists the picks. |
 | `/match/[id]` | Verdict, coach and formation, H2H and squads, injuries and fatigue, predictions and bet builder. |
 | `/bet-builder` | One long slip per league with the likeliest single bet from every game's card, and the chance that it all lands. Player picks are left out, because their chance only holds if the player starts. It covers every league playing today or tomorrow. A slip keeps all its games until the last has been played, and each game shows whether it is in play or finished. A step-by-step list shows the market and option for each pick on SportyBet's match page and lets users tick off what they have added. The app does not make booking codes, because SportyBet's terms do not let robots interfere with its site and it may block automated activity; users can keep a code they made on each slip, saved in their browser. |
 | `/history` | Today's saved predictions and all past ones, each marked right or wrong, with a review of what went wrong. |

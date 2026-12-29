@@ -1,12 +1,12 @@
 'use client'
 
 import { ChevronDown, ChevronRight, Info } from 'lucide-react'
-import { useId, useMemo, useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { starts } from '@/lib/data/names'
 import { kickoffTime } from '@/lib/data/dates'
 import { leagueName, type Match } from '@/lib/data/types'
 import { timesUsual, type Analysis } from '@/lib/model/analyse'
-import { priceCard, type Price } from '@/lib/model/price-card'
+import { priceCard, type CardPrices, type Price } from '@/lib/model/price-card'
 import { matchKits } from '@/lib/kits'
 import { pct } from '@/lib/format'
 import { meaning } from '@/lib/model/meaning'
@@ -56,7 +56,7 @@ function Picks({ match, analysis, ticked, onTick }: { match: Match; analysis: An
   const { card } = analysis
   const [open, setOpen] = useState(false)
   const id = useId()
-  const { prices } = usePrices(analysis)
+  const { prices } = pricesOf(analysis)
   const hidden = card.slice(FIRST)
   const value = analysis.action !== 'PASS' && analysis.best?.odds ? { ...analysis.best, odds: analysis.best.odds.toFixed(2) } : null
   const hiddenTicks = hidden.filter((c) => ticked.includes(c.id)).length
@@ -100,7 +100,13 @@ function Picks({ match, analysis, ticked, onTick }: { match: Match; analysis: An
   )
 }
 
-const usePrices = (analysis: Analysis) => useMemo(() => priceCard(analysis, analysis.card), [analysis])
+const priced = new WeakMap<Analysis, CardPrices>()
+/** Prices for a card, worked out once and shared with the floating total. */
+export function pricesOf(analysis: Analysis): CardPrices {
+  const found = priced.get(analysis) ?? priceCard(analysis, analysis.card)
+  priced.set(analysis, found)
+  return found
+}
 
 /** Total odds for the ticked picks, or for all of them while none is ticked. */
 function Slip({ analysis, ticked, onTick, children }: { analysis: Analysis; ticked: string[]; onTick: (ids: string[]) => void; children: ReactNode }) {
@@ -108,7 +114,7 @@ function Slip({ analysis, ticked, onTick, children }: { analysis: Analysis; tick
   const ids = card.map((c) => c.id)
   const n = ids.filter((x) => ticked.includes(x)).length
   const full = n === ids.length
-  const total = usePrices(analysis).total(n ? ticked : ids)
+  const total = pricesOf(analysis).total(n ? ticked : ids)
   return (
     <div className={cx('mt-auto flex min-h-12 items-center gap-3 border-t px-4 py-2 text-sm', n ? 'on-grass border-transparent bg-night' : 'border-line bg-canvas')}>
       <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">

@@ -12,12 +12,22 @@ export interface JournalEntry {
   result: BetResult
 }
 
+/** A place between the header and the bottom menu: shares of the free width and height, and the pixels those two bars take. */
+export interface CirclePlace {
+  x: number
+  y: number
+  top: number
+  bottom: number
+}
+
 export interface Settings {
   /** Null means use the timezone the browser reports. */
   timezone: string | null
   startingBankroll: number
   currency: string
   sidebarCollapsed: boolean
+  /** Where the user dragged the floating total. Missing until they move it. */
+  circle?: CirclePlace
 }
 
 export const DEFAULT_SETTINGS: Settings = { timezone: null, startingBankroll: 1000, currency: '£', sidebarCollapsed: false }
