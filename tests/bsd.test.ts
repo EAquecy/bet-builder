@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { formationRows } from '@/lib/data/lineups'
 import { findPlayer, starts } from '@/lib/data/names'
-import { addMissing, bsdEvents, bsdFinal, bsdPlayers, onTime, teamSheet } from '@/lib/data/public/bsd'
+import { addMissing, bsdEvents, bsdFinal, bsdPlayers, onTime, withDates, teamSheet } from '@/lib/data/public/bsd'
 import { liveFor, statusNow } from '@/lib/data/status'
 
 const event = { id: 1, league_id: 1, home_team: 'Hull City', away_team: 'Tottenham Hotspur', event_date: '2026-12-26T15:00:00+00:00', status: 'finished', replaced_by: null, current_minute: null, period: '', home_score: 2, away_score: 1, home_score_ht: 1, away_score_ht: 0 }
@@ -77,5 +77,16 @@ describe('lineups on the pitch', () => {
   it('falls back to positions when the formation is missing or does not add up', () => {
     expect(sizes(null)).toEqual([1, 4, 5, 1])
     expect(sizes('4-4-1')).toEqual([1, 4, 5, 1])
+  })
+})
+
+describe('dates of coming matches', () => {
+  const event = { event: 1, league: 'championship' as const, home: 'West Brom', away: 'Stoke', kickoff: '2027-01-01T15:00:00.000Z', ht: null, state: 'before' as const, score: null, minute: null }
+  const record = { league: 'championship' as const, season: 2026, date: '2027-01-01', home: 'West Brom', away: 'Stoke', kickoff: null, ft: null, ht: null, corners: null, xg: null, odds: null }
+  it('come from the live source when the fixture file has none', () => {
+    expect(withDates([event], 'championship', [record])).toEqual([{ ...record, kickoff: event.kickoff }])
+    expect(withDates([event], 'championship', [])).toEqual([{ ...record, kickoff: event.kickoff }])
+    expect(withDates([{ ...event, state: 'off' }], 'championship', [record])).toEqual([record])
+    expect(withDates([event], 'epl', [])).toEqual([])
   })
 })

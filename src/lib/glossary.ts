@@ -9,7 +9,7 @@ export const GLOSSARY = {
   pivot: ['Pivot', 'The deepest midfielder or pair of midfielders, who link defence and attack.'],
   tacticalScore: ['Tactical Advantage Score', 'From −10 (away system favored) to +10 (home system favored). Its effect on expected goals is small and capped.'],
   continuity: ['Squad continuity', 'Share of the current starting XI that was already at the club three seasons ago.'],
-  rotation: ['Rotation risk', 'How likely a coach is to rest starters, judged from days of rest and the importance of the next match.'],
+  rotation: ['Rotation risk', 'How likely a coach is to rest starters, judged from days of rest and the next match. A guide only: on past matches it rarely changed results.'],
   spine: ['Critical Spine', 'Goalkeeper, centre-back, holding midfielder or striker. Losing one hurts more than losing a wide player.'],
   sharp: ['Sharp normalized probability', 'The market’s fair view: prices from a low-margin book with the margin taken out.'],
   gap: ['Probability gap', 'Your estimate minus the break-even probability, in percentage points.'],

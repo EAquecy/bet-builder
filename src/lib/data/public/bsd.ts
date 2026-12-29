@@ -6,6 +6,7 @@ import { findPlayer, sameName } from '../names'
 import type { Absence, LeagueId, LineupPlayer, Lineups, LiveScore, TeamLineup } from '../types'
 import { clubName } from './clubs'
 import type { PlayerRow } from './players'
+import { seasonOf, type MatchRecord } from './records'
 import type { StatRow } from './team-stats'
 
 /** It has no Cymru Premier. */
@@ -155,6 +156,20 @@ export function bsdPlayers(raw: Pick<RawMatchFiles, 'players' | 'lineups'>, date
     })
     return rows.every((r) => r !== null) ? rows : []
   })
+}
+
+/** Fills in the confirmed dates of coming matches, which the season's fixture files leave out for most leagues, and adds matches those files lack. */
+export function withDates(events: readonly BsdEvent[], league: LeagueId, records: readonly MatchRecord[]): MatchRecord[] {
+  const coming = events.filter((e) => e.league === league && e.state === 'before')
+  const isFor = (m: MatchRecord) => (e: BsdEvent) => e.home === m.home && e.away === m.away && Math.abs(Date.parse(e.kickoff) - Date.parse(m.date)) <= 5 * 86_400_000
+  const dated = records.map((m) => {
+    const event = m.kickoff || m.ft ? undefined : coming.find(isFor(m))
+    return event ? { ...m, date: event.kickoff.slice(0, 10), kickoff: event.kickoff } : m
+  })
+  const added = coming.filter((e) => !dated.some((m) => isFor(m)(e))).map((e): MatchRecord => ({
+    league, season: seasonOf(e.kickoff.slice(0, 10)), date: e.kickoff.slice(0, 10), kickoff: e.kickoff, home: e.home, away: e.away, ft: null, ht: null, corners: null, xg: null, odds: null,
+  }))
+  return [...dated, ...added]
 }
 
 /** Matches picked for TV can move by a few minutes, and the season's fixture file does not follow. The live source does. */

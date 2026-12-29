@@ -108,7 +108,7 @@ The gain is clear this season (z = −4.0) and too small to be sure of last seas
 ## How a prediction is made
 
 1. Expected goals start from team attack and defence ratings plus home advantage.
-2. Tactical matchup, absences, fatigue and head to head each apply a small multiplier.
+2. Tactical matchup, absences and head to head each apply a small multiplier.
 3. The result is blended with the goals implied by the bookmakers' average odds, which count for 85%. Without odds, the ratings stand alone.
 4. A Dixon-Coles scoreline grid gives every goals market. Corners use a separate distribution and are treated as independent of goals.
 5. A price is a `BET` only when the probability gap is larger than the model's error band plus costs.
@@ -146,6 +146,8 @@ The first four picks show at once and the rest open on request. Each card also s
 Every pick shows odds. A plain figure is the best bookmaker price in the free feeds, which cover only win, draw, loss and some goal lines. A figure with `~` is an estimate: the odds implied by the model's chance, less a typical bookmaker margin (5% on goals and results, 8% on corners, shots, bookings and fouls, 9% on scorers, taken from one SportyBet match page). Ticking picks adds them up in `src/lib/model/price-card.ts`. The total uses the chance that all of them land together, not the product of their odds, and is always an estimate for two or more picks.
 
 The Risk level view suggests Safe and Daring combinations for each league, then for all leagues together. Safe picks come only from the match cards, with the same wording and chance, so each one can be found there. Daring picks are long shots and need not be on a card. Picks from one match share one set of possible scores, so their correlation is counted. Different matches are multiplied as unrelated.
+
+A side in the top quarter of the table that meets one from the bottom quarter, with another top-quarter side next within four days, may save itself. `scripts/backtest-next.ts` checked this on eight leagues from 2017-18 to December 2026. In 158 such matches the top side was expected to win 64% and won 56%, and scored 16% less than the odds implied. In 2,431 other matches between top and bottom sides it won as often as expected and scored 7% less. The gap has the same direction before and after summer 2023 but could still be luck, so the app takes 5% off that side's expected goals, after the odds. Wider versions showed nothing: favorites with any hard match next, a Champions League match next (483 matches in the seasons with fixtures), or three days' rest or less. The small fatigue cut the app used before was therefore dropped. Cup matches are not part of the test.
 
 Every test below predicts a match only from earlier ones. Card picks and combinations use team ratings alone.
 

@@ -6,7 +6,7 @@ import { dateIn, shiftDate } from '../dates'
 import { LEAGUES, type LeagueId, type LineupsById, type LiveScores, type Match, type SlateResponse } from '../types'
 import { parseBriefing, type Briefing } from './briefing'
 import { NO_NEWS, csvSeasons, leagueSlate, matchId, openFootballSeason } from './build'
-import { addMissing, bsdEvents, onTime, teamSheet, type BsdEvent, type RawMatchFiles } from './bsd'
+import { addMissing, bsdEvents, onTime, teamSheet, withDates, type BsdEvent, type RawMatchFiles } from './bsd'
 import { CUPS, cupMatches, type CupMatch } from './cups'
 import history from './history.json'
 import { withOffer, type OfferDay } from './offered'
@@ -199,7 +199,7 @@ async function briefing(): Promise<Briefing | null> {
 export async function publicSlate(tz: string, now = new Date(), ahead = 0, listed = true): Promise<SlateResponse> {
   const today = dateIn(tz, now)
   const day = shiftDate(today, ahead)
-  const [told, next, events] = await Promise.all([briefing(), csvEnabled() ? upcoming() : null, bsdDays(shiftDate(day, -1), shiftDate(day, 1), HOUR)])
+  const [told, next, events, coming] = await Promise.all([briefing(), csvEnabled() ? upcoming() : null, bsdDays(shiftDate(day, -1), shiftDate(day, 1), HOUR), bsdDays(shiftDate(day, 1), shiftDate(day, 6), 6 * HOUR)])
   const news = told && { ...told, matches: told.matches.map((m) => onTime(events ?? [], m.league, m)) }
   const warnings: string[] = []
   // Clubs that were in the Premier League last season start the Championship with a stronger rating.
@@ -211,7 +211,7 @@ export async function publicSlate(tz: string, now = new Date(), ahead = 0, liste
         id === 'cymru' ? cymru(csvSeasons(today).at(-1)!) : CODES[id] ? schedule(id, openFootballSeason(today)) : null,
         ...(csvEnabled() && DIVISION_CODES[id] ? csvSeasons(today).map((s) => results(id, s)) : []),
       ])
-      const records = mergeRecords(past.filter((r) => r.league === id), fixtures ?? [], ...csv.map((c) => c ?? []), (next ?? []).filter((r) => r.league === id)).map((r) => onTime(events ?? [], id, r))
+      const records = withDates(coming ?? [], id, mergeRecords(past.filter((r) => r.league === id), fixtures ?? [], ...csv.map((c) => c ?? []), (next ?? []).filter((r) => r.league === id))).map((r) => onTime(events ?? [], id, r))
       // Neither offsides, saves nor player figures are published for the Cymru Premier.
       const [more, players] = id === 'cymru' ? [null, null] : await Promise.all([extras(id, csvSeasons(today).at(-1)!), regulars(id, csvSeasons(today).at(-1)!)])
       const cups = await cupsOf(id)

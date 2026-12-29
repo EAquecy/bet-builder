@@ -98,6 +98,8 @@ export interface ScheduleEntry {
   /** Whole days from today's match. Negative for past matches. */
   days: number
   result?: string
+  /** The opponent's league position today. */
+  position?: number
 }
 
 /** One of a team's own past matches, with its figure first and the opponent's second. */
@@ -120,6 +122,8 @@ export interface TeamContext {
   name: string
   short: string
   position: number | null
+  /** Teams in the league table, and matches this one has played. Missing when the table is not known. */
+  table?: { size: number; played: number }
   coach: Coach | null
   /** Goals scored and conceded relative to a league-average side (1 = average). */
   attack: number

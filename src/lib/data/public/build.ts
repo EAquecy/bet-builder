@@ -64,12 +64,13 @@ function recentMatches(played: readonly Played[], extras: readonly StatRow[], cu
 
 type Fixture = Pick<MatchRecord, 'date' | 'home' | 'away' | 'ft'> & { kickoff?: string | null; tag?: FixtureTag }
 
-function schedule(records: readonly Fixture[], team: string, today: string): Pick<TeamContext, 'previous' | 'next'> {
+function schedule(records: readonly Fixture[], team: string, today: string, positions: ReadonlyMap<string, number>): Pick<TeamContext, 'previous' | 'next'> {
   const entry = (m: Fixture): ScheduleEntry => {
     const home = m.home === team
+    const position = positions.get(home ? m.away : m.home)
     const score = m.ft && (home ? m.ft : [m.ft[1], m.ft[0]])
     return {
-      label: `${home ? m.away : m.home} (${home ? 'H' : 'A'})`, tag: m.tag ?? 'League', days: days(today, m.date),
+      label: `${home ? m.away : m.home} (${home ? 'H' : 'A'})`, tag: m.tag ?? 'League', days: days(today, m.date), ...(position && !m.tag ? { position } : {}),
       ...(score ? { result: `${score[0]! > score[1]! ? 'W' : score[0]! < score[1]! ? 'L' : 'D'} ${score[0]}-${score[1]}` } : {}),
     }
   }
@@ -133,8 +134,8 @@ export function leagueSlate(league: LeagueId, leagueLabel: string, records: read
     const team = (name: string, coach: string | null | undefined): TeamContext => {
       const r = rated.teams.get(name) ?? starts.get(name) ?? { attack: 1, defence: 1 }
       return {
-        id: slug(name), name, short: name, position: positions.get(name) ?? null, coach: coach === undefined ? teamCoach(league, name) : coach === null ? null : namedCoach(coach), attack: r.attack, defence: r.defence,
-        corners: cornerAverages(played, name), continuity: null, signings: [], absences: [], recent: recentMatches(played, extras, cups.filter((m) => m.date < today), name, season), ...schedule([...records, ...cups], name, day),
+        id: slug(name), name, short: name, position: positions.get(name) ?? null, ...(positions.has(name) ? { table: { size: positions.size, played: current.filter((m) => m.home === name || m.away === name).length } } : {}), coach: coach === undefined ? teamCoach(league, name) : coach === null ? null : namedCoach(coach), attack: r.attack, defence: r.defence,
+        corners: cornerAverages(played, name), continuity: null, signings: [], absences: [], recent: recentMatches(played, extras, cups.filter((m) => m.date < today), name, season), ...schedule([...records, ...cups], name, day, positions),
       }
     }
     const [h, a] = [team(home, report?.coaches?.home), team(away, report?.coaches?.away)]

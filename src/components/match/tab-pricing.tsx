@@ -5,6 +5,7 @@ import { dateIn } from '@/lib/data/dates'
 import type { Match } from '@/lib/data/types'
 import { pct, points } from '@/lib/format'
 import { EXECUTION_COST, type Analysis } from '@/lib/model/analyse'
+import { HOLD_BACK } from '@/lib/model/schedule'
 import { useApp } from '../app-state'
 import { OwnOddsPanel, type OwnOdds } from './own-odds'
 import { EdgeRange } from '../edge-range'
@@ -87,6 +88,12 @@ export function PricingTab({ match, analysis, ownOdds, onOwnOdds }: { match: Mat
                 <td className={cx(td, 'pl-0')}>Goals implied by the market</td>
                 <td className={cx(td, 'num text-right')}>{analysis.marketGoals.home.toFixed(2)}</td>
                 <td className={cx(td, 'num pr-0 text-right')}>{analysis.marketGoals.away.toFixed(2)}</td>
+              </tr>
+            )}
+            {analysis.saving && (
+              <tr>
+                <td className={cx(td, 'pl-0')}>{analysis.saving.reason}</td>
+                {[match.home, match.away].map((t) => <td key={t.id} className={cx(td, 'num text-right last:pr-0')}>×{(t.short === analysis.saving!.team ? 1 - HOLD_BACK : 1).toFixed(2)}</td>)}
               </tr>
             )}
             <tr className="font-semibold">

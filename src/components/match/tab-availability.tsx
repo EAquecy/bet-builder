@@ -2,7 +2,7 @@
 
 import type { Absence, Match, ScheduleEntry, TeamContext } from '@/lib/data/types'
 import type { Analysis } from '@/lib/model/analyse'
-import type { RotationAudit } from '@/lib/model/schedule'
+import { ordinal, type HeldBack, type RotationAudit } from '@/lib/model/schedule'
 import { useApp } from '../app-state'
 import { Badge, Panel, Term, type Tone } from '../ui'
 import { RiskBadge } from './badges'
@@ -35,14 +35,14 @@ function Entry({ entry, label }: { entry: ScheduleEntry; label: string }) {
     <li className="grid grid-cols-[4.5rem_1fr] gap-3 text-sm">
       <span className="text-xs leading-5 text-mute">{label}</span>
       <span className="min-w-0">
-        {entry.label} {entry.result && <span className="num text-mute">{entry.result}</span>}
+        {entry.label} {entry.position && !entry.result && <span className="text-mute">{ordinal(entry.position)} in the table</span>}{entry.result && <span className="num text-mute">{entry.result}</span>}
         <span className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-faint">{when(entry.days)}{entry.tag !== 'League' && <Badge>{entry.tag}</Badge>}</span>
       </span>
     </li>
   )
 }
 
-function Schedule({ team, audit }: { team: TeamContext; audit: RotationAudit }) {
+function Schedule({ team, audit, saving }: { team: TeamContext; audit: RotationAudit; saving: HeldBack | null }) {
   return (
     <div className="min-w-0">
       <div className="mb-4 flex items-center justify-between gap-3">
@@ -54,6 +54,7 @@ function Schedule({ team, audit }: { team: TeamContext; audit: RotationAudit }) 
         {team.next.map((n, i) => <Entry key={n.label} entry={n} label={i === 0 ? 'Next' : 'Then'} />)}
       </ul>
       <ul className="mt-4 list-disc space-y-1 border-t border-line pt-3 pl-4 text-sm text-mute">
+        {saving?.team === team.short && <li className="font-semibold text-ink">{saving.reason}. Our expected goals for {team.short} are 5% lower because of it.</li>}
         {audit.reasons.map((r) => <li key={r}>{r}</li>)}
       </ul>
     </div>
@@ -85,10 +86,10 @@ export function AvailabilityTab({ match, analysis }: { match: Match; analysis: A
           </p>
         )}
       </Panel>
-      <Panel title={<Term k="rotation">Schedule and rotation risk</Term>}>
+      <Panel title={<Term k="rotation">Schedule and rotation risk</Term>} note="Only a top side facing a bottom one with a top side next, within four days, changes our chances. On past matches, short rest alone did not.">
         <div className="grid gap-8 sm:grid-cols-2">
-          <Schedule team={home} audit={analysis.rotation.home} />
-          <Schedule team={away} audit={analysis.rotation.away} />
+          <Schedule team={home} audit={analysis.rotation.home} saving={analysis.saving} />
+          <Schedule team={away} audit={analysis.rotation.away} saving={analysis.saving} />
         </div>
       </Panel>
     </div>
