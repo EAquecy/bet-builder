@@ -1,5 +1,6 @@
 /** Turns today's analysis into a saved prediction, and marks saved predictions against results. No file or network access here. */
 import type { LeagueId, Match } from '../data/types'
+import type { BsdEvent, BsdFinal } from '../data/public/bsd'
 import { clubName } from '../data/public/clubs'
 import { PLAYER_LINES, type PlayerRow } from '../data/public/players'
 import { number, pair, parseCsv } from '../data/public/records'
@@ -29,6 +30,8 @@ export function savePrediction(match: Match, now: Date): SavedMatch {
 export interface FinalRow extends Omit<FinalScore, 'yellows'> {
   /** Yellow cards as this source counts them. */
   shown?: { source: keyof typeof COLUMNS; yellows: Pair }
+  /** Yellow cards counted as SportyBet does. */
+  counted?: Pair
   league: LeagueId
   date: string
   home: string
@@ -73,6 +76,14 @@ export function finalRows(league: LeagueId, text: string, source: keyof typeof C
   })
 }
 
+/** A finished match as Bzzoiro has it. Its cards come one by one, so a second yellow is already told apart. */
+export const bsdRow = ({ league, home, away, kickoff, ht }: BsdEvent, ft: Pair, { run, yellows, ...final }: BsdFinal): FinalRow => ({
+  league, home, away, date: kickoff.slice(0, 10), ft, ht, ...final, ...(run ? { run } : {}), ...(yellows ? { counted: yellows } : {}),
+})
+
+/** The names of the players picked for one side. */
+export const pickedPlayers = (saved: SavedMatch, team: string) => [...new Set(saved.card.flatMap(({ id }) => { const p = playerPick(id); return p?.team === team ? [p.name] : [] }))]
+
 /** Scores from news reports, for the feeds to add to. They come last, so a feed's own figures win. */
 export const confirmedRows = (saved: readonly SavedMatch[], day: ConfirmedDay | null): FinalRow[] =>
   saved.flatMap(({ id, league, home, away, kickoff }) => {
@@ -107,7 +118,8 @@ export function findFinal(saved: SavedMatch, rows: readonly FinalRow[]): FinalSc
   const first = <T,>(get: (r: FinalRow) => T | null) => own.map(get).find((x) => x !== null) ?? null
   const run = first((r) => r.run ?? null)
   const reds = first((r) => r.reds)
-  const yellows = reds ? possibleYellows(own, reds) : []
+  const counted = first((r) => r.counted ?? null)
+  const yellows = counted ? [counted] : reds ? possibleYellows(own, reds) : []
   return { ...(run ? { run } : {}), ...(yellows.length ? { yellows } : {}), ft: own[0]!.ft, ht: first((r) => r.ht), xg: first((r) => r.xg), reds, stats: Object.assign({}, ...own.map((r) => r.stats).reverse()) }
 }
 

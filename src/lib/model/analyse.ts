@@ -6,6 +6,7 @@ import { onSportyBet } from '@/lib/sportybet'
 import type { StatKey } from '@/lib/data/public/team-stats'
 import { cornerGrid, impliedGoalMeans, outcomes, probability, scoreGrid, type Grid } from './distributions'
 import { legEvidence, agrees, playerEvidence, support, type Evidence } from './evidence'
+import { sameName, starts } from '../data/names'
 import { adjust, kindOf } from './learn'
 import { buildLegs, chance, countModel, leadPicks, matchStates, overlap, pickForCard, sectionOf, standout, themeOf, worthACard, type Counts, type Leg, type States } from './markets'
 import { highestRisk, rotationAudit, type RotationAudit, type RotationRisk } from './schedule'
@@ -121,7 +122,7 @@ export interface Analysis {
 const IMPACT = { 'Critical Spine': 0.06, Starter: 0.03, Rotation: 0.01, Unrated: 0.015 } as const
 
 function absenceImpact(absences: readonly Absence[]): number {
-  return Math.min(0.2, absences.reduce((a, x) => a + IMPACT[x.severity] * (x.status === 'out' ? 1 : 0.5), 0))
+  return Math.min(0.2, absences.filter((x) => !x.shownOnly).reduce((a, x) => a + IMPACT[x.severity] * (x.status === 'out' ? 1 : 0.5), 0))
 }
 
 const FATIGUE: Record<RotationRisk, number> = { Low: 0, Medium: 0.02, High: 0.05 }
@@ -154,20 +155,14 @@ export function markLikely(card: CardPick[]): CardPick[] {
   return card.map((c) => (top.includes(c) ? { ...c, likely: true } : c))
 }
 
-const sameName = (x: string, y: string) => {
-  const words = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f’']/g, '').toLowerCase().split(/[\s.-]+/).filter(Boolean)
-  const [a, b] = [words(x), words(y)]
-  return a.at(-1) === b.at(-1) && (a.length === 1 || b.length === 1 || a[0]![0] === b[0]![0])
-}
-
 /** Goals an ordinary outfield starter scores in a match. */
 const USUAL_GOALS = 0.12
 
 /** Regular starters who are not on the injury list, with their chances today. `firstGoal` is the chance per expected goal of scoring the first one. */
-function playerPicks(team: TeamContext, expected: number, leagueGoals: { home: number; away: number }, firstGoal: number): PlayerPick[] {
+function playerPicks(team: TeamContext, expected: number, leagueGoals: { home: number; away: number }, firstGoal: number, eleven?: readonly string[]): PlayerPick[] {
   const scale = expected / ((team.attack * (leagueGoals.home + leagueGoals.away)) / 2)
   return (team.players ?? [])
-    .filter((p) => !team.absences.some((a) => sameName(a.player, p.name)))
+    .filter((p) => !team.absences.some((a) => sameName(a.player, p.name)) && !(eleven && starts(p.name, eleven) === false))
         .map((form) => ({
       team: team.short, form, score: playerChance(form, 'goals1', scale), first: form.goalRate * scale * firstGoal,
       lines: PLAYER_LINES.map(({ id, text }) => ({ id, text, p: playerChance(form, id, scale), usual: playerChance({ goalRate: USUAL_GOALS, rates: form.usual }, id, 1) })),
@@ -366,7 +361,7 @@ export function analyse(match: Match): Analysis {
   const marketStates = marketGrid && matchStates(marketGrid)
   const legs = buildLegs({ home: home.short, away: away.short, states, market: marketStates, counts, marketCorners, odds })
   const firstGoal = (1 - grid[0]![0]!) / (goals.home + goals.away)
-  const players = [...playerPicks(home, goals.home, match.leagueGoals, firstGoal), ...playerPicks(away, goals.away, match.leagueGoals, firstGoal)].sort((a, b) => b.score - a.score)
+  const players = [...playerPicks(home, goals.home, match.leagueGoals, firstGoal, match.lineups?.home), ...playerPicks(away, goals.away, match.leagueGoals, firstGoal, match.lineups?.away)].sort((a, b) => b.score - a.score)
   const ranked = grid.flatMap((row, h) => row.map((p, a): Score => ({ h, a, p }))).sort((x, y) => y.p - x.p)
   const homeFavored = probs[0] >= probs[2]
   const scores = { favorite: homeFavored ? home.short : away.short, wins: ranked.filter((s) => (homeFavored ? s.h > s.a : s.h < s.a)).slice(0, 3), draw: ranked.find((s) => s.h === s.a)!, top: tellingScores(grid), goals: [goals.home, goals.away] as const }

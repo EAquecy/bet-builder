@@ -2,9 +2,10 @@ import 'server-only'
 import { unstable_cache } from 'next/cache'
 import bundledBriefing from '../../../../data/briefing.json'
 import { dateIn, shiftDate } from '../dates'
-import { LEAGUES, type LeagueId, type Match, type SlateResponse } from '../types'
+import { LEAGUES, type LeagueId, type LiveScores, type Match, type SlateResponse } from '../types'
 import { parseBriefing, type Briefing } from './briefing'
-import { csvSeasons, leagueSlate, openFootballSeason } from './build'
+import { NO_NEWS, csvSeasons, leagueSlate, matchId, openFootballSeason } from './build'
+import { addMissing, bsdEvents, teamSheet, type BsdEvent, type RawMatchFiles } from './bsd'
 import { CUPS, cupMatches, type CupMatch } from './cups'
 import history from './history.json'
 import { positionRates, regularPlayers, type PlayerForm } from './players'
@@ -20,8 +21,8 @@ const BRIEFING_URL = process.env.BRIEFING_URL ?? 'https://raw.githubusercontent.
 
 const csvEnabled = () => process.env.FOOTBALL_DATA_CO_UK !== 'off'
 
-export async function load(url: string): Promise<Response> {
-  const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(10_000) })
+export async function load(url: string, headers?: Record<string, string>): Promise<Response> {
+  const res = await fetch(url, { cache: 'no-store', headers, signal: AbortSignal.timeout(10_000) })
   if (!res.ok) throw new Error(`${res.status} from ${url}`)
   return res
 }
@@ -99,6 +100,66 @@ function cupLoader(season: string) {
   }
 }
 
+const BSD = 'https://sports.bzzoiro.com/api/v2'
+/** The live app sends its own key. Where the daily tasks run, the network adds one. `BSD=on` tries that on a local server. */
+const bsdEnabled = () => Boolean(process.env.BSD_API_KEY) || process.env.PITCHQUANT_SCRIPT === '1' || process.env.BSD === 'on'
+async function bsd<T>(path: string): Promise<T> {
+  const key = process.env.BSD_API_KEY?.trim()
+  return (await (await load(`${BSD}${path}`, key ? { Authorization: `Token ${key.replace(/^Token\s+/i, '')}` } : undefined)).json()) as T
+}
+
+/** Every match on these UTC days in the leagues it covers. One request serves all leagues, which matters because 7,500 a day are free. */
+export const bsdDays = (from: string, to: string, seconds = 60): Promise<BsdEvent[] | null> =>
+  bsdEnabled() ? source(['bsd', 'events', from, to, String(seconds)], seconds, async () => {
+    const out: BsdEvent[] = []
+    for (let offset = 0; offset < 1000; offset += 200) {
+      const page = await bsd<Parameters<typeof bsdEvents>[0] & { next: string | null }>(`/events/?date_from=${from}&date_to=${to}&limit=200&offset=${offset}`)
+      out.push(...bsdEvents(page))
+      if (!page.next) break
+    }
+    return out
+  }) : Promise.resolve(null)
+
+/** What decides the picks of a finished match. Only the daily tasks ask for this. */
+export async function bsdMatch(event: number): Promise<RawMatchFiles> {
+  const [stats, incidents, players, lineups] = await Promise.all(['stats', 'incidents', 'player-stats', 'lineups'].map((part) => bsd(`/events/${event}/${part}/`)))
+  return { stats, incidents, players, lineups } as RawMatchFiles
+}
+
+const NEAR = 2 * HOUR * 1000
+/** Lineups come out in the last 75 minutes, so a match is checked more often as kickoff gets close. */
+const sheet = (event: number, when: 'far' | 'near' | 'after') =>
+  source(['bsd', 'sheet', String(event), when], when === 'near' ? HOUR / 12 : 3 * HOUR, async () => ({ ...teamSheet(await bsd(`/events/${event}/lineups/`)), at: new Date().toISOString() }))
+
+/** Adds injuries and announced lineups. The injury list keeps changing after kickoff, so from then on only the lineup is used. */
+async function addSheets(matches: readonly Match[], events: readonly BsdEvent[], now: Date) {
+  await Promise.all(matches.map(async (m) => {
+    const event = findEvent(events, m)
+    const left = Date.parse(m.kickoff) - now.getTime()
+    if (!event || event.state === 'off' || left < -2 * NEAR) return
+    const found = await sheet(event.event, left <= 0 ? 'after' : left < NEAR ? 'near' : 'far')
+    if (!found) return
+    if (found.lineups) {
+      m.lineups = found.lineups
+      m.lineupsConfirmed = true
+    }
+    if (left <= 0) return
+    for (const side of ['home', 'away'] as const) m[side].absences = addMissing(m[side].absences, found.missing[side], (m[side].players ?? []).map((p) => p.name))
+    m.teamNews = { checked: true, at: found.at, sources: [...(m.teamNews.sources ?? []), 'https://sports.bzzoiro.com'] }
+    m.gaps = m.gaps.filter((g) => g !== NO_NEWS)
+  }))
+}
+
+/** Scores of today's matches, and of last night's while they can still be running. */
+export async function publicLive(now = new Date()): Promise<LiveScores> {
+  const day = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+  const events = await bsdDays(day(now.getTime() - 4 * HOUR * 1000), day(now.getTime()))
+  return Object.fromEntries((events ?? []).filter((e) => e.state !== 'before').map(({ league, home, away, kickoff, state, score, minute }) => [matchId(league, home, away), { kickoff, state, score, minute }]))
+}
+
+export const findEvent = (events: readonly BsdEvent[], m: { league: LeagueId; home: { name: string }; away: { name: string }; kickoff: string }) =>
+  events.find((e) => e.league === m.league && e.home === m.home.name && e.away === m.away.name && Math.abs(Date.parse(e.kickoff) - Date.parse(m.kickoff)) < 24 * HOUR * 1000)
+
 const upcoming = () => source(['csv', 'fixtures'], 6 * HOUR, async () => fromCsv(await (await load(`${CSV}/fixtures.csv`)).text()))
 
 async function briefing(): Promise<Briefing | null> {
@@ -135,6 +196,8 @@ export async function publicSlate(tz: string, now = new Date(), ahead = 0): Prom
       return slate
     }),
   )
+  const events = await bsdDays(shiftDate(day, -1), shiftDate(day, 1), HOUR)
+  if (events) await addSheets(slates.flatMap((s) => s.matches), events, now)
   const newsToday = news !== null && news.matches.some((m) => dateIn(tz, m.kickoff) === day)
   if (!next && !newsToday) warnings.push('Only the Premier League has confirmed kickoff times today. Matches in the other leagues may be missing.')
   warnings.push(...slates.flatMap((s) => s.warnings))

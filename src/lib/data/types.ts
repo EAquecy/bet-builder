@@ -44,7 +44,24 @@ export interface Absence {
   status: 'out' | 'doubtful'
   reason: string
   severity: Severity
+  /** Listed for information. It does not move the chances. */
+  shownOnly?: boolean
 }
+
+/** The eleven starters on each side, once announced. */
+export interface Lineups {
+  home: string[]
+  away: string[]
+}
+
+/** How a match stands right now. `off` means it was postponed or stopped. */
+export interface LiveScore {
+  state: 'before' | 'live' | 'finished' | 'off'
+  score: [home: number, away: number] | null
+  minute: number | null
+}
+/** By match id. The kickoff tells two meetings of the same teams apart. */
+export type LiveScores = Record<string, LiveScore & { kickoff: string }>
 
 export interface Signing {
   player: string
@@ -145,6 +162,9 @@ export interface Match {
   status: 'scheduled' | 'started' | 'finished' | 'postponed'
   venue: string | null
   lineupsConfirmed: boolean
+  lineups?: Lineups
+  /** Set while a source reports on the match. */
+  live?: LiveScore
   /** Whether injuries and suspensions were checked. If not, an empty list means unknown, not fully fit. */
   teamNews: { checked: boolean; at?: string; sources?: string[] }
   /** Average home and away goals in this league. */

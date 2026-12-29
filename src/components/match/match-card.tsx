@@ -2,6 +2,7 @@
 
 import { ChevronDown, ChevronRight, Info } from 'lucide-react'
 import { useId, useMemo, useState, type ReactNode } from 'react'
+import { starts } from '@/lib/data/names'
 import { kickoffTime } from '@/lib/data/dates'
 import { leagueName, type Match } from '@/lib/data/types'
 import { timesUsual, type Analysis } from '@/lib/model/analyse'
@@ -45,6 +46,12 @@ function Where({ id, label, why, match }: { id: string; label: string; why?: str
   )
 }
 
+/** True for a player pick when the announced lineup leaves the player out. */
+function benched({ lineups, home }: Match, id: string): boolean {
+  const [kind, team, name] = id.split(':')
+  return kind === 'player' && lineups !== undefined && starts(name!, team === home.short ? lineups.home : lineups.away) === false
+}
+
 function Picks({ match, analysis, ticked, onTick }: { match: Match; analysis: Analysis; ticked: string[]; onTick: (ids: string[]) => void }) {
   const { card } = analysis
   const [open, setOpen] = useState(false)
@@ -63,7 +70,7 @@ function Picks({ match, analysis, ticked, onTick }: { match: Match; analysis: An
               <div className={cx('flex min-h-8 items-stretch rounded-lg text-sm leading-tight', on ? 'bg-pos/10' : 'hover:bg-canvas')}>
                 <label htmlFor={`${id}${line.id}`} className="flex min-w-0 cursor-pointer items-center gap-2.5 py-1 pl-2.5">
                   <input id={`${id}${line.id}`} type="checkbox" className={box} checked={on} onChange={() => onTick(on ? ticked.filter((x) => x !== line.id) : [...ticked, line.id])} />
-                  <span className={cx('min-w-0 font-medium', line.label.length + (line.note ? line.note.length + 3 : 0) > 26 && 'text-[0.8125rem] tracking-tight')}>{line.label}{line.note && <span className="font-normal text-mute"> ({line.note})</span>}</span>
+                  <span className={cx('min-w-0 font-medium', line.label.length + (line.note ? line.note.length + 3 : 0) > 26 && 'text-[0.8125rem] tracking-tight')}>{line.label}{line.note && <span className="font-normal text-mute"> ({line.note})</span>}{benched(match, line.id) && <span className="block text-xs font-semibold text-neg">Not in the starting lineup</span>}</span>
                 </label>
                 <Where id={line.id} label={line.label} why={line.why} match={match} />
                 <label htmlFor={`${id}${line.id}`} className="flex flex-1 cursor-pointer items-center justify-end gap-1 py-1 pr-2.5">
@@ -145,15 +152,15 @@ export function MatchCard({ match, analysis, tz, onOpen, ticked, onTick }: Props
           <path d="M0 0h50v88H0zM100 0h50v88h-50zM200 0h50v88h-50zM300 0h50v88h-50z" fill="#14572d" />
           <path d="M200 0v88" stroke="#fff" strokeWidth="1.5" opacity="0.35" />
         </svg>
-        <span className="sr-only">{match.home.short} vs {match.away.short}</span>
+        <span className="sr-only">{match.home.short} vs {match.away.short}{match.live?.score && `, score ${match.live.score.join(' to ')}`}</span>
         <span className="relative grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 px-2 pt-2.5 pb-2" aria-hidden>
           {sides}
-          <span className="num grid size-15 place-items-center rounded-full border-[1.5px] border-white/60 bg-night text-base font-bold text-sun">{kickoffTime(match.kickoff, tz)}</span>
+          <span className="num grid size-15 place-items-center rounded-full border-[1.5px] border-white/60 bg-night text-base font-bold text-sun">{match.live?.score ? match.live.score.join(':') : kickoffTime(match.kickoff, tz)}</span>
         </span>
       </h2>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2 text-xs text-mute">
         <span className="font-medium">{leagueName(match.league)}</span>
-        {STATUS[match.status] && <Badge tone={match.status === 'started' ? 'warn' : 'plain'}>{STATUS[match.status]}</Badge>}
+        {STATUS[match.status] && <Badge tone={match.status === 'started' ? 'warn' : 'plain'}>{match.status === 'started' && match.live?.minute ? `Live ${match.live.minute}’` : STATUS[match.status]}</Badge>}
         <span className="num ml-auto flex gap-x-2.5">
           <span className="sr-only">Scores that fit this match: </span>
           {shown.map((s) => <span key={`${s.h}:${s.a}`}><span className="font-semibold text-ink">{s.h}:{s.a}</span> {pct(s.p, 0)}</span>)}

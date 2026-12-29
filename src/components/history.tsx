@@ -1,14 +1,15 @@
 'use client'
 
 import { Check, Clock, Minus, X } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { kickoffTime, slateTitle } from '@/lib/data/dates'
-import { statusAt } from '@/lib/data/status'
-import { LEAGUES, leagueName } from '@/lib/data/types'
+import { liveFor, statusNow } from '@/lib/data/status'
+import { LEAGUES, leagueName, type LiveScore, type LiveScores } from '@/lib/data/types'
 import { pct } from '@/lib/format'
 import { meaning } from '@/lib/model/meaning'
 import { tally, type ReviewedDay, type ReviewedMatch, type ReviewedPick } from '@/lib/history/review'
 import { useApp, type LeagueFilter } from './app-state'
+import { useLive } from './use-live'
 import { useNow } from './use-now'
 import { Badge, PageTitle, cx, type Tone } from './ui'
 
@@ -41,27 +42,28 @@ type State = 'upcoming' | 'playing' | 'waiting' | 'postponed' | 'marked'
 const STATES: Record<Exclude<State, 'marked'>, { text: string; tone: Tone }> = {
   upcoming: { text: 'Not started', tone: 'plain' }, playing: { text: 'In play', tone: 'warn' }, waiting: { text: 'Waiting for the result', tone: 'plain' }, postponed: { text: 'Postponed', tone: 'warn' },
 }
-function stateOf({ saved, result, postponed }: ReviewedMatch, now: number): State {
+function stateOf({ saved, result, postponed }: ReviewedMatch, now: number, live?: LiveScore): State {
   if (postponed) return 'postponed'
   if (result) return 'marked'
-  const status = statusAt({ kickoff: saved.kickoff, status: 'scheduled' }, now)
-  return status === 'scheduled' ? 'upcoming' : status === 'started' ? 'playing' : 'waiting'
+  const status = statusNow({ kickoff: saved.kickoff, status: 'scheduled' }, live, now)
+  return status === 'postponed' ? 'postponed' : status === 'scheduled' ? 'upcoming' : status === 'started' ? 'playing' : 'waiting'
 }
 
-function MatchReview({ match, now, tz }: { match: ReviewedMatch; now: number; tz: string }) {
+function MatchReview({ match, now, tz, live }: { match: ReviewedMatch; now: number; tz: string; live?: LiveScore }) {
   const { saved, result, picks, lessons } = match
   const { right, marked } = tally([match])
-  const state = stateOf(match, now)
+  const state = stateOf(match, now, live)
+  const score = result?.ft ?? live?.score
   const open = picks.filter((p) => p.mark === null).length
   return (
     <article className="flex min-w-0 flex-col rounded-2xl bg-surface p-4 shadow-[0_4px_0_rgb(5_34_18/0.4)]">
       <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-mute">
         <span className="truncate">{leagueName(saved.league)}{!result && <span className="num">, {kickoffTime(saved.kickoff, tz)}</span>}</span>
-        {state === 'marked' ? <span className="num font-semibold text-ink">{right} of {marked} right{open > 0 && <span className="font-normal text-mute">, {open} waiting</span>}</span> : <Badge tone={STATES[state].tone}>{STATES[state].text}</Badge>}
+        {state === 'marked' ? <span className="num font-semibold text-ink">{right} of {marked} right{open > 0 && <span className="font-normal text-mute">, {open} waiting</span>}</span> : <Badge tone={STATES[state].tone}>{state === 'waiting' && live ? 'Full time' : state === 'playing' && live?.minute ? `Live ${live.minute}’` : STATES[state].text}</Badge>}
       </div>
       <h3 className="mb-2 flex items-baseline justify-between gap-3 text-2xl leading-tight">
         <span className="text-balance">{saved.home} vs {saved.away}</span>
-        {result && <span className="num shrink-0">{result.ft[0]}:{result.ft[1]}</span>}
+        {score && <span className="num shrink-0">{score[0]}:{score[1]}</span>}
       </h3>
       <ul className="divide-y divide-line">{picks.map((p) => <Pick key={p.id} pick={p} />)}</ul>
       {lessons.length > 0 && (
@@ -75,7 +77,7 @@ function MatchReview({ match, now, tz }: { match: ReviewedMatch; now: number; tz
   )
 }
 
-function Day({ day, open, now, tz }: { day: ReviewedDay; open: boolean; now: number; tz: string }) {
+function Day({ day, open, now, tz, scores }: { day: ReviewedDay; open: boolean; now: number; tz: string; scores: LiveScores }) {
   const { right, marked } = tally(day.matches)
   return (
     <details open={open} className="mb-6">
@@ -83,7 +85,7 @@ function Day({ day, open, now, tz }: { day: ReviewedDay; open: boolean; now: num
         <h2 className="inline text-2xl">{slateTitle(day.date)}</h2>
         <span className="num ml-3 text-sm">{marked ? `${right} of ${marked} right (${pct(right / marked, 0)})` : day.matches.some((m) => stateOf(m, now) === 'waiting') ? 'Waiting for results' : `${day.matches.length} ${day.matches.length === 1 ? 'game' : 'games'}, no results yet`}</span>
       </summary>
-      <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">{day.matches.map((m) => <MatchReview key={m.saved.id} match={m} now={now} tz={tz} />)}</div>
+      <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">{day.matches.map((m) => <MatchReview key={m.saved.id} match={m} now={now} tz={tz} live={liveFor(scores, m.saved.id, m.saved.kickoff)} />)}</div>
     </details>
   )
 }
@@ -92,6 +94,7 @@ export function History({ days }: { days: ReviewedDay[] }) {
   const { ready, timezone } = useApp()
   const now = useNow()
   const [league, setLeague] = useState<LeagueFilter>('all')
+  const scores = useLive(useMemo(() => days.slice(0, 2).flatMap((d) => d.matches.map((m) => m.saved.kickoff)), [days]), now)
   if (!ready) return <div aria-busy="true" aria-label="Loading prediction history" className="h-96 animate-pulse rounded-2xl bg-surface" />
   const shown = days.map((d) => ({ ...d, matches: d.matches.filter((m) => league === 'all' || m.saved.league === league) })).filter((d) => d.matches.length)
   const present = LEAGUES.filter((l) => days.some((d) => d.matches.some((m) => m.saved.league === l.id)))
@@ -108,9 +111,9 @@ export function History({ days }: { days: ReviewedDay[] }) {
           </select>
         )}
       >
-        Today’s games and their picks, then every earlier day. Picks are saved before kickoff and never changed. They get a tick or a cross once the result is in, usually the next morning. The percentage is the chance we gave a pick.
+        Today’s games and their picks, then every earlier day. Picks are saved before kickoff and never changed. They get a tick or a cross once the result is in, usually the same night. The percentage is the chance we gave a pick.
       </PageTitle>
-      {shown.length > 0 ? shown.map((d, i) => <Day key={d.date} day={d} open={i === 0 || i === latest} now={now} tz={timezone} />) : (
+      {shown.length > 0 ? shown.map((d, i) => <Day key={d.date} day={d} open={i === 0 || i === latest} now={now} tz={timezone} scores={scores} />) : (
         <div className="rounded-2xl border border-line bg-surface px-5 py-14 text-center">
           <p className="font-medium">No saved picks yet</p>
         </div>

@@ -21,6 +21,7 @@ const NAV = [
 const SOURCES = [
   ['football-data.co.uk', 'https://www.football-data.co.uk'],
   ['openfootball', 'https://github.com/openfootball/football.json'],
+  ['Bzzoiro Sports Data', 'https://sports.bzzoiro.com'],
   ['open-matchday', 'https://github.com/oladeeayo/open-matchday'],
 ] as const
 

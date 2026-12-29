@@ -1,0 +1,157 @@
+/**
+ * Reads Bzzoiro Sports Data: live scores, lineups, injuries, and the figures that decide picks. No network access here.
+ * Its licence allows showing the data in our own app and forbids passing the raw data on, so never commit its files.
+ */
+import { findPlayer, sameName } from '../names'
+import type { Absence, LeagueId, Lineups, LiveScore } from '../types'
+import { clubName } from './clubs'
+import type { PlayerRow } from './players'
+import type { StatRow } from './team-stats'
+
+/** It has no Cymru Premier. */
+const LEAGUE_IDS: Record<number, LeagueId> = { 1: 'epl', 2: 'ligaportugal', 3: 'laliga', 4: 'seriea', 5: 'bundesliga', 6: 'ligue1', 12: 'championship', 13: 'scotland' }
+
+type Side = 'home' | 'away'
+type Pair = [number, number]
+const SIDES = ['home', 'away'] as const
+
+interface RawEvent {
+  id: number
+  league_id: number
+  home_team: string
+  away_team: string
+  event_date: string
+  status: string
+  replaced_by: number | null
+  current_minute: number | null
+  period: string | null
+  home_score: number | null
+  away_score: number | null
+  home_score_ht: number | null
+  away_score_ht: number | null
+}
+
+export interface BsdEvent extends LiveScore {
+  event: number
+  league: LeagueId
+  home: string
+  away: string
+  kickoff: string
+  ht: Pair | null
+}
+
+const pairOf = (a: number | null | undefined, b: number | null | undefined): Pair | null => (Number.isInteger(a) && Number.isInteger(b) ? [a!, b!] : null)
+const BEFORE = new Set(['notstarted', 'upcoming'])
+const CALLED_OFF = new Set(['postponed', 'cancelled', 'abandoned', 'suspended', 'awarded', 'walkover', 'unresolved'])
+
+export function bsdEvents(raw: { results: RawEvent[] }): BsdEvent[] {
+  return raw.results.flatMap((e): BsdEvent[] => {
+    const league = LEAGUE_IDS[e.league_id]
+    const score = pairOf(e.home_score, e.away_score)
+    // A rescheduled match can stay behind under its old date, marked finished without a score.
+    if (!league || e.replaced_by || (e.status === 'finished' && !score)) return []
+    const state = BEFORE.has(e.status) ? 'before' : e.status === 'finished' ? 'finished' : CALLED_OFF.has(e.status) ? 'off' : 'live'
+    return [{
+      event: e.id, league, home: clubName(league, e.home_team), away: clubName(league, e.away_team), kickoff: new Date(e.event_date).toISOString(),
+      state, score: state === 'before' || state === 'off' ? null : score, minute: state === 'live' ? e.current_minute : null, ht: pairOf(e.home_score_ht, e.away_score_ht),
+    }]
+  })
+}
+
+interface RawPlayer { id: number; name: string; short_name: string }
+interface RawLineups {
+  lineup_status: string
+  lineups: Record<Side, { players: RawPlayer[]; substitutes: RawPlayer[] }> | null
+  unavailable_players: Record<Side, (RawPlayer & { status: string; reason: string | null })[]> | null
+}
+
+export interface TeamSheet {
+  /** Null until the teams are announced. A forecast lineup does not count. */
+  lineups: Lineups | null
+  missing: Record<Side, Pick<Absence, 'player' | 'status' | 'reason'>[]>
+}
+
+const REASONS: Record<string, string> = { yellow_card_accumulation_suspension: 'Suspended after too many bookings', yellow_or_red_card_suspension: 'Suspended', red_card_suspension: 'Suspended after a red card', coach_decision: 'Left out by the coach', Unknown: 'Injured' }
+const plain = (reason: string | null, status: string) => {
+  const text = reason ? (REASONS[reason] ?? reason.replaceAll('_', ' ').toLowerCase()) : status
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+export function teamSheet(raw: RawLineups): TeamSheet {
+  const { lineups, unavailable_players: missing } = raw
+  const names = (side: Side) => lineups![side].players.map((p) => p.name)
+  const known = raw.lineup_status === 'confirmed' && lineups && SIDES.every((s) => lineups[s]?.players?.length === 11)
+  const away = (side: Side) => (missing?.[side] ?? []).map((p) => ({ player: p.name, status: p.status === 'doubtful' ? ('doubtful' as const) : ('out' as const), reason: plain(p.reason, p.status) }))
+  return { lineups: known ? { home: names('home'), away: names('away') } : null, missing: { home: away('home'), away: away('away') } }
+}
+
+/**
+ * Adds the players our morning reports did not name. How much an absence matters is our own judgment, so an addition only moves the
+ * chances when the player has been starting. The others are mostly long-term injuries, which the team's results already reflect.
+ */
+export function addMissing(reported: readonly Absence[], missing: TeamSheet['missing'][Side], starters: readonly string[]): Absence[] {
+  const extra = missing.filter((m) => !reported.some((a) => sameName(a.player, m.player)))
+  return [...reported, ...extra.map((m): Absence => (starters.some((s) => sameName(s, m.player)) ? { ...m, position: null, severity: 'Starter' } : { ...m, position: null, severity: 'Unrated', shownOnly: true }))]
+}
+
+type RawStats = Record<string, unknown>
+export interface RawMatchFiles {
+  stats: { stats: Partial<Record<Side, RawStats>> }
+  incidents: { incidents: { type: string; card_type?: string; rescinded?: boolean; is_home?: boolean; home_score?: number | null; away_score?: number | null }[] }
+  players: { player_stats: ({ player_id: number; team_id: number } & Record<string, unknown>)[] }
+  lineups: RawLineups & { lineups: Record<Side, { team_id: number }> | null }
+}
+
+export interface BsdFinal {
+  /** Scorelines as the goals went in. */
+  run: Pair[] | null
+  stats: NonNullable<StatRow['stats']>
+  /** Yellow cards the way SportyBet counts them: the second one of a player sent off is left out. */
+  yellows: Pair | null
+  reds: Pair | null
+  xg: Pair | null
+}
+
+export function bsdFinal(raw: Pick<RawMatchFiles, 'stats' | 'incidents'>, ft: Pair): BsdFinal {
+  const { home, away } = raw.stats.stats
+  const both = (key: string) => pairOf(home?.[key] as number, away?.[key] as number) ?? undefined
+  const events = raw.incidents.incidents
+  const cards = (test: (type: string) => boolean): Pair => [true, false].map((h) => events.filter((e) => e.type === 'card' && !e.rescinded && e.is_home === h && test(e.card_type ?? '')).length) as Pair
+  const [yellow, second, red] = [cards((t) => t === 'yellow'), cards((t) => t === 'yellowRed'), cards((t) => t === 'red')]
+  const counted = both('yellow_cards')
+  // The list of cards has to agree with the totals, with or without second yellows, before it decides a pick.
+  const agree = counted !== undefined && [0, 1].every((i) => counted[i] === yellow[i] || counted[i] === yellow[i]! + second[i]!)
+  const reds: Pair = [second[0] + red[0], second[1] + red[1]]
+  const goals = events.flatMap((e) => (e.type === 'goal' ? [pairOf(e.home_score, e.away_score)] : []))
+  const run = goals.every((g) => g !== null) ? (goals as Pair[]).sort((a, b) => a[0] + a[1] - b[0] - b[1]) : null
+  const whole = run && run.length === ft[0] + ft[1] && run.every((g, i) => g[0] + g[1] === i + 1) && (!run.length || (run.at(-1)![0] === ft[0] && run.at(-1)![1] === ft[1]))
+  const xg = [home, away].map((s) => (s?.xg as { actual?: number | null } | undefined)?.actual)
+  return {
+    run: whole ? run : null, yellows: agree ? yellow : null, reds: agree ? reds : null,
+    xg: xg.every((x) => typeof x === 'number') ? (xg as Pair) : null,
+    stats: Object.fromEntries(Object.entries({
+      corners: both('corner_kicks'), shots: both('total_shots'), shotsOnTarget: both('shots_on_target'), fouls: both('fouls'), offsides: both('offsides'), saves: both('goalkeeper_saves'),
+      ...(agree ? { reds, cards: [yellow[0] + 2 * reds[0], yellow[1] + 2 * reds[1]] } : {}),
+    }).filter(([, v]) => v)),
+  }
+}
+
+/** What the picked players did, under the names our picks use. A side with a name that cannot be placed is left for another source. */
+export function bsdPlayers(raw: Pick<RawMatchFiles, 'players' | 'lineups'>, date: string, picked: Record<Side, { team: string; names: readonly string[] }>): PlayerRow[] {
+  const { lineups } = raw.lineups
+  if (!lineups || raw.lineups.lineup_status !== 'confirmed') return []
+  return SIDES.flatMap((side) => {
+    const squad = [...lineups[side].players.map((p) => ({ ...p, starter: true })), ...lineups[side].substitutes.map((p) => ({ ...p, starter: false }))]
+    const rows = picked[side].names.map((name): PlayerRow | null => {
+      const own = findPlayer(name, squad, (p) => [p.name, p.short_name])
+      const did = own && raw.players.player_stats.find((p) => p.player_id === own.id)
+      if (!did) return null
+      const n = (key: string) => (typeof did[key] === 'number' ? (did[key] as number) : 0)
+      return {
+        date, team: picked[side].team, name, position: '', starter: own.starter, minutes: n('minutes_played'), goals: n('goals'), assists: n('goal_assist'),
+        shots: n('total_shots'), onTarget: n('shots_on_target'), fouls: n('fouls'), cards: n('yellow_card') + n('red_card') > 0 ? 1 : 0,
+      }
+    })
+    return rows.every((r) => r !== null) ? rows : []
+  })
+}

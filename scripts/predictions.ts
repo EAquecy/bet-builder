@@ -6,10 +6,12 @@
  */
 import { LEAGUES, type LeagueId } from '../src/lib/data/types'
 import { csvSeasons } from '../src/lib/data/public/build'
-import { CSV, FOLDERS, MATCHDAY, load, publicSlate } from '../src/lib/data/public/client'
+import { CSV, FOLDERS, MATCHDAY, bsdDays, bsdMatch, findEvent, load, publicSlate } from '../src/lib/data/public/client'
+import { bsdFinal, bsdPlayers, type BsdEvent } from '../src/lib/data/public/bsd'
 import { DIVISION_CODES, matchdayPlayers } from '../src/lib/data/public/records'
 import { shiftDate } from '../src/lib/data/dates'
-import { confirmedRows, finalRows, findFinal, savePrediction, settle } from '../src/lib/history/settle'
+import { bsdRow, confirmedRows, finalRows, findFinal, pickedPlayers, savePrediction, settle } from '../src/lib/history/settle'
+import type { SavedMatch } from '../src/lib/history/types'
 import { learn, setLessons } from '../src/lib/model/learn'
 import { markedPicks, readPractice, writeLearned } from '../src/lib/history/lessons'
 import { pickDates, readConfirmed, readPicks, readResults, writePicks, writeResults } from '../src/lib/history/store'
@@ -47,6 +49,20 @@ async function text(url: string) {
   }
 }
 
+/** The match as Bzzoiro has it. Its figures are complete soon after full time, hours before the other sources. */
+async function fromBsd(m: SavedMatch, events: readonly BsdEvent[]) {
+  const event = findEvent(events, { ...m, home: { name: m.home }, away: { name: m.away } })
+  if (event?.state !== 'finished' || !event.score) return null
+  try {
+    const files = await bsdMatch(event.event)
+    const side = (team: string) => ({ team, names: pickedPlayers(m, team) })
+    return { row: bsdRow(event, event.score, bsdFinal(files, event.score)), players: bsdPlayers(files, m.kickoff.slice(0, 10), { home: side(m.home), away: side(m.away) }) }
+  } catch (error) {
+    console.warn('Skipped', m.id, 'at Bzzoiro:', error instanceof Error ? error.message : error)
+    return null
+  }
+}
+
 async function mark() {
   const open = pickDates().filter((d) => d >= shiftDate(today, -KEEP_TRYING_DAYS)).flatMap((date) => {
     const results = readResults(date) ?? { date, matches: {} }
@@ -68,12 +84,16 @@ async function mark() {
     sources.set(id, { rows: [...finalRows(id, csv, 'csv'), ...finalRows(id, matchday, 'matchday', goals)], players: matchdayPlayers(id, players) })
   }
   for (const { results, matches, confirmed } of open) {
+    const events = (await bsdDays(results.date, shiftDate(results.date, 1))) ?? []
     let found = 0
     for (const m of matches) {
       const { rows, players } = sources.get(m.league)!
-      const final = findFinal(m, [...rows, ...confirmed])
+      const bsd = await fromBsd(m, events)
+      const final = findFinal(m, [...rows, ...(bsd ? [bsd.row] : []), ...confirmed])
       if (!final) continue
-      results.matches[m.id] = settle(m, final, players, results.matches[m.id])
+      // The usual source names players as the picks do, so it goes first where it has the match.
+      const known = players.some((p) => (p.team === m.home || p.team === m.away) && Math.abs(Date.parse(p.date) - Date.parse(m.kickoff.slice(0, 10))) <= 86_400_000)
+      results.matches[m.id] = settle(m, final, known ? players : (bsd?.players ?? []), results.matches[m.id])
       found++
     }
     if (found) writeResults(results)

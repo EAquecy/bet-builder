@@ -93,6 +93,9 @@ const briefingQuote = (odds: NonNullable<BriefingMatch['odds']>): QuoteSet => ({
   source: `${odds.source}, ${longDate(odds.published)}`, h2h: odds.h2h, totals: [], homeTotals: [], awayTotals: [], corners: [], homeCorners: [], awayCorners: [],
 })
 
+export const matchId = (league: LeagueId, home: string, away: string) => `pb-${league}-${slug(home)}-${slug(away)}`
+export const NO_NEWS = 'Injuries and suspensions have not been checked for this match.'
+
 export interface LeagueSlate {
   matches: Match[]
   warnings: string[]
@@ -144,7 +147,7 @@ export function leagueSlate(league: LeagueId, leagueLabel: string, records: read
     const gaps = [`Squad continuity and new-signing output have no free source. ${PARTIAL_RESULTS.has(league) ? 'Neither does xG for this league.' : 'Head-to-head xG is available from the 2026-27 season on.'}`]
     if (!lastSeason.size) gaps.push('Ratings use only this season’s results since September, and past meetings before that are missing. The error band is wider as a result.')
     if (!h.corners || !a.corners) gaps.push('No corner, shot, card or foul figures, so those markets are left out.')
-    if (!report?.teamNews) gaps.push('Injuries and suspensions have not been checked for this match.')
+    if (!report?.teamNews) gaps.push(NO_NEWS)
     if (h.coach && a.coach && !(h.coach.formation && a.coach.formation)) gaps.push('At least one coach has no style profile, so the tactical matchup is left out.')
     for (const t of [h, a]) if (!t.coach) gaps.push(`${t.name}: no current coach is on file, so the tactical matchup is left out.`)
     if (record?.odds) gaps.push('Prices are gathered a day or more before kickoff. Check the current price before relying on the edge.')
@@ -156,7 +159,7 @@ export function leagueSlate(league: LeagueId, leagueLabel: string, records: read
     }))
     const started = Date.parse(kickoff) <= now.getTime()
     return {
-      id: `pb-${league}-${h.id}-${a.id}`, source: 'public', league, kickoff, venue: null,
+      id: matchId(league, home, away), source: 'public', league, kickoff, venue: null,
       status: record?.ft ? 'finished' : started ? 'started' : 'scheduled',
       lineupsConfirmed: report?.lineupsConfirmed ?? false,
       teamNews: report?.teamNews ? { checked: true, at: briefing!.checkedAt, sources: report.sources } : { checked: false },

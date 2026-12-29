@@ -54,6 +54,19 @@ SofaScore and LiveScore are not used: neither offers a public data feed.
 
 Cards show the saved picks until the match is over, so the history marks what was on screen. A match then moves to the history: when a feed has its result, or 2 hours and 15 minutes after kickoff, because no free source says when a match ends. Its picks wait there for the daily run to mark them, since the free results come out once a day at most. A score, and the half-time score, can be entered sooner in `data/scores` when two news reports agree on it. That decides the picks that depend on the score, and the feeds decide the rest later. A player who did not play counts as neither right nor wrong. A kind of pick is judged only after 50 matches. The formulas behind the chances never change by themselves, but the chances on the cards do, as described next.
 
+### Bzzoiro Sports Data
+
+With `BSD_API_KEY` set, the app also uses [Bzzoiro Sports Data](https://sports.bzzoiro.com) for eight leagues, all but the Cymru Premier. `src/lib/data/public/bsd.ts` reads it.
+
+- Live scores on the match cards and in Prediction History, through `/api/live`. The server keeps one copy a minute, so the number of visitors does not use up the 7,500 free requests a day.
+- Announced lineups. A player pick is flagged when the player does not start.
+- Injuries and suspensions, added to the morning briefing. A player the briefing did not name only moves the chances if they have been starting. The list changes after kickoff, so it is not used from then on.
+- Results for `npm run predictions`: scores, goals in order, cards, match figures and player figures, soon after full time.
+
+On the picks from 26 to 28 December 2026, marking with Bzzoiro alone gave the same mark in all 310 cases that could be compared. Two player names could not be matched, and such picks wait for open-matchday.
+
+Its licence allows showing the data in this app but not passing on the raw data. Do not commit its files or the key. `BSD=on` tries it on a local server where the network adds the key.
+
 ### Cup and European matches
 
 `src/lib/data/public/cups.ts` reads the Champions League, Europa League, Conference League and the main domestic cups from open-matchday. All of them count for rest days. Only the three European competitions count for a team's record, because domestic cup scores can include extra time and many opponents are from far lower divisions. The feed has no Welsh cup, no Portuguese league cup and no European qualifiers.

@@ -2,12 +2,13 @@
 
 import { useMemo } from 'react'
 import { dateIn } from '@/lib/data/dates'
-import { statusAt } from '@/lib/data/status'
+import { liveFor, statusNow } from '@/lib/data/status'
 import type { Match, SlateResponse } from '@/lib/data/types'
 import type { SavedMatch } from '@/lib/history/types'
 import { analyse, markLikely, type Analysis } from '@/lib/model/analyse'
 import { useApp } from '../app-state'
 import { useJson } from '../use-json'
+import { useLive } from '../use-live'
 import { useNow } from '../use-now'
 
 /** The picks saved this morning. Cards show these all day, so the history marks exactly what was on screen. */
@@ -30,9 +31,11 @@ export function useSlate(saved: readonly SavedCard[], tomorrow = false) {
     const kept = saved.find((s) => s.id === match.id && s.kickoff.slice(0, 10) === match.kickoff.slice(0, 10))
     return { match, analysis: kept ? { ...analysis, card: markLikely(kept.card), scores: { ...kept.scores, goals: kept.goals } } : analysis }
   }) ?? [], [data, saved])
+  const scores = useLive(useMemo(() => loaded.map((r) => r.match.kickoff), [loaded]), now)
   const rows = useMemo(() => loaded.map((row): SlateRow => {
-    const status = statusAt(row.match, now)
-    return status === row.match.status ? row : { ...row, match: { ...row.match, status } }
-  }), [loaded, now])
+    const live = liveFor(scores, row.match.id, row.match.kickoff)
+    const status = statusNow(row.match, live, now)
+    return status === row.match.status && !live ? row : { ...row, match: { ...row.match, status, live } }
+  }), [loaded, now, scores])
   return { today, rows, data, error, retry }
 }

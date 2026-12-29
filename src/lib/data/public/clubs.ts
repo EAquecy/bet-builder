@@ -9,7 +9,7 @@ const CLUBS: Record<LeagueId, string[][]> = {
     ['Ipswich', 'Ipswich Town FC'], ['Leeds', 'Leeds United FC'], ['Leicester', 'Leicester City FC'], ['Liverpool', 'Liverpool FC'],
     ['Luton', 'Luton Town FC'], ['Man City', 'Manchester City FC'], ['Man United', 'Manchester United FC', 'Man Utd'], ['Newcastle', 'Newcastle United FC'],
     ['Nottingham Forest', 'Nottingham Forest FC', "Nott'm Forest"], ['Sheffield United', 'Sheffield United FC'], ['Southampton', 'Southampton FC'],
-    ['Sunderland', 'Sunderland AFC'], ['Tottenham', 'Tottenham Hotspur FC', 'Spurs'], ['West Ham', 'West Ham United FC'], ['Wolves', 'Wolverhampton Wanderers FC'],
+    ['Sunderland', 'Sunderland AFC'], ['Tottenham', 'Tottenham Hotspur FC', 'Spurs'], ['West Ham', 'West Ham United FC'], ['Wolves', 'Wolverhampton Wanderers FC', 'Wolverhampton'],
   ],
   championship: [
     ['Birmingham', 'Birmingham City FC'], ['Blackburn', 'Blackburn Rovers FC'], ['Blackpool', 'Blackpool FC'], ['Bolton', 'Bolton Wanderers FC'], ['Bristol City', 'Bristol City FC'],
@@ -19,7 +19,7 @@ const CLUBS: Record<LeagueId, string[][]> = {
     ['Oxford', 'Oxford United FC'], ['Plymouth', 'Plymouth Argyle FC'], ['Portsmouth', 'Portsmouth FC'], ['Preston', 'Preston North End FC'], ['QPR', 'Queens Park Rangers FC'],
     ['Reading', 'Reading FC'], ['Rotherham', 'Rotherham United FC'], ['Sheffield United', 'Sheffield United FC'], ['Sheffield Wednesday', 'Sheffield Wednesday FC', 'Sheffield Weds'],
     ['Southampton', 'Southampton FC'], ['Stoke', 'Stoke City FC'], ['Sunderland', 'Sunderland AFC'], ['Swansea', 'Swansea City AFC'], ['Watford', 'Watford FC'],
-    ['West Brom', 'West Bromwich Albion FC'], ['West Ham', 'West Ham United FC'], ['Wigan', 'Wigan Athletic FC'], ['Wolves', 'Wolverhampton Wanderers FC'], ['Wrexham', 'Wrexham AFC'],
+    ['West Brom', 'West Bromwich Albion FC'], ['West Ham', 'West Ham United FC'], ['Wigan', 'Wigan Athletic FC'], ['Wolves', 'Wolverhampton Wanderers FC', 'Wolverhampton'], ['Wrexham', 'Wrexham AFC'],
   ],
   laliga: [
     ['Athletic Club', 'Ath Bilbao'], ['Osasuna', 'CA Osasuna'], ['Atlético', 'Club Atlético de Madrid', 'Atlético de Madrid', 'Atlético Madrid', 'Ath Madrid', 'Atleti'], ['Alavés', 'Deportivo Alavés', 'Alaves'],
@@ -56,7 +56,7 @@ const CLUBS: Record<LeagueId, string[][]> = {
   ],
   ligaportugal: [
     ['Académico de Viseu', 'Académico de Viseu FC', 'Academico Viseu', 'Ac. Viseu', 'Académico'], ['Nacional', 'CD Nacional', 'C.D. Nacional'], ['Santa Clara', 'CD Santa Clara'],
-    ['Estrela da Amadora', 'CF Estrela da Amadora', 'Estrela Amadora', 'Estrela'], ['Marítimo', 'CS Marítimo', 'Marítimo M.', 'Maritimo'], ['Casa Pia', 'Casa Pia AC'], ['Alverca', 'FC Alverca'],
+    ['Estrela da Amadora', 'CF Estrela da Amadora', 'CF Estrela Amadora', 'Estrela Amadora', 'Estrela'], ['Marítimo', 'CS Marítimo', 'Marítimo M.', 'Maritimo'], ['Casa Pia', 'Casa Pia AC'], ['Alverca', 'FC Alverca'],
     ['Arouca', 'FC Arouca'], ['Famalicão', 'FC Famalicão', 'FC Famalicao', 'Famalicao'], ['Porto', 'FC Porto'], ['Estoril', 'GD Estoril Praia', 'GD Estoril', 'Estoril Praia'],
     ['Gil Vicente', 'Gil Vicente FC'], ['Moreirense', 'Moreirense FC'], ['Rio Ave', 'Rio Ave FC'], ['Benfica', 'Sport Lisboa e Benfica', 'SL Benfica'],
     ['Braga', 'Sporting Clube de Braga', 'Sporting Braga', 'Sp Braga', 'SC Braga'], ['Sporting', 'Sporting Clube de Portugal', 'Sporting CP', 'Sp Lisbon'],
