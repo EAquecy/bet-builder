@@ -1,4 +1,4 @@
-/** Adds up a team's league matches this season. */
+/** Adds up a team's league and European matches this season. */
 import type { RecentMatch } from '@/lib/data/types'
 
 const record = (ms: readonly RecentMatch[]) => ({

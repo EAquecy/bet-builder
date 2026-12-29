@@ -42,10 +42,11 @@ const Chip = ({ m }: { m: RecentMatch }) => <span className={cx('grid size-6 shr
 
 export function SeasonTab({ match }: { match: Match }) {
   const teams = [match.home, match.away].map((t, i) => ({ name: t.short, home: i === 0, season: seasonOf(t.recent ?? []) }))
+  const europe = teams.some((t) => t.season.matches.some((m) => m.competition))
   if (!teams.some((t) => t.season.played)) return <Panel><p className="text-sm text-mute">No results for these teams this season yet.</p></Panel>
   return (
     <div className="space-y-5">
-      <Panel title="Every league match this season" note={match.league === 'cymru' ? 'The free results for this league leave out the first six rounds.' : undefined}>
+      <Panel title={europe ? 'League and European matches this season' : 'Every league match this season'} note={match.league === 'cymru' ? 'The free results for this league leave out the first six rounds.' : undefined}>
         <table className="w-full table-fixed text-sm">
           <thead className="border-b border-line">
             <tr><th className={cx(th, 'w-1/2 pl-0')}><span className="sr-only">Figure</span></th>{teams.map((t) => <th key={t.name} className={cx(th, 'text-right whitespace-normal')}><span className="block text-sm font-semibold text-ink">{t.name}</span>{t.season.played} played</th>)}</tr>
@@ -71,7 +72,7 @@ export function SeasonTab({ match }: { match: Match }) {
                 <ul className="mt-2 divide-y divide-line text-sm">
                   {latest.map((m) => (
                     <li key={m.date} className="flex items-center gap-3 py-1.5">
-                      <Chip m={m} /><span className="min-w-0 flex-1 truncate">{m.opponent} <span className="text-mute">({m.home ? 'home' : 'away'})</span></span>
+                      <Chip m={m} /><span className="min-w-0 flex-1 truncate">{m.opponent} <span className="text-mute">({m.home ? 'home' : 'away'})</span>{m.competition && <span className="block truncate text-xs text-mute">{m.competition}</span>}</span>
                       <span className="num font-semibold">{m.ft[0]}:{m.ft[1]}</span><span className="num w-14 text-right text-xs text-mute">{shortDate(m.date)}</span>
                     </li>
                   ))}

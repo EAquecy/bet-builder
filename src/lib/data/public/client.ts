@@ -5,6 +5,7 @@ import { dateIn, shiftDate } from '../dates'
 import { LEAGUES, type LeagueId, type Match, type SlateResponse } from '../types'
 import { parseBriefing, type Briefing } from './briefing'
 import { csvSeasons, leagueSlate, openFootballSeason } from './build'
+import { CUPS, cupMatches, type CupMatch } from './cups'
 import history from './history.json'
 import { positionRates, regularPlayers, type PlayerForm } from './players'
 import { DIVISION_CODES, fromCsv, fromMatchday, fromOpenFootball, matchdayExtras, matchdayOdds, matchdayPlayers, mergeRecords, seasonOf, type MatchRecord, type OpenFootballMatch } from './records'
@@ -84,6 +85,20 @@ const cymru = (season: string) =>
     return files.flatMap((text) => fromMatchday('cymru', text)).map((r) => ({ ...r, odds: prices[`${r.date}|${r.home}|${r.away}`] ?? null }))
   })
 
+/** A cup's results and fixtures. Several leagues need the European files, so one request to the app loads each file once. */
+function cupLoader(season: string) {
+  const files = new Map<string, Promise<string | null>>()
+  const file = (path: string) => {
+    const known = files.get(path) ?? source(['cup', path], 12 * HOUR, async () => (await load(`${MATCHDAY}/${path}_${season}.csv`)).text())
+    files.set(path, known)
+    return known
+  }
+  return async (league: LeagueId): Promise<{ matches: CupMatch[]; complete: boolean }> => {
+    const texts = await Promise.all(CUPS[league].flatMap(([folder, tag]) => ['results', 'fixtures'].map(async (kind) => ({ tag, text: await file(`${folder}/${kind}`) }))))
+    return { matches: texts.flatMap(({ tag, text }) => (text === null ? [] : cupMatches(league, tag, text))), complete: texts.length > 0 && texts.every((t) => t.text !== null) }
+  }
+}
+
 const upcoming = () => source(['csv', 'fixtures'], 6 * HOUR, async () => fromCsv(await (await load(`${CSV}/fixtures.csv`)).text()))
 
 async function briefing(): Promise<Briefing | null> {
@@ -100,6 +115,7 @@ export async function publicSlate(tz: string, now = new Date(), ahead = 0): Prom
   const warnings: string[] = []
   // Clubs that were in the Premier League last season start the Championship with a stronger rating.
   const topFlight = new Set(past.filter((r) => r.league === 'epl' && r.season === seasonOf(today) - 1).flatMap((r) => [r.home, r.away]))
+  const cupsOf = cupLoader(csvSeasons(today).at(-1)!)
   const slates = await Promise.all(
     LEAGUES.map(async ({ id, name }) => {
       const [fixtures, ...csv] = await Promise.all([
@@ -109,8 +125,10 @@ export async function publicSlate(tz: string, now = new Date(), ahead = 0): Prom
       const records = mergeRecords(past.filter((r) => r.league === id), fixtures ?? [], ...csv.map((c) => c ?? []), (next ?? []).filter((r) => r.league === id))
       // Neither offsides, saves nor player figures are published for the Cymru Premier.
       const [more, players] = id === 'cymru' ? [null, null] : await Promise.all([extras(id, csvSeasons(today).at(-1)!), regulars(id, csvSeasons(today).at(-1)!)])
-      const slate = leagueSlate(id, name, records, news, tz, now, id === 'championship' ? topFlight : undefined, more ?? [], ahead)
+      const cups = await cupsOf(id)
+      const slate = leagueSlate(id, name, records, news, tz, now, id === 'championship' ? topFlight : undefined, more ?? [], ahead, cups.matches)
       for (const m of slate.matches) {
+        if (!cups.complete) m.gaps.push(id === 'cymru' ? 'No free source lists Welsh cup matches, so they are missing from the rest days.' : 'Some cup or European results did not load, so rest days may be wrong.')
         for (const t of [m.home, m.away]) if (players?.[t.name]?.length) t.players = players[t.name]
         if (!m.home.players || !m.away.players) m.gaps.push('No player statistics for at least one side, so its player picks are left out.')
       }

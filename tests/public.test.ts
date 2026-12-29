@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import briefingFile from '../data/briefing.json'
 import { parseBriefing, type Briefing } from '@/lib/data/public/briefing'
 import { leagueSlate } from '@/lib/data/public/build'
+import { cupMatches } from '@/lib/data/public/cups'
 import { isKnownClub, knownClubs } from '@/lib/data/public/clubs'
 import { fromCsv, fromMatchday, fromOpenFootball, mergeRecords, zonedTime, type MatchRecord } from '@/lib/data/public/records'
 import { startingRatings } from '@/lib/data/public/ratings'
@@ -98,6 +99,21 @@ describe('shirts', () => {
 })
 
 describe('more leagues', () => {
+  it('counts cups for rest days and Europe for the record too', () => {
+    const file = (rows: string) => `date,time,home,away,ft_home,ft_away,home_corners,away_corners\n${rows}`
+    const cups = [
+      ...cupMatches('epl', 'Champions League', file('2026-12-09,21:00,Slavia Prague,Arsenal,0,2,3,8\n2026-12-09,21:00,Slavia Praha,Arsenal,0,2,3,8\n2026-12-09,21:00,PSV,Inter,1,1,4,4')),
+      ...cupMatches('epl', 'Cup', file('2026-12-23,20:45,Everton,Tranmere Rovers,3,2,9,1\n2026-12-29,20:45,Everton,Arsenal,,,,')),
+    ]
+    expect(cups.map((c) => `${c.home}-${c.away}`)).toEqual(['Slavia Prague-Arsenal', 'Everton-Tranmere Rovers', 'Everton-Arsenal'])
+    const today = [...schedule, ...fromOpenFootball('epl', 2026, [{ date: '2026-12-26', time: '17:30', team1: 'Arsenal FC', team2: 'Chelsea FC' }])]
+    const { matches } = leagueSlate('epl', 'Premier League', today, null, 'UTC', now, undefined, [], 0, cups)
+    const [everton, arsenal] = [matches.find((m) => m.home.name === 'Everton')!.home, matches.find((m) => m.home.name === 'Arsenal')!.home]
+    expect(everton.previous).toMatchObject({ tag: 'Cup', days: -3, result: 'W 3-2' })
+    expect(everton.next[0]).toMatchObject({ tag: 'Cup', days: 3 })
+    expect(everton.recent!.some((m) => m.opponent === 'Tranmere Rovers')).toBe(false)
+    expect(arsenal.recent![0]).toMatchObject({ competition: 'Champions League', ft: [2, 0], home: false, stats: { corners: [8, 3] } })
+  })
   it('reads Welsh fixtures, which are listed in Central European time', () => {
     const [played, next] = fromMatchday('cymru', 'gw,date,time,home,away,ft_home,ft_away\n20,2026-12-18,20:45,Colwyn Bay,TNS,0,4\n21,2026-12-26,13:00,Barry,Penybont,,\n')
     expect(played).toMatchObject({ away: 'The New Saints', ft: [0, 4], kickoff: null })

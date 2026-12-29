@@ -72,6 +72,8 @@ export interface RecentMatch {
   /** Whether the team played at home. */
   home: boolean
   thisSeason: boolean
+  /** Set for European matches. The others are league matches. */
+  competition?: FixtureTag
   ft: [own: number, other: number]
   ht: [own: number, other: number] | null
   xg: [own: number, other: number] | null
@@ -93,7 +95,7 @@ export interface TeamContext {
   continuity: number | null
   signings: Signing[]
   absences: Absence[]
-  /** Every league match this season, or the last ten while there are fewer, oldest first. */
+  /** Every league and European match this season, or the last ten league matches while there are fewer, oldest first. */
   recent?: RecentMatch[]
   /** Regular starters who shoot most, when the league has player data. */
   players?: PlayerForm[]

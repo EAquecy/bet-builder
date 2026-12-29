@@ -1,7 +1,8 @@
 /** Builds one day's matches from records. Pure, so it can be tested with fixed inputs. */
 import { dateIn, shiftDate } from '../dates'
 import { namedCoach, teamCoach } from '../coaches'
-import type { H2HMeeting, LeagueId, Match, QuoteSet, RecentMatch, ScheduleEntry, TeamContext } from '../types'
+import type { H2HMeeting, LeagueId, Match, QuoteSet, RecentMatch, ScheduleEntry, TeamContext, FixtureTag } from '../types'
+import type { CupMatch } from './cups'
 import type { Briefing, BriefingMatch } from './briefing'
 import { RATING_OPTIONS, SECOND_TIER_OPTIONS, rateTeams, startingRatings } from './ratings'
 import { seasonOf, type MatchRecord } from './records'
@@ -44,30 +45,41 @@ function cornerAverages(played: readonly Played[], team: string): TeamContext['c
 /** Early in a season, matches from the last one make up this many. */
 const FEWEST = 10
 
-function recentMatches(played: readonly Played[], extras: readonly StatRow[], team: string, season: number): RecentMatch[] {
+function recentMatches(played: readonly Played[], extras: readonly StatRow[], cups: readonly CupMatch[], team: string, season: number): RecentMatch[] {
   const all = played.filter((m) => m.home === team || m.away === team)
-  return all.filter((m, i) => m.season === season || i >= all.length - FEWEST).map((m) => {
+  const league = all.filter((m, i) => m.season === season || i >= all.length - FEWEST).map((m): RecentMatch => {
     const own = (n: readonly [number, number]): [number, number] => (m.home === team ? [n[0], n[1]] : [n[1], n[0]])
     // The two sources can date a match a day apart.
     const extra = extras.find((x) => x.home === m.home && x.away === m.away && Math.abs(days(x.date, m.date)) <= 2)
     const stats = { ...m.stats, ...extra?.stats, ...(m.corners ? { corners: m.corners } : {}) }
     return { date: m.date, opponent: m.home === team ? m.away : m.home, home: m.home === team, thisSeason: m.season === season, ft: own(m.ft), ht: m.ht && own(m.ht), xg: m.xg && own(m.xg), stats: Object.fromEntries(Object.entries(stats).flatMap(([k, n]) => (n ? [[k, own(n)]] : []))) }
   })
+  // Domestic cups are left out: their scores can include extra time, and many opponents are from far lower divisions.
+  const europe = cups.filter((m) => m.ft && m.tag !== 'Cup' && (m.home === team || m.away === team) && seasonOf(m.date) === season).map((m): RecentMatch => {
+    const own = (n: readonly [number, number]): [number, number] => (m.home === team ? [n[0], n[1]] : [n[1], n[0]])
+    return { date: m.date, opponent: m.home === team ? m.away : m.home, home: m.home === team, thisSeason: true, competition: m.tag, ft: own(m.ft!), ht: null, xg: null, stats: Object.fromEntries(Object.entries(m.stats ?? {}).flatMap(([k, n]) => (n ? [[k, own(n)]] : []))) }
+  })
+  return europe.length ? [...league, ...europe].sort((a, b) => a.date.localeCompare(b.date)) : league
 }
 
-function schedule(records: readonly MatchRecord[], team: string, today: string): Pick<TeamContext, 'previous' | 'next'> {
-  const entry = (m: MatchRecord): ScheduleEntry => {
+type Fixture = Pick<MatchRecord, 'date' | 'home' | 'away' | 'ft'> & { kickoff?: string | null; tag?: FixtureTag }
+
+function schedule(records: readonly Fixture[], team: string, today: string): Pick<TeamContext, 'previous' | 'next'> {
+  const entry = (m: Fixture): ScheduleEntry => {
     const home = m.home === team
     const score = m.ft && (home ? m.ft : [m.ft[1], m.ft[0]])
     return {
-      label: `${home ? m.away : m.home} (${home ? 'H' : 'A'})`, tag: 'League', days: days(today, m.date),
+      label: `${home ? m.away : m.home} (${home ? 'H' : 'A'})`, tag: m.tag ?? 'League', days: days(today, m.date),
       ...(score ? { result: `${score[0]! > score[1]! ? 'W' : score[0]! < score[1]! ? 'L' : 'D'} ${score[0]}-${score[1]}` } : {}),
     }
   }
-  const own = records.filter((m) => (m.home === team || m.away === team) && (m.ft || m.kickoff)).sort((a, b) => a.date.localeCompare(b.date))
+  const own = records.filter((m) => (m.home === team || m.away === team) && (m.ft || m.kickoff || m.tag)).sort((a, b) => a.date.localeCompare(b.date))
+  // Nothing after a league match without a confirmed date can be called the next one. Without a fixture list, that is true of anything over a week away.
+  const league = records.filter((m) => !m.tag && !m.ft && m.date > today && (m.home === team || m.away === team))
+  const unsure = league.filter((m) => !m.kickoff).map((m) => m.date).sort()[0] ?? (league.length ? '9999' : shiftDate(today, 7))
   // Without confirmed dates for recent rounds, the latest match on record can be months old.
   const last = own.filter((m) => m.date < today && days(m.date, today) <= MAX_REST_DAYS).at(-1)
-  return { previous: last ? entry(last) : null, next: own.filter((m) => m.date > today).slice(0, 2).map(entry) }
+  return { previous: last ? entry(last) : null, next: own.filter((m) => m.date > today && m.date < unsure).slice(0, 2).map(entry) }
 }
 
 function meetings(played: readonly Played[], a: string, b: string, season: number): H2HMeeting[] {
@@ -86,7 +98,7 @@ export interface LeagueSlate {
   warnings: string[]
 }
 
-export function leagueSlate(league: LeagueId, leagueLabel: string, records: readonly MatchRecord[], briefing: Briefing | null, tz: string, now: Date, divisionAbove: ReadonlySet<string> = new Set(), extras: readonly StatRow[] = [], ahead = 0): LeagueSlate {
+export function leagueSlate(league: LeagueId, leagueLabel: string, records: readonly MatchRecord[], briefing: Briefing | null, tz: string, now: Date, divisionAbove: ReadonlySet<string> = new Set(), extras: readonly StatRow[] = [], ahead = 0, cups: readonly CupMatch[] = []): LeagueSlate {
   const today = dateIn(tz, now)
   /** The day whose matches are wanted. Figures still stop at today, because nothing later has been played. */
   const day = shiftDate(today, ahead)
@@ -119,7 +131,7 @@ export function leagueSlate(league: LeagueId, leagueLabel: string, records: read
       const r = rated.teams.get(name) ?? starts.get(name) ?? { attack: 1, defence: 1 }
       return {
         id: slug(name), name, short: name, position: positions.get(name) ?? null, coach: coach === undefined ? teamCoach(league, name) : coach === null ? null : namedCoach(coach), attack: r.attack, defence: r.defence,
-        corners: cornerAverages(played, name), continuity: null, signings: [], absences: [], recent: recentMatches(played, extras, name, season), ...schedule(records, name, day),
+        corners: cornerAverages(played, name), continuity: null, signings: [], absences: [], recent: recentMatches(played, extras, cups.filter((m) => m.date < today), name, season), ...schedule([...records, ...cups], name, day),
       }
     }
     const [h, a] = [team(home, report?.coaches?.home), team(away, report?.coaches?.away)]
@@ -129,7 +141,7 @@ export function leagueSlate(league: LeagueId, leagueLabel: string, records: read
     }
     const quote = report?.odds ? briefingQuote(report.odds) : null
     const odds = record?.odds ?? (quote && { sharp: quote, best: quote })
-    const gaps = [`Squad continuity and new-signing output have no free source. ${PARTIAL_RESULTS.has(league) ? 'Neither does xG for this league.' : 'Head-to-head xG is available from the 2026-27 season on.'}`, 'The schedule covers league matches only, so cup and European ties are missing from the fatigue check.']
+    const gaps = [`Squad continuity and new-signing output have no free source. ${PARTIAL_RESULTS.has(league) ? 'Neither does xG for this league.' : 'Head-to-head xG is available from the 2026-27 season on.'}`]
     if (!lastSeason.size) gaps.push('Ratings use only this season’s results since September, and past meetings before that are missing. The error band is wider as a result.')
     if (!h.corners || !a.corners) gaps.push('No corner, shot, card or foul figures, so those markets are left out.')
     if (!report?.teamNews) gaps.push('Injuries and suspensions have not been checked for this match.')
