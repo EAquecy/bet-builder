@@ -122,8 +122,6 @@ export interface TeamContext {
   name: string
   short: string
   position: number | null
-  /** Teams in the league table, and matches this one has played. Missing when the table is not known. */
-  table?: { size: number; played: number }
   coach: Coach | null
   /** Goals scored and conceded relative to a league-average side (1 = average). */
   attack: number
@@ -176,6 +174,11 @@ export interface MatchOdds {
   best: QuoteSet
 }
 
+export interface StandingRow { team: string; played: number; points: number }
+export interface Zone { label: string; type: string; from: number; to: number }
+/** A league table, best side first, as it was before the day's matches. */
+export interface Standings { rows: StandingRow[]; zones: Zone[]; rounds: number }
+
 export interface Match {
   id: string
   source: 'sample' | 'public' | 'live'
@@ -200,6 +203,8 @@ export interface Match {
   stats?: Partial<Record<StatKey, StatForecast>>
   /** What SportyBet offers on this match, on days when its list was sent to us. */
   offer?: Offer
+  /** Missing when no source has a reliable table. */
+  standings?: Standings
   h2h: H2HMeeting[]
   /** False until injuries, coaches, schedule and H2H have been loaded for a live match. */
   detailed: boolean

@@ -52,32 +52,3 @@ export function rotationAudit(team: TeamContext): RotationAudit {
 const ORDER: RotationRisk[] = ['Low', 'Medium', 'High']
 export const highestRisk = (...risks: (RotationRisk | null)[]): RotationRisk | null =>
   risks.reduce<RotationRisk | null>((a, r) => (r && (!a || ORDER.indexOf(r) > ORDER.indexOf(a)) ? r : a), null)
-
-export interface HeldBack {
-  team: string
-  /** Why the team may save itself, in words. */
-  reason: string
-}
-
-/**
- * How many fewer goals a side at the top scores against one at the bottom when another top side comes next within four days.
- * On 158 such matches since 2017 it scored 16% less than the odds implied, against 7% less in other matches between top and bottom sides.
- * The gap could be luck, so only about half of it counts. See scripts/backtest-next.ts.
- */
-export const HOLD_BACK = 0.05
-const SOON = 4
-/** Before this the table says little. */
-const SETTLED = 8
-
-export const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`
-
-/** A side in the top quarter of the table that meets one in the bottom quarter, with another from the top quarter next, within days. */
-export function heldBack(team: TeamContext, opponent: TeamContext): HeldBack | null {
-  const { table, position } = team
-  if (!table || !position || !opponent.position || table.played < SETTLED) return null
-  const quarter = Math.round(table.size / 4)
-  const next = team.next.find((m) => m.tag === 'League')
-  if (position > quarter || opponent.position <= table.size - quarter || !next?.position || next.position > quarter || next.days > SOON) return null
-  const name = next.label.replace(/ \([HA]\)$/, '')
-  return { team: team.short, reason: `${team.short} may hold back: ${name} (${ordinal(next.position)}) ${next.days === 1 ? 'tomorrow' : `in ${next.days} days`}` }
-}

@@ -134,7 +134,7 @@ export function leagueSlate(league: LeagueId, leagueLabel: string, records: read
     const team = (name: string, coach: string | null | undefined): TeamContext => {
       const r = rated.teams.get(name) ?? starts.get(name) ?? { attack: 1, defence: 1 }
       return {
-        id: slug(name), name, short: name, position: positions.get(name) ?? null, ...(positions.has(name) ? { table: { size: positions.size, played: current.filter((m) => m.home === name || m.away === name).length } } : {}), coach: coach === undefined ? teamCoach(league, name) : coach === null ? null : namedCoach(coach), attack: r.attack, defence: r.defence,
+        id: slug(name), name, short: name, position: positions.get(name) ?? null, coach: coach === undefined ? teamCoach(league, name) : coach === null ? null : namedCoach(coach), attack: r.attack, defence: r.defence,
         corners: cornerAverages(played, name), continuity: null, signings: [], absences: [], recent: recentMatches(played, extras, cups.filter((m) => m.date < today), name, season), ...schedule([...records, ...cups], name, day, positions),
       }
     }

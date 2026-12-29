@@ -197,7 +197,6 @@ export function MatchCard({ match, analysis, tz, onOpen, ticked, onTick }: Props
           </Tip>
         </span>
       </div>
-      {analysis.saving && match.status === 'scheduled' && <p className="border-b border-line bg-canvas px-4 py-2 text-xs font-medium">{analysis.saving.reason}</p>}
       <Picks match={match} analysis={analysis} ticked={ticked} onTick={onTick} />
       <LineupsRow match={match} />
       <Slip analysis={analysis} ticked={ticked} onTick={onTick}>

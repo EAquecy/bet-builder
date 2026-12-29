@@ -3,7 +3,7 @@
  * Its licence allows showing the data in our own app and forbids passing the raw data on, so never commit its files.
  */
 import { findPlayer, sameName } from '../names'
-import type { Absence, LeagueId, LineupPlayer, Lineups, LiveScore, TeamLineup } from '../types'
+import type { Absence, LeagueId, LineupPlayer, Lineups, LiveScore, Standings, TeamLineup } from '../types'
 import { clubName } from './clubs'
 import type { PlayerRow } from './players'
 import { seasonOf, type MatchRecord } from './records'
@@ -11,6 +11,8 @@ import type { StatRow } from './team-stats'
 
 /** It has no Cymru Premier. */
 const LEAGUE_IDS: Record<number, LeagueId> = { 1: 'epl', 2: 'ligaportugal', 3: 'laliga', 4: 'seriea', 5: 'bundesliga', 6: 'ligue1', 12: 'championship', 13: 'scotland' }
+
+export const leagueNumber = (league: LeagueId) => Object.keys(LEAGUE_IDS).find((id) => LEAGUE_IDS[Number(id)] === league) ?? null
 
 type Side = 'home' | 'away'
 type Pair = [number, number]
@@ -57,6 +59,36 @@ export function bsdEvents(raw: { results: RawEvent[] }): BsdEvent[] {
       state, score: state === 'before' || state === 'off' ? null : score, minute: state === 'live' ? e.current_minute : null, ht: pairOf(e.home_score_ht, e.away_score_ht),
     }]
   })
+}
+
+export interface RawStandings {
+  season: { stages: { stage: string; rounds: number }[] }
+  zones: { label: string; type: string; from: number; to: number }[]
+  standings: { team_name: string; played: number; pts: number; gf: number; ga: number; live: boolean }[]
+}
+
+/** The table before `day`: results from that day on are taken back out. Null when the table does not add up, so nobody reads a wrong one. */
+export function standingsBefore(raw: RawStandings, events: readonly BsdEvent[], league: LeagueId, day: string): Standings | null {
+  const rows = raw.standings.map((r) => ({ team: clubName(league, r.team_name), played: r.played, points: r.pts, gf: r.gf, ga: r.ga, live: r.live }))
+  for (const e of events) {
+    if (e.league !== league || !e.score || e.kickoff.slice(0, 10) < day) continue
+    for (const [team, f, a] of [[e.home, ...e.score], [e.away, e.score[1], e.score[0]]] as const) {
+      const row = rows.find((r) => r.team === team)
+      if (!row) return null
+      if (e.state !== 'finished' && !row.live) continue
+      row.played -= 1
+      row.points -= f > a ? 3 : f === a ? 1 : 0
+      row.gf -= f
+      row.ga -= a
+    }
+  }
+  // Scotland plays five more rounds after its split, which the source lists apart.
+  const rounds = league === 'scotland' ? 38 : raw.season.stages.find((s) => s.stage === 'regular-season')?.rounds
+  if (!rounds || !raw.zones.length) return null
+  // It also lists the bottom half after the split as if all six went down. Only 12th does, and 11th has a play-off.
+  const zones = league === 'scotland' ? [...raw.zones.filter((z) => z.type !== 'relegation'), { label: 'Relegation', type: 'relegation', from: 11, to: 12 }] : raw.zones
+  rows.sort((x, y) => y.points - x.points || y.gf - y.ga - (x.gf - x.ga) || y.gf - x.gf)
+  return { rows: rows.map(({ team, played, points }) => ({ team, played, points })), zones: zones.map(({ label, type, from, to }) => ({ label, type, from, to })), rounds }
 }
 
 interface RawPlayer { id: number; name: string; short_name: string; position?: string | null; jersey_number?: number | null; captain?: boolean }

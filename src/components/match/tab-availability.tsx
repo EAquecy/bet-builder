@@ -2,7 +2,8 @@
 
 import type { Absence, Match, ScheduleEntry, TeamContext } from '@/lib/data/types'
 import type { Analysis } from '@/lib/model/analyse'
-import { ordinal, type HeldBack, type RotationAudit } from '@/lib/model/schedule'
+import type { RotationAudit } from '@/lib/model/schedule'
+import { ordinal } from '@/lib/model/stakes'
 import { useApp } from '../app-state'
 import { Badge, Panel, Term, type Tone } from '../ui'
 import { RiskBadge } from './badges'
@@ -42,7 +43,7 @@ function Entry({ entry, label }: { entry: ScheduleEntry; label: string }) {
   )
 }
 
-function Schedule({ team, audit, saving }: { team: TeamContext; audit: RotationAudit; saving: HeldBack | null }) {
+function Schedule({ team, audit }: { team: TeamContext; audit: RotationAudit }) {
   return (
     <div className="min-w-0">
       <div className="mb-4 flex items-center justify-between gap-3">
@@ -54,7 +55,6 @@ function Schedule({ team, audit, saving }: { team: TeamContext; audit: RotationA
         {team.next.map((n, i) => <Entry key={n.label} entry={n} label={i === 0 ? 'Next' : 'Then'} />)}
       </ul>
       <ul className="mt-4 list-disc space-y-1 border-t border-line pt-3 pl-4 text-sm text-mute">
-        {saving?.team === team.short && <li className="font-semibold text-ink">{saving.reason}. Our expected goals for {team.short} are 5% lower because of it.</li>}
         {audit.reasons.map((r) => <li key={r}>{r}</li>)}
       </ul>
     </div>
@@ -86,10 +86,10 @@ export function AvailabilityTab({ match, analysis }: { match: Match; analysis: A
           </p>
         )}
       </Panel>
-      <Panel title={<Term k="rotation">Schedule and rotation risk</Term>} note="Only a top side facing a bottom one with a top side next, within four days, changes our chances. On past matches, short rest alone did not.">
+      <Panel title={<Term k="rotation">Schedule and rotation risk</Term>} note="For your information only: this does not change our predictions.">
         <div className="grid gap-8 sm:grid-cols-2">
-          <Schedule team={home} audit={analysis.rotation.home} saving={analysis.saving} />
-          <Schedule team={away} audit={analysis.rotation.away} saving={analysis.saving} />
+          <Schedule team={home} audit={analysis.rotation.home} />
+          <Schedule team={away} audit={analysis.rotation.away} />
         </div>
       </Panel>
     </div>

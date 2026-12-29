@@ -1,4 +1,3 @@
-import { heldBack } from '@/lib/model/schedule'
 import { describe, expect, it } from 'vitest'
 import { dateIn } from '@/lib/data/dates'
 import { sampleDay, sampleMatch } from '@/lib/data/sample'
@@ -152,26 +151,5 @@ describe('sample slate', () => {
   it('uses the local calendar date', () => {
     expect(dateIn('Pacific/Auckland', '2026-12-26T12:30:00Z')).toBe('2026-12-27')
     expect(dateIn('America/Los_Angeles', '2026-12-26T05:00:00Z')).toBe('2026-12-25')
-  })
-})
-
-describe('a side saving itself for its next match', () => {
-  const { match } = slate[0]!
-  const top = { ...match.home, short: 'West Brom', position: 3, table: { size: 24, played: 23 }, next: [{ label: 'Stoke (H)', tag: 'League' as const, days: 3, position: 2 }] }
-  const bottom = { ...match.away, short: 'Preston', position: 24, table: { size: 24, played: 23 }, next: [] }
-  it('is seen only between top and bottom, with a top side next within four days', () => {
-    expect(heldBack(top, bottom)!.reason).toBe('West Brom may hold back: Stoke (2nd) in 3 days')
-    expect(heldBack(bottom, top)).toBeNull()
-    expect(heldBack({ ...top, position: 7 }, bottom)).toBeNull()
-    expect(heldBack(top, { ...bottom, position: 18 })).toBeNull()
-    expect(heldBack({ ...top, next: [{ ...top.next[0]!, days: 5 }] }, bottom)).toBeNull()
-    expect(heldBack({ ...top, next: [{ ...top.next[0]!, position: 9 }] }, bottom)).toBeNull()
-    expect(heldBack({ ...top, table: { size: 24, played: 5 } }, bottom)).toBeNull()
-  })
-  it('lowers its expected goals by 5% and leaves the other side alone', () => {
-    const [saving, usual] = [analyse({ ...match, home: top, away: bottom }), analyse({ ...match, home: { ...top, next: [] }, away: bottom })]
-    expect(saving.goals.home / usual.goals.home).toBeCloseTo(0.95)
-    expect(saving.goals.away).toBeCloseTo(usual.goals.away)
-    expect(saving.saving!.team).toBe('West Brom')
   })
 })

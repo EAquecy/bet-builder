@@ -11,6 +11,7 @@ import { LineupsView } from './lineups'
 import { withOwnOdds, type OwnOdds } from './own-odds'
 import { BuilderTab } from './tab-builder'
 import { SeasonTab } from './tab-season'
+import { StakesTab } from './tab-stakes'
 import { PricingTab } from './tab-pricing'
 import { SquadTab } from './tab-squad'
 import { TacticsTab } from './tab-tactics'
@@ -18,6 +19,7 @@ import { AvailabilityTab } from './tab-availability'
 
 const TABS = [
   { value: 'pricing', label: 'Verdict' },
+  { value: 'stakes', label: 'What’s at stake' },
   { value: 'lineups', label: 'Lineups' },
   { value: 'season', label: 'This season' },
   { value: 'tactics', label: 'Coach & formation' },
@@ -45,6 +47,7 @@ export function MatchAnalysis({ match }: { match: Match }) {
       </div>
       <Tabs label="Match analysis" tabs={TABS} value={tab} onChange={setTab}>
         {tab === 'pricing' && <PricingTab match={priced} analysis={analysis} ownOdds={ownOdds} onOwnOdds={setOwnOdds} />}
+        {tab === 'stakes' && <StakesTab match={match} />}
         {tab === 'lineups' && <LineupsView match={match} />}
         {tab === 'season' && <SeasonTab match={match} />}
         {tab === 'tactics' && <TacticsTab match={match} analysis={analysis} />}

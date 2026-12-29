@@ -6,7 +6,7 @@ import { dateIn, shiftDate } from '../dates'
 import { LEAGUES, type LeagueId, type LineupsById, type LiveScores, type Match, type SlateResponse } from '../types'
 import { parseBriefing, type Briefing } from './briefing'
 import { NO_NEWS, csvSeasons, leagueSlate, matchId, openFootballSeason } from './build'
-import { addMissing, bsdEvents, onTime, teamSheet, withDates, type BsdEvent, type RawMatchFiles } from './bsd'
+import { addMissing, bsdEvents, leagueNumber, onTime, standingsBefore, teamSheet, withDates, type BsdEvent, type RawMatchFiles, type RawStandings } from './bsd'
 import { CUPS, cupMatches, type CupMatch } from './cups'
 import history from './history.json'
 import { withOffer, type OfferDay } from './offered'
@@ -120,7 +120,7 @@ async function bsd<T>(path: string): Promise<T> {
 export const bsdDays = (from: string, to: string, seconds = 60): Promise<BsdEvent[] | null> =>
   bsdEnabled() ? source(['bsd', 'events', from, to, String(seconds)], seconds, async () => {
     const out: BsdEvent[] = []
-    for (let offset = 0; offset < 1000; offset += 200) {
+    for (let offset = 0; offset < 2000; offset += 200) {
       const page = await bsd<Parameters<typeof bsdEvents>[0] & { next: string | null }>(`/events/?date_from=${from}&date_to=${to}&limit=200&offset=${offset}`)
       out.push(...bsdEvents(page))
       if (!page.next) break
@@ -184,6 +184,15 @@ export async function publicLive(now = new Date()): Promise<LiveScores> {
   return Object.fromEntries((events ?? []).filter((e) => e.state !== 'before').map(({ league, home, away, kickoff, state, score, minute }) => [matchId(league, home, away), { kickoff, state, score, minute }]))
 }
 
+/** The table before `day`. The table and the day's scores are read together, so that both are from the same moment. */
+const standings = (league: LeagueId, day: string) => {
+  const number = leagueNumber(league)
+  return number && bsdEnabled() ? source(['bsd', 'standings', league, day], HOUR, async () => {
+    const [raw, events] = await Promise.all([bsd<RawStandings>(`/leagues/${number}/standings/`), bsd<Parameters<typeof bsdEvents>[0]>(`/events/?league_id=${number}&date_from=${day}&date_to=${shiftDate(day, 1)}&limit=200`)])
+    return standingsBefore(raw, bsdEvents(events), league, day)
+  }) : null
+}
+
 export const findEvent = (events: readonly BsdEvent[], m: { league: LeagueId; home: { name: string }; away: { name: string }; kickoff: string }) =>
   events.find((e) => e.league === m.league && e.home === m.home.name && e.away === m.away.name && Math.abs(Date.parse(e.kickoff) - Date.parse(m.kickoff)) < 24 * HOUR * 1000)
 
@@ -199,7 +208,7 @@ async function briefing(): Promise<Briefing | null> {
 export async function publicSlate(tz: string, now = new Date(), ahead = 0, listed = true): Promise<SlateResponse> {
   const today = dateIn(tz, now)
   const day = shiftDate(today, ahead)
-  const [told, next, events, coming] = await Promise.all([briefing(), csvEnabled() ? upcoming() : null, bsdDays(shiftDate(day, -1), shiftDate(day, 1), HOUR), bsdDays(shiftDate(day, 1), shiftDate(day, 6), 6 * HOUR)])
+  const [told, next, events, coming] = await Promise.all([briefing(), csvEnabled() ? upcoming() : null, bsdDays(shiftDate(day, -1), shiftDate(day, 1), HOUR), bsdDays(shiftDate(day, 1), shiftDate(day, 9), 6 * HOUR)])
   const news = told && { ...told, matches: told.matches.map((m) => onTime(events ?? [], m.league, m)) }
   const warnings: string[] = []
   // Clubs that were in the Premier League last season start the Championship with a stronger rating.
@@ -216,7 +225,16 @@ export async function publicSlate(tz: string, now = new Date(), ahead = 0, liste
       const [more, players] = id === 'cymru' ? [null, null] : await Promise.all([extras(id, csvSeasons(today).at(-1)!), regulars(id, csvSeasons(today).at(-1)!)])
       const cups = await cupsOf(id)
       const slate = leagueSlate(id, name, records, news, tz, now, id === 'championship' ? topFlight : undefined, more ?? [], ahead, cups.matches)
+      const table = slate.matches.length ? await standings(id, day) : null
+      const place = (name: string) => (table ? table.rows.findIndex((r) => r.team === name) + 1 || undefined : undefined)
       for (const m of slate.matches) {
+        if (table) {
+          m.standings = table
+          for (const t of [m.home, m.away]) {
+            t.position = place(t.name) ?? t.position
+            t.next = t.next.map((n) => (n.tag === 'League' ? { ...n, position: place(n.label.replace(/ \([HA]\)$/, '')) ?? n.position } : n))
+          }
+        }
         if (!cups.complete) m.gaps.push(id === 'cymru' ? 'No free source lists Welsh cup matches, so they are missing from the rest days.' : 'Some cup or European results did not load, so rest days may be wrong.')
         for (const t of [m.home, m.away]) if (players?.[t.name]?.length) t.players = players[t.name]
         if (!m.home.players || !m.away.players) m.gaps.push('No player statistics for at least one side, so its player picks are left out.')

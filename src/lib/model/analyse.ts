@@ -11,7 +11,7 @@ import { legEvidence, agrees, playerEvidence, support, type Evidence } from './e
 import { sameName, starts } from '../data/names'
 import { adjust, kindOf } from './learn'
 import { buildLegs, chance, countModel, leadPicks, matchStates, overlap, pickForCard, sectionOf, standout, themeOf, worthACard, type Counts, type Leg, type States } from './markets'
-import { HOLD_BACK, heldBack, highestRisk, rotationAudit, type HeldBack, type RotationAudit, type RotationRisk } from './schedule'
+import { highestRisk, rotationAudit, type RotationAudit, type RotationRisk } from './schedule'
 import { tacticalEdge, type TacticalEdge } from './tactics'
 
 const HOME_CORNERS = 5.5
@@ -98,8 +98,6 @@ export function tellingScores(grid: Grid): Score[] {
 export interface Analysis {
   tactics: TacticalEdge
   rotation: { home: RotationAudit; away: RotationAudit; worst: RotationRisk | null }
-  /** The side that may save itself for its next match, which lowers its expected goals. */
-  saving: HeldBack | null
   h2h: { reliability: number | null; verdict: string }
   factors: Factor[]
   goals: { home: number; away: number }
@@ -311,9 +309,7 @@ export function analyse(match: Match): Analysis {
   const listed = match.offer?.goals
   const marketGoals = quoted && listed ? { home: Math.sqrt(quoted.home * listed.home), away: Math.sqrt(quoted.away * listed.away) } : (quoted ?? listed ?? null)
   const blend = (m: number, k: number | undefined) => (k ? k ** MARKET_WEIGHT * m ** (1 - MARKET_WEIGHT) : m)
-  const [homeSaves, awaySaves] = [heldBack(home, away), heldBack(away, home)]
-  // Measured against the odds, so it applies after them.
-  const goals = { home: blend(raw.home, marketGoals?.home) * (homeSaves ? 1 - HOLD_BACK : 1), away: blend(raw.away, marketGoals?.away) * (awaySaves ? 1 - HOLD_BACK : 1) }
+  const goals = { home: blend(raw.home, marketGoals?.home), away: blend(raw.away, marketGoals?.away) }
 
   const grid = scoreGrid(goals.home, goals.away)
   const marketGrid = marketGoals && scoreGrid(marketGoals.home, marketGoals.away)
@@ -380,7 +376,6 @@ export function analyse(match: Match): Analysis {
   return {
     tactics,
     rotation: { ...rotation, worst },
-    saving: homeSaves ?? awaySaves,
     h2h: { reliability: history.reliability, verdict: history.verdict },
     factors,
     goals,
