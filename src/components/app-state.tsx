@@ -2,7 +2,6 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { LeagueId } from '@/lib/data/types'
-import { profit } from '@/lib/quant/clv'
 import { DEFAULT_SETTINGS, repositories, type JournalEntry, type Settings } from '@/lib/storage'
 
 export type LeagueFilter = LeagueId | 'all'
@@ -19,7 +18,6 @@ interface AppState {
   journal: JournalEntry[]
   saveEntry: (entry: JournalEntry) => Promise<void>
   removeEntry: (id: string) => Promise<void>
-  bankroll: number
 }
 
 const Context = createContext<AppState | null>(null)
@@ -71,7 +69,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       journal,
       saveEntry,
       removeEntry,
-      bankroll: settings.startingBankroll + journal.reduce((a, e) => a + profit(e), 0),
     }),
     [loaded, detected, settings, updateSettings, league, journal, saveEntry, removeEntry],
   )

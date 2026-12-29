@@ -186,7 +186,7 @@ Left out because no free source has the figures: anything in the first half othe
 ## Code layout
 
 ```
-src/lib/quant      pricing, Kelly and CLV maths, no dependencies
+src/lib/quant      pricing and CLV maths, no dependencies
 src/lib/model      scoreline grid, tactics, schedule, match analysis
 src/lib/history    saving, marking and reviewing predictions
 src/lib/data       types, free sources (public/), sample slate, paid adapters (live/), service.ts picks between them

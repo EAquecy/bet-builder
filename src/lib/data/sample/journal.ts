@@ -1,4 +1,4 @@
-import { mulberry32 } from '@/lib/quant/kelly'
+import { mulberry32 } from '@/lib/quant/random'
 import type { JournalEntry } from '@/lib/storage/types'
 import { shiftDate } from '../dates'
 import { TEAMS, type SampleTeam } from './teams'

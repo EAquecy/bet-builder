@@ -13,6 +13,8 @@ import { COLORS, SERIES, TooltipBox, axis } from './chart'
 import { PositionDialog } from './position-dialog'
 import { Badge, Button, Field, Modal, Notice, PageTitle, Panel, Segmented, Stat, Term, cx, td, th, toneOf, toneText, type Tone } from './ui'
 
+const CURRENCIES = ['£', '€', '$', 'R$', 'CHF ', '₦', 'GH₵', 'KSh ']
+
 const RESULT: Record<BetResult, { label: string; tone: Tone }> = {
   open: { label: 'Open', tone: 'plain' }, win: { label: 'Win', tone: 'pos' }, loss: { label: 'Loss', tone: 'neg' }, push: { label: 'Push', tone: 'plain' },
 }
@@ -117,7 +119,7 @@ function Significance({ record }: { record: TrackRecord }) {
 }
 
 export function Journal() {
-  const { ready, journal, removeEntry, settings, timezone } = useApp()
+  const { ready, journal, removeEntry, settings, updateSettings, timezone } = useApp()
   const [editing, setEditing] = useState<Partial<JournalEntry> | null>(null)
   const [deleting, setDeleting] = useState<JournalEntry | null>(null)
   const today = dateIn(timezone)
@@ -129,11 +131,18 @@ export function Journal() {
 
   return (
     <>
-      <PageTitle title="Bet Journal" action={<Button variant="primary" onClick={() => setEditing({ date: today })}><Plus size={16} />Log position</Button>}>
+      <PageTitle title="Bet Journal" action={
+        <div className="flex items-center gap-2">
+          <select aria-label="Currency" className="field w-24" value={currency} onChange={(e) => updateSettings({ currency: e.target.value })}>
+            {CURRENCIES.map((c) => <option key={c} value={c}>{c.trim()}</option>)}
+          </select>
+          <Button variant="primary" onClick={() => setEditing({ date: today })}><Plus size={16} />Log position</Button>
+        </div>
+      }>
         Track the price you took against the price at kickoff.
       </PageTitle>
       <div className="space-y-5">
-        {isSample && <Notice tone="warn" title="Sample positions">These entries are invented and disappear when you log your first position. They do not affect your bankroll.</Notice>}
+        {isSample && <Notice tone="warn" title="Sample positions">These entries are invented and disappear when you log your first position.</Notice>}
         <Panel>
           <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
             <Stat label="Profit and loss" value={money(record.profit, currency, true)} tone={toneOf(record.profit)} />

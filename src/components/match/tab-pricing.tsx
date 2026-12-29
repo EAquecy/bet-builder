@@ -3,9 +3,8 @@
 import { useState } from 'react'
 import { dateIn } from '@/lib/data/dates'
 import type { Match } from '@/lib/data/types'
-import { money, pct, points } from '@/lib/format'
+import { pct, points } from '@/lib/format'
 import { EXECUTION_COST, type Analysis } from '@/lib/model/analyse'
-import { stakePlan } from '@/lib/quant/kelly'
 import { useApp } from '../app-state'
 import { OwnOddsPanel, type OwnOdds } from './own-odds'
 import { EdgeRange } from '../edge-range'
@@ -13,10 +12,9 @@ import { PositionDialog } from '../position-dialog'
 import { Button, Notice, Panel, Stat, Term, cx, td, th, toneOf, toneText } from '../ui'
 
 export function PricingTab({ match, analysis, ownOdds, onOwnOdds }: { match: Match; analysis: Analysis; ownOdds: OwnOdds | null; onOwnOdds: (v: OwnOdds | null) => void }) {
-  const { bankroll, settings, timezone } = useApp()
+  const { timezone } = useApp()
   const [logging, setLogging] = useState(false)
   const { best, outcomes, errorBand } = analysis
-  const plan = best?.odds ? stakePlan(bankroll, best.model, best.odds, 0.25, 0.05) : null
   const tone = analysis.action === 'BET' ? 'pos' : analysis.action === 'PASS' ? 'neg' : 'warn'
 
   return (
@@ -25,17 +23,12 @@ export function PricingTab({ match, analysis, ownOdds, onOwnOdds }: { match: Mat
         {analysis.actionReason}
       </Notice>
 
-      {best?.odds && plan && (
+      {best?.odds && (
         <Panel title={`Best price: ${best.label}`} action={<Button onClick={() => setLogging(true)}>Log position</Button>}>
-          <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
             <Stat label="Offered odds" value={best.odds.toFixed(2)} />
             <Stat label={<Term k="gap" />} value={points(best.gap!)} tone={toneOf(best.gap!)} />
             <Stat label={<Term k="ev" />} value={pct(best.ev!, 1, true)} tone={toneOf(best.ev!)} />
-            <Stat
-              label={<Term k="kelly">Quarter Kelly stake</Term>}
-              value={analysis.action === 'BET' ? money(plan.stake, settings.currency) : 'No stake'}
-              note={analysis.action === 'BET' ? `${pct(plan.fraction, 2)} of bankroll` : undefined}
-            />
           </div>
           <EdgeRange p={best.model} band={errorBand} odds={best.odds} cost={EXECUTION_COST} />
         </Panel>
@@ -105,14 +98,13 @@ export function PricingTab({ match, analysis, ownOdds, onOwnOdds }: { match: Mat
         </table>
       </Panel>
 
-      {logging && best?.odds && plan && (
+      {logging && best?.odds && (
         <PositionDialog
           onClose={() => setLogging(false)}
           initial={{
             date: dateIn(timezone, match.kickoff),
             match: `${match.home.short} vs ${match.away.short}`,
             market: best.label,
-            stake: Number(plan.stake.toFixed(2)),
             entryOdds: best.odds,
           }}
         />

@@ -1,14 +1,13 @@
 'use client'
 
-import { ChartColumn, History, Layers, LayoutGrid, NotebookPen, PanelLeftClose, PanelLeftOpen, Sigma, Wallet } from 'lucide-react'
+import { ChartColumn, History, Layers, LayoutGrid, NotebookPen, PanelLeftClose, PanelLeftOpen, Sigma } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
 import { LEAGUES } from '@/lib/data/types'
-import { money } from '@/lib/format'
 import { useApp, type LeagueFilter } from './app-state'
 import { FormulaSheet } from './formula-sheet'
-import { Button, Field, Modal, NumberField, cx } from './ui'
+import { Button, cx } from './ui'
 
 const NAV = [
   { href: '/', label: 'Match Center', short: 'Matches', icon: LayoutGrid },
@@ -37,27 +36,6 @@ function Logo({ compact }: { compact?: boolean }) {
   )
 }
 
-function BankrollDialog({ onClose }: { onClose: () => void }) {
-  const { settings, updateSettings, bankroll } = useApp()
-  return (
-    <Modal title="Bankroll" onClose={onClose}>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <NumberField label="Starting bankroll" value={settings.startingBankroll} min={1} onChange={(startingBankroll) => updateSettings({ startingBankroll })} />
-        <Field label="Currency">
-          {(id) => (
-            <select id={id} className="field" value={settings.currency} onChange={(e) => updateSettings({ currency: e.target.value })}>
-              {['£', '€', '$', 'R$', 'CHF ', '₦', 'GH₵', 'KSh '].map((c) => <option key={c} value={c}>{c.trim()}</option>)}
-            </select>
-          )}
-        </Field>
-      </div>
-      <p className="mt-4 text-sm text-mute">
-        Current balance is <span className="num text-ink">{money(bankroll, settings.currency)}</span>: the starting amount plus profit from the positions you have settled in the journal.
-      </p>
-    </Modal>
-  )
-}
-
 function TimezoneSelect() {
   const { timezone, detectedTimezone, settings, updateSettings } = useApp()
   const zones = [...new Set([timezone, ...Intl.supportedValuesOf('timeZone')])].sort()
@@ -76,8 +54,8 @@ function TimezoneSelect() {
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname()
-  const { ready, settings, updateSettings, league, setLeague, bankroll } = useApp()
-  const [open, setOpen] = useState<'formulas' | 'bankroll' | null>(null)
+  const { ready, settings, updateSettings, league, setLeague } = useApp()
+  const [formulas, setFormulas] = useState(false)
   const collapsed = settings.sidebarCollapsed
   const isActive = (href: string) => (href === '/' ? path === '/' || path.startsWith('/match') : path.startsWith(href))
   const item = 'flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm'
@@ -95,7 +73,7 @@ export function Shell({ children }: { children: ReactNode }) {
               {!collapsed && label}
             </Link>
           ))}
-          <button type="button" onClick={() => setOpen('formulas')} title={collapsed ? 'Formula sheet' : undefined} aria-label="Formula sheet" className={cx(item, 'mt-auto text-mute hover:bg-white/10 hover:text-ink')}>
+          <button type="button" onClick={() => setFormulas(true)} title={collapsed ? 'Formula sheet' : undefined} aria-label="Formula sheet" className={cx(item, 'mt-auto text-mute hover:bg-white/10 hover:text-ink')}>
             <Sigma size={18} className="shrink-0" />
             {!collapsed && 'Formula sheet'}
           </button>
@@ -117,11 +95,7 @@ export function Shell({ children }: { children: ReactNode }) {
           )}
           <div className="ml-auto flex min-w-0 items-center gap-2">
             {ready && <TimezoneSelect />}
-            <Button onClick={() => setOpen('bankroll')} aria-label="Edit bankroll">
-              <Wallet size={15} className="text-mute" />
-              <span className="num">{ready ? money(bankroll, settings.currency) : '…'}</span>
-            </Button>
-            <Button onClick={() => setOpen('formulas')} aria-label="Formula sheet" className="px-2.5 md:hidden"><Sigma size={16} /></Button>
+            <Button onClick={() => setFormulas(true)} aria-label="Formula sheet" className="px-2.5 md:hidden"><Sigma size={16} /></Button>
           </div>
         </header>
         <main id="main" className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6">{children}</main>
@@ -143,8 +117,7 @@ export function Shell({ children }: { children: ReactNode }) {
         ))}
       </nav>
 
-      {open === 'formulas' && <FormulaSheet onClose={() => setOpen(null)} />}
-      {open === 'bankroll' && <BankrollDialog onClose={() => setOpen(null)} />}
+      {formulas && <FormulaSheet onClose={() => setFormulas(false)} />}
     </div>
   )
 }

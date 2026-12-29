@@ -18,7 +18,6 @@ export const GLOSSARY = {
   cost: ['Execution cost', 'What you lose between seeing a price and getting it, such as slippage, commission or limits.'],
   marginKept: ['Margin kept', 'The share of your stake the bookmaker expects to keep. Multiplying legs multiplies the margin.'],
   correlated: ['Correlated legs', 'Legs that tend to land together, such as a home win and home goals. Multiplying their odds gives the wrong price.'],
-  kelly: ['Kelly fraction', 'The share of bankroll that grows it fastest in the long run, if your probability is exactly right.'],
   clv: ['Closing line value (CLV)', 'Whether you got a better price than the final market. It shows skill sooner than profit does.'],
   priceRatio: ['Price ratio', 'Entry odds divided by closing odds, minus 1. Positive means you beat the close.'],
   roi: ['Return on investment', 'Total profit divided by total amount staked.'],

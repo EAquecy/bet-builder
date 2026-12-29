@@ -1,6 +1,6 @@
 import { cornerGrid, outcomes, probability, scoreGrid, type Grid } from '@/lib/model/distributions'
 import { cornerMeans } from '@/lib/model/analyse'
-import { mulberry32 } from '@/lib/quant/kelly'
+import { mulberry32 } from '@/lib/quant/random'
 import { COACHES } from '../coaches'
 import type { Absence, H2HMeeting, Match, OverUnder, QuoteSet, Severity, Signing, TeamContext } from '../types'
 import { FIXTURES, type SampleFixture } from './fixtures'

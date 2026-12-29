@@ -9,7 +9,6 @@ import { adjust, kindOf, learnedJoint, learnedLeg } from '@/lib/model/learn'
 import { priceBuilder, type Analysis, type LegGroup, type PlayerPick } from '@/lib/model/analyse'
 import { MARKET_GROUPS, SECTIONS } from '@/lib/model/markets'
 import { expectedValue } from '@/lib/quant/edge'
-import { fullKelly } from '@/lib/quant/kelly'
 import { useApp } from '../app-state'
 import { MarginBars } from '../margin-bars'
 import { PositionDialog } from '../position-dialog'
@@ -24,7 +23,12 @@ const PLAYER_MARGIN = 0.09
 function Players({ players, match }: { players: PlayerPick[]; match: Match }) {
   const [bet, setBet] = useState<PlayerLineId | 'first'>('goals1')
   const [all, setAll] = useState(false)
-  const rows = players.map((x) => ({ ...x, p: bet === 'first' ? x.first : adjust(x.lines.find((l) => l.id === bet)!.p, kindOf(`player:${x.team}:${x.form.name}:${bet}`, match.home.short, match.away.short)) })).sort((a, b) => b.p - a.p)
+  // SportyBet does not offer every bet on every player.
+  const rows = players.flatMap((x) => {
+    const line = x.lines.find((l) => l.id === bet)
+    const p = bet === 'first' ? x.first : line && adjust(line.p, kindOf(`player:${x.team}:${x.form.name}:${bet}`, match.home.short, match.away.short))
+    return p === undefined ? [] : [{ ...x, p }]
+  }).sort((a, b) => b.p - a.p)
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
@@ -57,7 +61,7 @@ function Players({ players, match }: { players: PlayerPick[]; match: Match }) {
 
 export function BuilderTab({ match, analysis }: { match: Match; analysis: Analysis }) {
   const all = useMemo(() => analysis.legs.map((l) => learnedLeg(l, match.home.short, match.away.short)), [analysis, match])
-  const { timezone, bankroll } = useApp()
+  const { timezone } = useApp()
   const [picked, setPicked] = useState<string[]>([])
   const [typedQuote, setTypedQuote] = useState<number | null>(null)
   const [logging, setLogging] = useState(false)
@@ -168,7 +172,6 @@ export function BuilderTab({ match, analysis }: { match: Match; analysis: Analys
             date: dateIn(timezone, match.kickoff),
             match: `${match.home.short} vs ${match.away.short}`,
             market: legs.map((l) => l.label).join(' + '),
-            stake: Number((Math.max(0, Math.min(0.05, 0.25 * fullKelly(quote.jointModel, offered))) * bankroll).toFixed(2)),
             entryOdds: offered,
           }}
         />

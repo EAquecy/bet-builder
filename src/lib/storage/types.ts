@@ -23,14 +23,13 @@ export interface CirclePlace {
 export interface Settings {
   /** Null means use the timezone the browser reports. */
   timezone: string | null
-  startingBankroll: number
   currency: string
   sidebarCollapsed: boolean
   /** Where the user dragged the floating total. Missing until they move it. */
   circle?: CirclePlace
 }
 
-export const DEFAULT_SETTINGS: Settings = { timezone: null, startingBankroll: 1000, currency: '£', sidebarCollapsed: false }
+export const DEFAULT_SETTINGS: Settings = { timezone: null, currency: '£', sidebarCollapsed: false }
 
 /**
  * Persistence boundary. Everything the app saves goes through these interfaces, which are async so
