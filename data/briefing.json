@@ -1,190 +1,1396 @@
 {
-  "date": "2026-12-28",
-  "checkedAt": "2026-12-28T07:37:32Z",
+  "date": "2026-12-29",
+  "checkedAt": "2026-12-29T07:38:27Z",
   "matches": [
     {
-      "league": "ligaportugal",
-      "home": "Marítimo",
-      "away": "Braga",
-      "kickoff": "2026-12-28T18:00:00Z",
+      "league": "championship",
+      "home": "Wrexham",
+      "away": "Blackburn",
+      "kickoff": "2026-12-29T18:00:00Z",
       "teamNews": {
         "home": [
           {
-            "player": "Jesús Santiago Pérez",
+            "player": "Josh Windass",
+            "position": null,
+            "status": "out",
+            "reason": "Ankle",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Sam Smith",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Callum O'Hare",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Oliver Rathbone",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Seb Revan",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Zak Vyner",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Max Cleworth",
+            "position": "CB",
+            "status": "doubtful",
+            "reason": "Groin",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Balázs Tóth",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Scott Wharton",
+            "position": "CB",
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Ryan Alebiosu",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Adam Forshaw",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Mathias Jørgensen",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Todd Cantwell",
+            "position": null,
+            "status": "out",
+            "reason": "Suspended after a red card",
+            "severity": "Starter"
+          }
+        ]
+      },
+      "odds": {
+        "source": "Betfred",
+        "published": "2026-12-29",
+        "h2h": [
+          1.727,
+          3.5,
+          4.333
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/wrexham/preview/wrexham-vs-blackburn-prediction-team-news-lineups_611885.html",
+        "https://insights.betfred.com/football/fixtures/29-12-2026/"
+      ]
+    },
+    {
+      "league": "ligaportugal",
+      "home": "Casa Pia",
+      "away": "Famalicão",
+      "kickoff": "2026-12-29T18:45:00Z",
+      "teamNews": {
+        "home": [],
+        "away": [
+          {
+            "player": "Leny Meyer",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Muscle",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Finn van Breemen",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Ankle",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "coaches": {
+        "home": "Filipe Coelho",
+        "away": "Ricardo Silva"
+      },
+      "odds": {
+        "source": "Betfred",
+        "published": "2026-12-29",
+        "h2h": [
+          2.8,
+          3.1,
+          2.375
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/famalicao/preview/casa-pia-vs-famalicao-prediction-team-news-lineups_611909.html",
+        "https://insights.betfred.com/football/fixtures/29-12-2026/"
+      ]
+    },
+    {
+      "league": "epl",
+      "home": "Hull",
+      "away": "Leeds",
+      "kickoff": "2026-12-29T19:30:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Lewie Coyle",
+            "position": null,
+            "status": "out",
+            "reason": "Concussion",
+            "severity": "Starter"
+          },
+          {
+            "player": "Matt Targett",
+            "position": null,
+            "status": "out",
+            "reason": "Ankle",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Elliot Stroud",
+            "position": null,
+            "status": "out",
+            "reason": "Calf",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Hidemasa Morita",
+            "position": "CM",
+            "status": "out",
+            "reason": "Calf",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Oliver McBurnie",
+            "position": "ST",
+            "status": "out",
+            "reason": "Thigh",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Eliot Matazo",
             "position": null,
             "status": "out",
             "reason": "Knee",
             "severity": "Unrated"
           },
           {
-            "player": "Ibrahim Alani",
-            "position": null,
-            "status": "doubtful",
-            "reason": "Fitness",
+            "player": "Tim Iroegbunam",
+            "position": "CM",
+            "status": "out",
+            "reason": "Thigh",
             "severity": "Unrated"
           },
           {
-            "player": "Raphael Guzzo",
-            "position": "CM",
+            "player": "Lucas Gourna-Douath",
+            "position": null,
+            "status": "out",
+            "reason": "Suspended after too many bookings",
+            "severity": "Starter"
+          },
+          {
+            "player": "Ryan Giles",
+            "position": null,
             "status": "doubtful",
-            "reason": "Fitness",
+            "reason": "Calf",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Nobel Mendy",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Hamstring",
             "severity": "Unrated"
           }
         ],
         "away": [
           {
-            "player": "Jonas Wind",
+            "player": "Brenden Aaronson",
+            "position": null,
+            "status": "out",
+            "reason": "Ankle",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Mateo Joseph",
+            "position": "ST",
+            "status": "out",
+            "reason": "Knee",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Anton Stach",
+            "position": "CM",
+            "status": "doubtful",
+            "reason": "Rib",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Gabriel Gudmundsson",
+            "position": "LB",
+            "status": "doubtful",
+            "reason": "Adductor",
+            "severity": "Starter"
+          }
+        ]
+      },
+      "odds": {
+        "source": "Betfred",
+        "published": "2026-12-29",
+        "h2h": [
+          4.333,
+          3.5,
+          1.833
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/hull-city/preview/hull-city-vs-leeds-prediction-team-news-lineups_611875.html",
+        "https://insights.betfred.com/football/fixtures/29-12-2026/"
+      ]
+    },
+    {
+      "league": "epl",
+      "home": "Tottenham",
+      "away": "Brighton",
+      "kickoff": "2026-12-29T19:30:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Xavi Simons",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Wilson Odobert",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Sávio",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Tosin Adarabioyo",
+            "position": "CB",
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Martin Dúbravka",
+            "position": "GK",
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Mykhailo Mudryk",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Omar Marmoush",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Late fitness test",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Malick Yalcouyé",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Lewis Dunk",
+            "position": "CB",
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Evan Ferguson",
             "position": "ST",
             "status": "out",
             "reason": "Injured",
             "severity": "Unrated"
           },
           {
-            "player": "Sikou Niakaté",
-            "position": "CB",
-            "status": "out",
-            "reason": "Injured",
-            "severity": "Unrated"
-          },
-          {
-            "player": "Gustaf Lagerbielke",
-            "position": "CB",
-            "status": "out",
-            "reason": "Injured",
-            "severity": "Unrated"
-          },
-          {
-            "player": "Adrian Barišić",
-            "position": "CB",
-            "status": "out",
-            "reason": "Injured",
-            "severity": "Unrated"
-          },
-          {
-            "player": "Tommy Marques",
+            "player": "Kaoru Mitoma",
             "position": null,
             "status": "out",
-            "reason": "Reason not given",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Zadok Yohanna",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Stefanos Tzimas",
+            "position": "ST",
+            "status": "doubtful",
+            "reason": "Fitness",
             "severity": "Unrated"
           }
         ]
       },
-      "coaches": {
-        "home": "João Pereira",
-        "away": "Franclim Carvalho"
+      "odds": {
+        "source": "Betfred",
+        "published": "2026-12-29",
+        "h2h": [
+          2.875,
+          3.3,
+          2.5
+        ]
       },
       "sources": [
-        "https://www.sportsmole.co.uk/football/maritimo/preview/maritimo-vs-braga-prediction-team-news-lineups_611849.html",
-        "https://insights.betfred.com/football/fixtures/28-12-2026/"
+        "https://www.sportsmole.co.uk/football/spurs/preview/spurs-vs-brighton-prediction-team-news-lineups_611902.html",
+        "https://insights.betfred.com/football/fixtures/29-12-2026/"
       ]
     },
     {
-      "league": "ligaportugal",
-      "home": "Gil Vicente",
-      "away": "Arouca",
-      "kickoff": "2026-12-28T18:45:00Z",
+      "league": "championship",
+      "home": "Burnley",
+      "away": "Lincoln",
+      "kickoff": "2026-12-29T19:45:00Z",
       "teamNews": {
         "home": [
           {
-            "player": "Marvin Elimbi",
-            "position": null,
+            "player": "Kyle Walker",
+            "position": "RB",
             "status": "out",
-            "reason": "Muscle",
+            "reason": "Expected to miss out",
             "severity": "Unrated"
           },
           {
-            "player": "Arthur Tchaptchet",
+            "player": "Reo Hatate",
+            "position": "CM",
+            "status": "out",
+            "reason": "Expected to miss out",
+            "severity": "Starter"
+          },
+          {
+            "player": "Dastan Satpaev",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Just back from injury",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Zeki Amdouni",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Pushing for a return",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Daniel Oyegoke",
+            "position": "RB",
+            "status": "doubtful",
+            "reason": "Injured in the last match",
+            "severity": "Starter"
+          }
+        ]
+      },
+      "odds": {
+        "source": "Betfred",
+        "published": "2026-12-29",
+        "h2h": [
+          2.2,
+          3.25,
+          3.0
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/burnley/preview/burnley-vs-lincoln-prediction-team-news-lineups_611868.html",
+        "https://insights.betfred.com/football/fixtures/29-12-2026/"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "West Brom",
+      "away": "Preston",
+      "kickoff": "2026-12-29T19:45:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Rabby Nzingoula",
+            "position": null,
+            "status": "out",
+            "reason": "Suspended after a red card",
+            "severity": "Starter"
+          },
+          {
+            "player": "Tammer Bany",
             "position": null,
             "status": "out",
             "reason": "Hamstring",
             "severity": "Unrated"
           },
           {
-            "player": "Antonio Espigares",
-            "position": "CB",
+            "player": "Conor Townsend",
+            "position": null,
+            "status": "out",
+            "reason": "Muscle",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Toby Collyer",
+            "position": null,
+            "status": "out",
+            "reason": "Hamstring",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Brayann Pereira",
+            "position": null,
+            "status": "out",
+            "reason": "Hamstring",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Isaac Price",
+            "position": null,
             "status": "doubtful",
-            "reason": "Knee",
+            "reason": "Fitness",
             "severity": "Unrated"
           }
         ],
         "away": [
           {
-            "player": "Pedro Santos",
-            "position": null,
+            "player": "Andrew Hughes",
+            "position": "CB",
+            "status": "doubtful",
+            "reason": "Knee",
+            "severity": "Starter"
+          }
+        ]
+      },
+      "odds": {
+        "source": "Betfred",
+        "published": "2026-12-29",
+        "h2h": [
+          1.333,
+          4.6,
+          7.5
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/west-brom-albion/preview/west-brom-vs-preston-prediction-team-news-lineups_611914.html",
+        "https://insights.betfred.com/football/fixtures/29-12-2026/"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "Swansea",
+      "away": "QPR",
+      "kickoff": "2026-12-29T19:45:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Marko Stamenić",
+            "position": "CM",
             "status": "out",
-            "reason": "Expected to miss out",
+            "reason": "Ankle",
+            "severity": "Starter"
+          },
+          {
+            "player": "Cameron Burgess",
+            "position": "CB",
+            "status": "out",
+            "reason": "Achilles",
             "severity": "Unrated"
           },
           {
-            "player": "Miguel Puche",
+            "player": "Jay Fulton",
+            "position": "CM",
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Gonçalo Franco",
+            "position": "CM",
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Adam Idah",
+            "position": "ST",
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Moussa Kounfolo Yeo",
             "position": null,
             "status": "out",
             "reason": "Injured",
             "severity": "Unrated"
           },
           {
-            "player": "Tiago Esgaio",
-            "position": "RB",
-            "status": "doubtful",
-            "reason": "Missed the last match",
-            "severity": "Starter"
-          }
-        ]
-      },
-      "coaches": {
-        "away": "Vítor Severino"
-      },
-      "sources": [
-        "https://www.sportsmole.co.uk/football/gil-vicente/preview/gil-vicente-vs-arouca-prediction-team-news-lineups_611834.html",
-        "https://thefootballfaithful.com/gil-vicente-vs-arouca-prediction-odds-28-12-2026/",
-        "https://insights.betfred.com/football/fixtures/28-12-2026/"
-      ]
-    },
-    {
-      "league": "ligaportugal",
-      "home": "Porto",
-      "away": "Nacional",
-      "kickoff": "2026-12-28T20:45:00Z",
-      "teamNews": {
-        "home": [
-          {
-            "player": "Santiago Giménez",
-            "position": "ST",
+            "player": "Tiago Parente",
+            "position": null,
             "status": "out",
-            "reason": "Ankle",
-            "severity": "Unrated"
-          },
-          {
-            "player": "Vasco Sousa",
-            "position": "CM",
-            "status": "doubtful",
-            "reason": "Returning from a broken leg",
+            "reason": "Injured",
             "severity": "Unrated"
           }
         ],
         "away": [
           {
-            "player": "Léo Santos",
+            "player": "Jimmy Dunne",
             "position": "CB",
             "status": "out",
-            "reason": "Knee",
+            "reason": "Ankle surgery",
             "severity": "Unrated"
           },
           {
-            "player": "Filipe Soares",
-            "position": "CM",
-            "status": "doubtful",
-            "reason": "Just back in the squad",
+            "player": "Kwame Poku",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Alfie Lloyd",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Dennis Cirkin",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Jake Clarke-Salter",
+            "position": "CB",
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Amadou Salif Mbengue",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "odds": {
+        "source": "Betfred",
+        "published": "2026-12-29",
+        "h2h": [
+          2.1,
+          3.4,
+          3.1
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/swansea-city/preview/swansea-vs-qpr-prediction-team-news-lineups_611908.html",
+        "https://insights.betfred.com/football/fixtures/29-12-2026/"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "Derby",
+      "away": "Sheffield United",
+      "kickoff": "2026-12-29T19:45:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Craig Forsyth",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Charlie Taylor",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "David Ozoh",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Derry Murkin",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Matt Clarke",
+            "position": "CB",
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Starter"
+          },
+          {
+            "player": "Sondre Langås",
+            "position": "CB",
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Femi Seriki",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Harrison Burrows",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Starter"
+          },
+          {
+            "player": "Matt Doherty",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Ryan One",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Tahith Chong",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
             "severity": "Unrated"
           }
         ]
       },
       "coaches": {
-        "away": "João Henriques"
+        "away": "Chris Wilder"
+      },
+      "odds": {
+        "source": "Betfred",
+        "published": "2026-12-29",
+        "h2h": [
+          3.1,
+          3.25,
+          2.15
+        ]
       },
       "sources": [
-        "https://www.sportsmole.co.uk/football/porto/preview/porto-vs-nacional-prediction-team-news-lineups_611836.html",
-        "https://insights.betfred.com/football/fixtures/28-12-2026/"
+        "https://www.sportsmole.co.uk/football/derby-county/preview/derby-vs-sheff-utd-prediction-team-news-lineups_611887.html",
+        "https://insights.betfred.com/football/fixtures/29-12-2026/"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "Middlesbrough",
+      "away": "Bolton",
+      "kickoff": "2026-12-29T19:45:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Will Lankshear",
+            "position": "ST",
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Myles Peart-Harris",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Rokas Pukštas",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "John McAtee",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "odds": {
+        "source": "Betfred",
+        "published": "2026-12-29",
+        "h2h": [
+          1.333,
+          5.0,
+          7.0
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/middlesbrough/preview/middlesbrough-vs-bolton-prediction-team-news-lineups_611869.html",
+        "https://insights.betfred.com/football/fixtures/29-12-2026/"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "Norwich",
+      "away": "Charlton",
+      "kickoff": "2026-12-29T19:45:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Kenny McLean",
+            "position": "CM",
+            "status": "out",
+            "reason": "Suspended after a red card",
+            "severity": "Starter"
+          },
+          {
+            "player": "Anis Ben Slimane",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Oscar Schwartau",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Mohamed Touré",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Joe Rankin-Costello",
+            "position": null,
+            "status": "out",
+            "reason": "Muscle",
+            "severity": "Starter"
+          },
+          {
+            "player": "Nathaniel Chalobah",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Harvey Knibbs",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "coaches": {
+        "home": "Jon Dahl Tomasson"
+      },
+      "odds": {
+        "source": "Betfred",
+        "published": "2026-12-29",
+        "h2h": [
+          1.5,
+          4.2,
+          5.5
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/norwich-city/preview/norwich-vs-charlton-prediction-team-news-lineups_611870.html",
+        "https://insights.betfred.com/football/fixtures/29-12-2026/",
+        "https://www.itv.com/news/anglia/2026-12-24/norwich-city-to-appoint-jon-dahl-tomasson-as-interim-head-coach"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "Watford",
+      "away": "Wolves",
+      "kickoff": "2026-12-29T19:45:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Jeremy Ngakia",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Marc Bola",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Othmane Maamma",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Luca Kjerrumgaard",
+            "position": "ST",
+            "status": "doubtful",
+            "reason": "Close to a return",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Ladislav Krejčí",
+            "position": "CB",
+            "status": "out",
+            "reason": "Minor injury",
+            "severity": "Starter"
+          },
+          {
+            "player": "Nasser Djiga",
+            "position": "CB",
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Starter"
+          },
+          {
+            "player": "Jordan James",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Raúl Jiménez",
+            "position": "ST",
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "odds": {
+        "source": "Betfred",
+        "published": "2026-12-29",
+        "h2h": [
+          5.5,
+          4.0,
+          1.5
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/wolves/preview/watford-vs-wolves-prediction-team-news-lineups_611871.html",
+        "https://insights.betfred.com/football/fixtures/29-12-2026/"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "Millwall",
+      "away": "Portsmouth",
+      "kickoff": "2026-12-29T19:45:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Daniel Kelly",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Massimo Luongo",
+            "position": "CM",
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Josh Coburn",
+            "position": "ST",
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Starter"
+          },
+          {
+            "player": "Caleb Taylor",
+            "position": null,
+            "status": "out",
+            "reason": "Missed the last match",
+            "severity": "Starter"
+          },
+          {
+            "player": "Zak Sturge",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Quad",
+            "severity": "Starter"
+          }
+        ],
+        "away": [
+          {
+            "player": "Colby Bishop",
+            "position": "ST",
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Marko Milovanović",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Thomas Waddingham",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Josh Murphy",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Keshi Anderson",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Mark Kosznovszky",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Benjamin Arthur",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Jayden Meghoma",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Connor Ogilvie",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Nicolas Schmid",
+            "position": "GK",
+            "status": "doubtful",
+            "reason": "Forced off in the last match",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "odds": {
+        "source": "Betfred",
+        "published": "2026-12-29",
+        "h2h": [
+          2.0,
+          3.2,
+          3.5
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/millwall/preview/millwall-vs-portsmouth-prediction-team-news-lineups_611882.html",
+        "https://insights.betfred.com/football/fixtures/29-12-2026/"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "Bristol City",
+      "away": "Stoke",
+      "kickoff": "2026-12-29T19:45:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Cameron Pring",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Lorent Tolaj",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Scott Twine",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Starter"
+          }
+        ],
+        "away": [
+          {
+            "player": "Ato Ampah",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Djibril Soumaré",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Eric Bocat",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Lamine Cissé",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "odds": {
+        "source": "Betfred",
+        "published": "2026-12-29",
+        "h2h": [
+          3.0,
+          3.2,
+          2.2
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/bristol-city/preview/bristol-city-vs-stoke-prediction-team-news-lineups_611886.html",
+        "https://insights.betfred.com/football/fixtures/29-12-2026/"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "Birmingham",
+      "away": "Cardiff",
+      "kickoff": "2026-12-29T20:00:00Z",
+      "teamNews": {
+        "home": [],
+        "away": [
+          {
+            "player": "William Fish",
+            "position": "CB",
+            "status": "out",
+            "reason": "Muscle",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Dylan Lawlor",
+            "position": "CB",
+            "status": "out",
+            "reason": "Hamstring",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "coaches": {
+        "home": "Chris Davies"
+      },
+      "odds": {
+        "source": "Betfred",
+        "published": "2026-12-29",
+        "h2h": [
+          1.8,
+          4.0,
+          3.5
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/birmingham-city/preview/birmingham-vs-cardiff-prediction-team-news-lineups_611916.html",
+        "https://insights.betfred.com/football/fixtures/29-12-2026/"
+      ]
+    },
+    {
+      "league": "epl",
+      "home": "Everton",
+      "away": "Man City",
+      "kickoff": "2026-12-29T20:15:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Christian Nørgaard",
+            "position": null,
+            "status": "out",
+            "reason": "Achilles",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Jack Grealish",
+            "position": null,
+            "status": "out",
+            "reason": "Cannot play against his parent club",
+            "severity": "Starter"
+          }
+        ],
+        "away": [
+          {
+            "player": "Mateo Kovačić",
+            "position": "CM",
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "odds": {
+        "source": "Betfred",
+        "published": "2026-12-29",
+        "h2h": [
+          5.0,
+          4.2,
+          1.615
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/everton/title-race/preview/everton-vs-man-city-prediction-team-news-lineups_611903.html",
+        "https://insights.betfred.com/football/fixtures/29-12-2026/"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "Southampton",
+      "away": "West Ham",
+      "kickoff": "2026-12-29T20:15:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Welington",
+            "position": null,
+            "status": "out",
+            "reason": "Hamstring",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Flynn Downes",
+            "position": null,
+            "status": "out",
+            "reason": "Foot",
+            "severity": "Unrated"
+          },
+          {
+            "player": "James Bree",
+            "position": null,
+            "status": "out",
+            "reason": "Hamstring",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Jarrod Bowen",
+            "position": null,
+            "status": "out",
+            "reason": "Leg",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Edson Álvarez",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Keiber Lamadrid",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Edvin Austbø",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Manor Solomon",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Ankle",
+            "severity": "Starter"
+          },
+          {
+            "player": "Alphonse Aréola",
+            "position": "GK",
+            "status": "doubtful",
+            "reason": "Close to a return",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Kyle Walker-Peters",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Close to a return",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "odds": {
+        "source": "Betfred",
+        "published": "2026-12-29",
+        "h2h": [
+          2.5,
+          3.6,
+          2.375
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/southampton/preview/southampton-vs-west-ham-prediction-team-news-lineups_611929.html",
+        "https://insights.betfred.com/football/fixtures/29-12-2026/"
+      ]
+    },
+    {
+      "league": "ligaportugal",
+      "home": "Benfica",
+      "away": "Sporting",
+      "kickoff": "2026-12-29T20:45:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Rafa Silva",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Muscle",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Jhon Durán",
+            "position": "ST",
+            "status": "doubtful",
+            "reason": "Ankle",
+            "severity": "Unrated"
+          }
+        ],
+        "away": []
+      },
+      "coaches": {
+        "away": "Paulo Fonseca"
+      },
+      "odds": {
+        "source": "Betfred",
+        "published": "2026-12-29",
+        "h2h": [
+          1.615,
+          4.0,
+          4.333
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/benfica/preview/benfica-vs-sporting-lisbon-prediction-team-news-lineups_611907.html",
+        "https://insights.betfred.com/football/fixtures/29-12-2026/"
       ]
     }
   ]
