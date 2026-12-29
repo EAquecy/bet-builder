@@ -1,10 +1,11 @@
 'use client'
 
-import { Check, Minus, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Minus, X } from 'lucide-react'
 import { useState } from 'react'
 import { leagueName, type LeagueId } from '@/lib/data/types'
 import { pct } from '@/lib/format'
 import { MIN_MATCHES, MIN_PICKS, MODERATE, MOSTLY_RIGHT, type EventRecord, type Fault, type Report, type Verdict } from '@/lib/history/analytics'
+import type { Learnt } from '@/lib/model/learn'
 import { Badge, PageTitle, Panel, Stat, Tip, cx, type Tone } from './ui'
 
 const GROUPS = [
@@ -97,7 +98,36 @@ function LeagueColumns({ leagues }: { leagues: Report['leagues'] }) {
 
 const Said = () => <span className="inline-flex items-center gap-1.5 align-bottom"><span className="h-4 w-[3px] bg-ink" aria-hidden />The chance we gave</span>
 
-export function Analytics({ reports }: { reports: (Report & { id: LeagueId | 'all' })[] }) {
+export interface Learning { own: number; practice: number; lessons: Learnt[] }
+
+/** What earlier results changed: the events whose chances went up, and those that went down. */
+function Learned({ own, practice, lessons }: Learning) {
+  const [all, setAll] = useState(false)
+  const sides = [{ title: 'Chances we raised', icon: ArrowUp, chip: 'bg-pos text-white', rows: lessons.filter((l) => l.now > l.said) }, { title: 'Chances we lowered', icon: ArrowDown, chip: 'bg-neg text-white', rows: lessons.filter((l) => l.now < l.said) }]
+  return (
+    <Panel title="What the app has learned" note={`After every match day it compares what it said with what came in, and adjusts its next picks. So far: ${own.toLocaleString('en-US')} marked picks, plus practice on ${practice.toLocaleString('en-US')} earlier games. All leagues together.`}>
+      <div className="grid items-start gap-x-10 gap-y-6 md:grid-cols-2">
+        {sides.map(({ title, icon: Icon, chip, rows }) => (
+          <section key={title} className="min-w-0">
+            <h3 className="mb-2 flex items-center gap-2 text-lg leading-tight"><span className={cx('grid size-6 place-items-center rounded-full', chip)}><Icon size={15} strokeWidth={3} aria-hidden /></span>{title}</h3>
+            {rows.length === 0 && <p className="text-sm text-mute">None yet.</p>}
+            <ul className="text-sm">
+              {(all ? rows : rows.slice(0, 4)).map((l) => (
+                <li key={l.name} className="flex items-center justify-between gap-3 border-t border-line py-2">
+                  <span className="min-w-0 font-semibold">{l.name}<span className="block text-xs font-normal text-mute">We said {pct(l.said, 1)}, and {pct(l.came, 1)} of {l.picks.toLocaleString('en-US')} came in</span></span>
+                  <span className="num shrink-0 font-semibold">{l.now > l.said ? '+' : '−'}{(Math.abs(l.now - l.said) * 100).toFixed(1)} points</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+      {sides.some((s) => s.rows.length > 4) && <button type="button" className="mt-3 text-sm font-semibold underline underline-offset-4" onClick={() => setAll(!all)}>{all ? 'Show fewer' : 'Show all'}</button>}
+    </Panel>
+  )
+}
+
+export function Analytics({ reports, learning }: { reports: (Report & { id: LeagueId | 'all' })[]; learning: Learning }) {
   const [league, setLeague] = useState<LeagueId | 'all'>('all')
   const shown = reports.find((r) => r.id === league) ?? reports[0]
   if (!shown) return <><PageTitle title="Analytics" /><div className="rounded-2xl border border-line bg-surface px-5 py-14 text-center font-medium">No results yet</div></>
@@ -142,6 +172,8 @@ export function Analytics({ reports }: { reports: (Report & { id: LeagueId | 'al
             })}
           </div>
         </Panel>
+
+        <Learned {...learning} />
 
         {leagues.length > 1 && <Panel title="How often each league came in" note={<Said />}><div className="sm:hidden"><BarChart records={[...leagues].sort((a, b) => rateOf(b) - rateOf(a))} fill="bg-info" /></div><LeagueColumns leagues={leagues} /></Panel>}
 

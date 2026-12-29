@@ -1,8 +1,8 @@
 /**
- * Saves today's predictions before kickoff and marks earlier ones against the results.
- * Run with `npm run predictions`, then commit data/picks and data/results. Safe to run again: saved predictions stay as they are.
+ * Marks earlier predictions against the results, learns from the marks, then saves today's predictions before kickoff.
+ * Run with `npm run predictions`, then commit data/picks, data/results and data/learned.json. Safe to run again: saved predictions stay as they are.
  * After a change to the app, `npm run predictions -- --renew` saves today's matches again in each league whose first game is still well before kickoff.
- * `npm run predictions -- --results` only marks results (from data/scores too, where scores confirmed in two news reports can be entered before the feeds have them), so that today's predictions can wait for the morning's team news.
+ * `npm run predictions -- --results` only marks results and learns (from data/scores too, where scores confirmed in two news reports can be entered before the feeds have them), so that today's predictions can wait for the morning's team news.
  */
 import { LEAGUES, type LeagueId } from '../src/lib/data/types'
 import { csvSeasons } from '../src/lib/data/public/build'
@@ -10,6 +10,8 @@ import { CSV, FOLDERS, MATCHDAY, load, publicSlate } from '../src/lib/data/publi
 import { DIVISION_CODES, matchdayPlayers } from '../src/lib/data/public/records'
 import { shiftDate } from '../src/lib/data/dates'
 import { confirmedRows, finalRows, findFinal, savePrediction, settle } from '../src/lib/history/settle'
+import { learn, setLessons } from '../src/lib/model/learn'
+import { markedPicks, readPractice, writeLearned } from '../src/lib/history/lessons'
 import { pickDates, readConfirmed, readPicks, readResults, writePicks, writeResults } from '../src/lib/history/store'
 
 const now = new Date()
@@ -79,5 +81,13 @@ async function mark() {
   }
 }
 
-// One part failing must not stop the other.
-for (const step of process.argv.includes('--results') ? [mark] : [save, mark]) await step().catch((error: unknown) => { console.error(error); process.exitCode = 1 })
+async function study() {
+  const own = markedPicks()
+  const lessons = learn(readPractice().kinds, own)
+  setLessons(lessons)
+  writeLearned({ through: own.at(-1)?.date ?? today, practice: readPractice().matches, own: own.length, lessons })
+  console.log(`Learned from ${own.length} marked picks and ${readPractice().matches} practice matches.`)
+}
+
+// One part failing must not stop the others.
+for (const step of process.argv.includes('--results') ? [mark, study] : [mark, study, save]) await step().catch((error: unknown) => { console.error(error); process.exitCode = 1 })

@@ -3,6 +3,8 @@ import { Analytics } from '@/components/analytics'
 import { LEAGUES } from '@/lib/data/types'
 import { report } from '@/lib/history/analytics'
 import { reviewDay } from '@/lib/history/review'
+import { biggest } from '@/lib/model/learn'
+import learned from '../../../data/learned.json'
 import { pickDates, readPicks, readResults } from '@/lib/history/store'
 
 export const metadata: Metadata = { title: 'Analytics' }
@@ -11,5 +13,5 @@ export const metadata: Metadata = { title: 'Analytics' }
 export default function Page() {
   const days = pickDates().map((date) => reviewDay(readPicks(date)!, readResults(date)))
   const reports = (['all', ...LEAGUES.map((l) => l.id)] as const).map((id) => ({ id, ...report(days, id) })).filter((r) => r.total.marked > 0)
-  return <Analytics reports={reports} />
+  return <Analytics reports={reports} learning={{ own: learned.own, practice: learned.practice, lessons: biggest(learned.lessons) }} />
 }

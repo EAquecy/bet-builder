@@ -1,14 +1,8 @@
 /** Which kinds of pick come in and which do not, and an honest account of the misses. */
 import { LEAGUES, leagueName, type LeagueId } from '../data/types'
+import { eventOf } from '../model/learn'
 import { onSportyBet } from '../sportybet'
 import { CLEAR_XG, tally, type ReviewedDay, type ReviewedMatch, type ReviewedPick, type Tally } from './review'
-
-/** SportyBet's own name for a pick's market. Where SportyBet puts the club's name, this says Home Team or Away Team, so matches can be counted together. */
-export function eventOf(id: string, home: string, away: string): string {
-  const market = onSportyBet(id, home, away)?.path.at(-2)
-  if (!market) return 'Not seen on SportyBet'
-  return market.replace(`${home} Over/Under`, 'Home Team Over/Under').replace(`${away} Over/Under`, 'Away Team Over/Under')
-}
 
 /** The option inside the market, without club or player names. */
 function optionOf(id: string, home: string, away: string): string {

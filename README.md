@@ -46,12 +46,29 @@ SofaScore and LiveScore are not used: neither offers a public data feed.
 
 ### The prediction record
 
-`npm run predictions` does two things, once a day after the briefing:
+`npm run predictions` does three things, once a day after the briefing:
 
 - Saves today's ten picks per match to `data/picks/<date>.json`, with the expected goals, chances and odds behind them. Only matches that have not kicked off are saved, and a saved match stays as it is. The one exception is `npm run predictions -- --renew`, for use after a change to the app: it saves matches again if they are at least ten minutes from kickoff. Git keeps the earlier version. The commit time shows when it was saved.
+- Learns from the marks (see below).
 - Marks earlier picks in `data/results/<date>.json`, using football-data.co.uk and open-matchday. A mark is kept once given. It keeps looking for a missing result for 14 days.
 
-Cards show the saved picks until the match is over, so the history marks what was on screen. A match then moves to the history: when a feed has its result, or 2 hours and 15 minutes after kickoff, because no free source says when a match ends. Its picks wait there for the daily run to mark them, since the free results come out once a day at most. A score, and the half-time score, can be entered sooner in `data/scores` when two news reports agree on it. That decides the picks that depend on the score, and the feeds decide the rest later. A player who did not play counts as neither right nor wrong. A kind of pick is judged only after 50 matches. The record is evidence for changing the model, which it never does by itself.
+Cards show the saved picks until the match is over, so the history marks what was on screen. A match then moves to the history: when a feed has its result, or 2 hours and 15 minutes after kickoff, because no free source says when a match ends. Its picks wait there for the daily run to mark them, since the free results come out once a day at most. A score, and the half-time score, can be entered sooner in `data/scores` when two news reports agree on it. That decides the picks that depend on the score, and the feeds decide the rest later. A player who did not play counts as neither right nor wrong. A kind of pick is judged only after 50 matches. The formulas behind the chances never change by themselves, but the chances on the cards do, as described next.
+
+### Learning from its own results
+
+After marking, `npm run predictions` works out how far off each kind of pick has been and writes that to `data/learned.json`. A kind is a SportyBet event, with overs and unders kept apart. New cards use the adjusted chances, so an event that keeps missing gets a lower chance and loses places to others. A saved pick keeps its unadjusted chance as `raw`, and lessons are drawn from that one. The match cards and the league slips use the adjusted chances. The combinations on Risk level and in a match's builder still use the model's own, because they are counted from whole scorelines. `npm run predictions -- --results` marks and learns without saving picks.
+
+It starts from practice: 3,904 earlier matches from this season and last, replayed by `scripts/replay.ts` with only what was known before each match (`data/practice.json`). Every pick we mark is added to that. It learns cautiously. A kind of pick is assumed to be off by no more than about two points, unless many results say otherwise, so one bad evening changes almost nothing.
+
+`scripts/backtest-learning.ts` tests this day by day, using only earlier days. The figure is log loss, where lower is better:
+
+| | 2025-26 | 2026-27 |
+| --- | --- | --- |
+| No learning | 0.53539 | 0.54268 |
+| Cautious learning (used) | 0.53522 | 0.54159 |
+| Trusting raw results | 0.54513 | 0.54544 |
+
+The gain is clear this season (z = −4.0) and too small to be sure of last season (z = −1.2). It is small in both. Trusting raw results makes the app worse. In a second test the app learned from 2025-26 only and then built its cards for 2026-27: 74.7% of its picks came in, against 74.3% without learning.
 
 ## Screens
 

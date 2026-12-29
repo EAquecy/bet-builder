@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
+import learned from '../data/learned.json'
 import { sampleDay } from '@/lib/data/sample'
-import { SCORER, byEvent, eventOf, report } from '@/lib/history/analytics'
+import { SCORER, byEvent, report } from '@/lib/history/analytics'
+import { markedPicks, readPractice } from '@/lib/history/lessons'
+import { adjust, eventOf, kindOf, learn, lessonFrom } from '@/lib/model/learn'
 import { reviewDay, reviewMatch, tally } from '@/lib/history/review'
 import { finalRows, findFinal, legsFor, savePrediction, settle } from '@/lib/history/settle'
 import { pickDates, readPicks, readResults } from '@/lib/history/store'
@@ -106,5 +109,26 @@ describe('analytics', () => {
     const titles = (goals: number) => report([{ date: '2026-12-26', matches: Array.from({ length: 6 }, () => reviewMatch(m, settle(m, final, [{ ...row, goals }]))) }], 'all').faults.map((f) => f.title)
     expect(titles(0)).toContain('We put unlikely picks beside likely ones')
     expect(titles(1)).toEqual([])
+  })
+})
+
+describe('learning', () => {
+  it('moves little on a few picks and further on many', () => {
+    const few = lessonFrom([[0.75, 10, 5]])
+    const many = lessonFrom([[0.75, 1000, 500]])
+    expect(few.shift).toBeLessThan(0)
+    expect(few.shift).toBeGreaterThan(-0.03)
+    expect(many.shift).toBeLessThan(-0.5)
+    expect(lessonFrom([[0.75, 1000, 750]]).shift).toBeCloseTo(0)
+    expect(adjust(0.75, 'x', { x: many })).toBeLessThan(0.65)
+  })
+  it('keeps overs and unders apart', () => {
+    expect(kindOf('homeGoals:Leeds goals u1.5', 'Leeds', 'Everton')).toBe('Home Team Over/Under: Under')
+    expect(kindOf('result:Leeds win', 'Leeds', 'Everton')).toBe('1X2')
+  })
+  it('has learned from every marked pick so far', () => {
+    const own = markedPicks()
+    expect(learned.own).toBe(own.length)
+    expect(JSON.parse(JSON.stringify(learn(readPractice().kinds, own)))).toEqual(learned.lessons)
   })
 })

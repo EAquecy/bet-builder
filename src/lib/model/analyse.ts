@@ -6,6 +6,7 @@ import { onSportyBet } from '@/lib/sportybet'
 import type { StatKey } from '@/lib/data/public/team-stats'
 import { cornerGrid, impliedGoalMeans, outcomes, probability, scoreGrid, type Grid } from './distributions'
 import { legEvidence, agrees, playerEvidence, support, type Evidence } from './evidence'
+import { adjust, kindOf } from './learn'
 import { buildLegs, chance, countModel, leadPicks, matchStates, overlap, pickForCard, sectionOf, standout, themeOf, worthACard, type Counts, type Leg, type States } from './markets'
 import { highestRisk, rotationAudit, type RotationAudit, type RotationRisk } from './schedule'
 import { tacticalEdge, type TacticalEdge } from './tactics'
@@ -44,6 +45,8 @@ export interface CardPick {
   id: string
   label: string
   p: number
+  /** The chance before what the app learned from earlier results. Missing when that changed nothing. */
+  raw?: number
   /** Goals and appearances for a scorer. */
   note?: string
   /** Best price from a bookmaker, when one is quoted for this pick. */
@@ -219,8 +222,15 @@ export function statPicks(legs: readonly Leg[], states: States, counts: Counts, 
 
 const legPick = (l: Leg): CardPick => ({ id: l.id, label: l.label, p: l.model, ...(l.odds && !l.derived ? { odds: l.odds } : {}) })
 
-/** Four picks everyone looks for, then the ones these teams' and players' numbers point to. */
-function buildCard(legs: readonly Leg[], states: States, counts: Counts, players: readonly PlayerPick[], home: TeamContext, away: TeamContext): CardPick[] {
+/** Four picks everyone looks for, then the ones these teams' and players' numbers point to. Chances include what the app learned from earlier results, so kinds that keep missing lose places. */
+function buildCard(modelLegs: readonly Leg[], states: States, counts: Counts, modelPlayers: readonly PlayerPick[], home: TeamContext, away: TeamContext): CardPick[] {
+  const lessonFor = (id: string, p: number) => adjust(p, kindOf(id, home.short, away.short))
+  const legs = modelLegs.map((l) => ({ ...l, model: lessonFor(l.id, l.model) }))
+  const players = modelPlayers.map((x) => {
+    const id = `player:${x.team}:${x.form.name}`
+    return { ...x, score: lessonFor(id, x.score), lines: x.lines.map((l) => ({ ...l, p: lessonFor(`${id}:${l.id}`, l.p) })) }
+  })
+  const before = (c: CardPick) => modelLegs.find((l) => l.id === c.id)?.model ?? modelPlayers.flatMap((x) => (c.id === `player:${x.team}:${x.form.name}` ? x.score : x.lines.find((l) => c.id === `player:${x.team}:${x.form.name}:${l.id}`)?.p) ?? [])[0]!
   const scorer = players.reduce<PlayerPick | null>((a, x) => (x.score > (a?.score ?? CARD_SCORER) ? x : a), null)
   const lead = leadPicks(legs, states)
   const wanted = CARD_SIZE - lead.length - Number(Boolean(scorer))
@@ -239,7 +249,10 @@ function buildCard(legs: readonly Leg[], states: States, counts: Counts, players
     const { key, from } = PLAYER_LINES.find((l) => l.id === line)!
     return playerEvidence(players.find((x) => x.team === team && x.form.name === name)!.form, key, from)?.text
   }
-  return markLikely([...lead.map(legPick), ...others.sort((a, b) => b.p - a.p)].map((c) => { const text = why(c); return text ? { ...c, why: text } : c }))
+  return markLikely([...lead.map(legPick), ...others.sort((a, b) => b.p - a.p)].map((c) => {
+    const [text, raw] = [why(c), before(c)]
+    return { ...c, ...(raw !== c.p ? { raw } : {}), ...(text ? { why: text } : {}) }
+  }))
 }
 
 const fairOver = (quote: OverUnder) => devigPower([quote.over, quote.under]).p[0]!

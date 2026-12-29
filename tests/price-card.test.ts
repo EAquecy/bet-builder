@@ -1,3 +1,4 @@
+import { rawChance } from '@/lib/model/learn'
 import { describe, expect, it } from 'vitest'
 import { sampleDay } from '@/lib/data/sample'
 import { analyse, priceBuilder } from '@/lib/model/analyse'
@@ -44,7 +45,9 @@ describe('card odds', () => {
         const picks = x.card.slice(0, n)
         const now = total(picks.map((c) => c.id))
         if (!now) break
-        expect(now.p).toBeCloseTo(priceBuilder(x, picks.map((c) => x.legs.find((l) => l.id === c.id)!)).jointModel, 6)
+        // The bet builder works from the scorelines alone, without what the app learned from earlier results.
+        const learned = picks.reduce((a, c) => (a * c.p) / rawChance(c), 1)
+        expect(now.p).toBeCloseTo(priceBuilder(x, picks.map((c) => x.legs.find((l) => l.id === c.id)!)).jointModel * learned, 6)
         expect(now.odds).toBeGreaterThanOrEqual(before)
         before = now.odds
       }
