@@ -14,7 +14,7 @@ import { useApp } from '../app-state'
 import { MarginBars } from '../margin-bars'
 import { PositionDialog } from '../position-dialog'
 import { Suggestions } from './suggestions'
-import { Button, Notice, NumberField, Panel, Stat, Term, cx, td, th, toneOf } from '../ui'
+import { Button, Chance, Notice, NumberField, Panel, Stat, Term, cx, td, th, toneOf } from '../ui'
 
 const MAX_LEGS = 3
 
@@ -44,7 +44,7 @@ function Players({ players, match }: { players: PlayerPick[]; match: Match }) {
             <tr key={x.team + x.form.name}>
               <td className={cx(td, 'pl-0')}><span className="font-medium">{x.form.name}</span> <span className="text-xs text-mute">{x.team}</span></td>
               <td className={cx(td, 'num text-right')}>{x.form.goals} in {x.form.appearances}</td>
-              <td className={cx(td, 'num text-right font-semibold')}>{pct(x.p, 0)}</td>
+              <td className={cx(td, 'text-right')}><Chance p={x.p} /></td>
               <td className={cx(td, 'num pr-0 text-right text-mute')}>~{Math.max(1.01, 1 / (x.p * (1 + PLAYER_MARGIN))).toFixed(2)}</td>
             </tr>
           ))}
@@ -103,7 +103,7 @@ export function BuilderTab({ match, analysis }: { match: Match; analysis: Analys
                             <button key={l.id} type="button" aria-pressed={on} disabled={full || Boolean(l.refund)} onClick={() => toggle(l.id, g.key)}
                               className={cx('flex items-center gap-3 rounded-md border px-3 py-2 text-left text-sm disabled:opacity-60', on ? 'border-pos bg-pos/10' : 'border-line bg-canvas enabled:hover:border-faint')}>
                               <span className="min-w-0 flex-1">{l.label}</span>
-                              <span className="num">{pct(l.model, 0)}</span>
+                              <Chance p={l.model} />
                               {l.odds && <span className="num w-11 text-right text-mute">{l.odds.toFixed(2)}</span>}
                             </button>
                           )

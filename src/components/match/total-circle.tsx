@@ -9,7 +9,7 @@ import type { Total } from '@/lib/model/price-card'
 import { slipTotal } from '@/lib/model/ready'
 import type { CirclePlace } from '@/lib/storage'
 import { useApp } from '../app-state'
-import { Button, Modal, cx } from '../ui'
+import { Button, Chance, Modal, cx } from '../ui'
 import { Odds, pricesOf } from './match-card'
 
 interface Props {
@@ -119,7 +119,8 @@ export function TotalCircle({ rows, ticked, onTick, onClear }: Props) {
                 <ul className="mt-1 divide-y divide-line border-y border-line text-sm">
                   {picks.map((c) => (
                     <li key={c.id} className="flex min-h-10 items-center justify-between gap-3">
-                      <span>{c.label}</span>
+                      <span className="flex-1">{c.label}</span>
+                      <Chance p={c.p} />
                       <button type="button" aria-label={`Remove ${c.label}`} onClick={() => onTick(match.id, picks.flatMap((x) => (x === c ? [] : x.id)))} className="grid size-10 shrink-0 place-items-center rounded text-mute hover:text-neg"><X size={16} aria-hidden /></button>
                     </li>
                   ))}

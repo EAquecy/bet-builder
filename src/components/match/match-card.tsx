@@ -10,7 +10,7 @@ import { matchKits } from '@/lib/kits'
 import { pct } from '@/lib/format'
 import { meaning } from '@/lib/model/meaning'
 import { onSportyBet } from '@/lib/sportybet'
-import { Badge, Modal, Tip, cx } from '../ui'
+import { Badge, Chance, Modal, Tip, cx } from '../ui'
 import { Shirt } from '../kit'
 import { LineupsView, notStarting } from './lineups'
 
@@ -74,7 +74,7 @@ function Picks({ match, analysis, ticked, onTick }: { match: Match; analysis: An
                 </label>
                 <Where id={line.id} label={line.label} why={line.why} match={match} />
                 <label htmlFor={`${id}${line.id}`} className="flex flex-1 cursor-pointer items-center justify-end gap-1 py-1 pr-2.5">
-                  <span className={cx('num rounded px-1.5 py-0.5 text-xs', line.likely ? 'bg-sun font-semibold text-night' : 'text-mute')}><span className="sr-only">Chance </span>{pct(line.p, 0)}</span>
+                  <Chance p={line.p} />
                   <Odds price={prices[i]!} className="w-12 text-right font-semibold" />
                 </label>
               </div>

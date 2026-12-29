@@ -29,8 +29,6 @@ export interface EventRecord extends Tally {
 export const MIN_MATCHES = 50
 /** Fewer picks than this are not sorted into a group. */
 export const MIN_PICKS = 5
-export const MOSTLY_RIGHT = 0.75
-export const MODERATE = 0.5
 
 const counted = (p: ReviewedPick) => p.mark === 'right' || p.mark === 'wrong'
 const rate = (t: Tally) => t.right / t.marked

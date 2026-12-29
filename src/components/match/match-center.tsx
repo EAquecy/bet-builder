@@ -4,11 +4,11 @@ import { ExternalLink } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { slateTitle } from '@/lib/data/dates'
-import { pct } from '@/lib/format'
-import { CARD_SIZE, LIKELY } from '@/lib/model/analyse'
+import { BANDS } from '@/lib/bands'
+import { CARD_SIZE } from '@/lib/model/analyse'
 import type { RotationRisk } from '@/lib/model/schedule'
 import { useApp } from '../app-state'
-import { Button, Modal, Notice, Segmented } from '../ui'
+import { Button, Modal, bandChip, cx, Notice, Segmented } from '../ui'
 import { Stadium } from '../stadium'
 import { MatchCard } from './match-card'
 import { MatchLoader } from './match-page'
@@ -105,9 +105,10 @@ function Slate({ saved }: { saved: SavedCard[] }) {
 
       {shown.length > 0 && view === 'cards' && (
         <details className="mb-4 text-sm text-mute">
-          <summary className="w-fit"><span className="rounded bg-sun px-1.5 py-0.5 text-xs font-semibold text-night">Yellow</span> likeliest picks, <span className="num font-semibold text-ink">~</span> our estimated odds. <span className="underline">How to read a card</span></summary>
+          <summary className="w-fit">{BANDS.map(({ band, from }, i) => <span key={band} className={cx('num mr-1 rounded px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap', bandChip[band])}><span className="sr-only">{band} </span>{i ? `${from}–${BANDS[i - 1]!.from - 1}%` : `${from}%+`}</span>)} chance, <span className="num font-semibold text-ink">~</span> our odds. <span className="underline">How to read a card</span></summary>
           <ul className="mt-2 max-w-prose list-disc space-y-1 pl-5">
-            <li>Each match has {CARD_SIZE} picks, chosen from about 300 bets, including corners, booking points, offsides, first goal and player shots. The first four are the result, total goals, one side’s goals and corners. The rest are what these teams and players have been doing lately. Up to three with a chance of {pct(LIKELY, 0)} or more are marked yellow. The percentage is the chance we give a pick, and player picks assume the player starts.</li>
+            <li>Each match has {CARD_SIZE} picks, chosen from about 300 bets, including corners, booking points, offsides, first goal and player shots. The first four are the result, total goals, one side’s goals and corners. The rest are what these teams and players have been doing lately. Player picks assume the player starts.</li>
+            <li>The percentage is the chance we give a pick. Its color is {BANDS.map(({ band, range }, i) => `${i === BANDS.length - 1 ? 'and ' : ''}${band} for ${range}`).join(', ')}.</li>
             <li>The info sign beside a pick shows where that bet is on SportyBet and how often it came true lately. Hover over it, or tap it on a phone.</li>
             <li>Some picks have two parts. With “or” in “Leeds or over 2.5 goals”, one part is enough. With “&amp;” in “Leeds win &amp; over 1.5 goals”, both must happen. The info sign spells it out. GG means both teams score.</li>
             <li>The three scores next to the league are the ones that fit this match best: likely here, and more so than in an ordinary match. The percentage is the chance of that exact score. The info sign beside them gives the goals we expect from each side.</li>

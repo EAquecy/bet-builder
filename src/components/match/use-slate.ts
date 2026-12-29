@@ -5,7 +5,7 @@ import { dateIn } from '@/lib/data/dates'
 import { liveFor, statusNow } from '@/lib/data/status'
 import type { Match, SlateResponse } from '@/lib/data/types'
 import type { SavedMatch } from '@/lib/history/types'
-import { analyse, markLikely, type Analysis } from '@/lib/model/analyse'
+import { analyse, type Analysis } from '@/lib/model/analyse'
 import { useApp } from '../app-state'
 import { useJson } from '../use-json'
 import { useLineups } from '../use-lineups'
@@ -33,7 +33,7 @@ export function useSlate(saved: readonly SavedCard[], tomorrow = false) {
   const loaded = useMemo(() => matches.map((match): SlateRow => {
     const analysis = analyse(match)
     const kept = saved.find((s) => s.id === match.id && s.kickoff.slice(0, 10) === match.kickoff.slice(0, 10))
-    return { match, analysis: kept ? { ...analysis, card: markLikely(kept.card), scores: { ...kept.scores, goals: kept.goals } } : analysis }
+    return { match, analysis: kept ? { ...analysis, card: kept.card, scores: { ...kept.scores, goals: kept.goals } } : analysis }
   }), [matches, saved])
   const scores = useLive(useMemo(() => loaded.map((r) => r.match.kickoff), [loaded]), now)
   const rows = useMemo(() => loaded.map((row): SlateRow => {

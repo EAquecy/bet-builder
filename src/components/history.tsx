@@ -11,7 +11,7 @@ import { tally, type ReviewedDay, type ReviewedMatch, type ReviewedPick } from '
 import { useApp, type LeagueFilter } from './app-state'
 import { useLive } from './use-live'
 import { useNow } from './use-now'
-import { Badge, PageTitle, cx, type Tone } from './ui'
+import { Badge, Chance, PageTitle, cx, type Tone } from './ui'
 
 const MARKS = {
   right: { icon: Check, text: 'Right', className: 'bg-pos text-white' },
@@ -33,7 +33,7 @@ function Pick({ pick }: { pick: ReviewedPick }) {
         {means && <span className="block text-xs text-mute">{means}</span>}
         {pick.actual && <span className="block text-xs text-mute">{pick.actual[0]!.toUpperCase() + pick.actual.slice(1)}</span>}
       </span>
-      <span className="num mt-0.5 text-sm text-mute"><span className="sr-only">We said </span>{pct(pick.p, 0)}</span>
+      <span className="mt-0.5"><Chance p={pick.p} says="We said" quiet /></span>
     </li>
   )
 }

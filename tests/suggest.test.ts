@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { sampleDay } from '@/lib/data/sample'
-import { LIKELY, analyse, priceBuilder } from '@/lib/model/analyse'
+import { bandOf } from '@/lib/bands'
+import { analyse, priceBuilder } from '@/lib/model/analyse'
 import { adjust, kindOf } from '@/lib/model/learn'
 import { acrossMatches, sameMatch, sameMatchPicks, withLessons } from '@/lib/model/suggest'
 
@@ -50,12 +51,8 @@ describe('suggested bet builders', () => {
   })
 })
 
-describe('highlighted lines', () => {
-  it('marks at most three, all above the threshold', () => {
-    for (const { analysis } of rows) {
-      const likely = analysis.card.filter((c) => c.likely)
-      expect(likely.length).toBeLessThanOrEqual(3)
-      expect(likely.every((c) => c.p >= LIKELY)).toBe(true)
-    }
+describe('chance colors', () => {
+  it('follows the percentage as shown', () => {
+    expect([0.1, 0.5, 0.504, 0.505, 0.51, 0.65, 0.66, 0.75, 0.754, 0.76, 1].map(bandOf)).toEqual(['red', 'red', 'red', 'orange', 'orange', 'orange', 'amber', 'amber', 'amber', 'green', 'green'])
   })
 })

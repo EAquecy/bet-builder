@@ -2,6 +2,8 @@
 
 import { X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { bandOf, type Band } from '@/lib/bands'
+import { pct } from '@/lib/format'
 import { GLOSSARY, type TermKey } from '@/lib/glossary'
 
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ')
@@ -101,6 +103,20 @@ const badgeTone: Record<Tone, string> = {
 
 export function Badge({ tone = 'plain', children }: { tone?: Tone; children: ReactNode }) {
   return <span className={cx('inline-flex items-center gap-1 rounded border bg-surface bg-linear-to-r px-1.5 py-0.5 text-xs font-medium whitespace-nowrap', badgeTone[tone])}>{children}</span>
+}
+
+export const bandFill: Record<Band, string> = { green: 'bg-band-green', amber: 'bg-band-amber', orange: 'bg-band-orange', red: 'bg-band-red' }
+export const bandChip: Record<Band, string> = { green: 'bg-band-green text-white', amber: 'bg-band-amber text-[#10271a]', orange: 'bg-band-orange text-[#10271a]', red: 'bg-band-red text-white' }
+
+/** A percentage in the color of its band. `quiet` shows the color as a small square, for places where a filled red chip could pass for a wrong pick. */
+export function Chance({ p, says = 'Chance', quiet }: { p: number; says?: string; quiet?: boolean }) {
+  const band = bandOf(p)
+  return (
+    <span className={cx('num inline-flex shrink-0 items-center', quiet ? 'gap-1.5 text-sm text-mute' : cx('min-w-9 justify-center rounded px-1.5 py-0.5 text-xs leading-4 font-semibold', bandChip[band]))}>
+      {quiet && <span className={cx('size-2.5 rounded-[3px]', bandFill[band])} aria-hidden />}
+      <span className="sr-only">{says} </span>{pct(p, 0)}
+    </span>
+  )
 }
 
 export function Notice({ tone, title, children }: { tone: Tone; title: ReactNode; children?: ReactNode }) {

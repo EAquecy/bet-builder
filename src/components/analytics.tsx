@@ -2,17 +2,16 @@
 
 import { ArrowDown, ArrowUp, Check, Minus, X } from 'lucide-react'
 import { useState } from 'react'
+import { BANDS, bandOf, type Band } from '@/lib/bands'
 import { leagueName, type LeagueId } from '@/lib/data/types'
 import { pct } from '@/lib/format'
-import { MIN_MATCHES, MIN_PICKS, MODERATE, MOSTLY_RIGHT, type EventRecord, type Fault, type Report, type Verdict } from '@/lib/history/analytics'
+import { MIN_MATCHES, MIN_PICKS, type EventRecord, type Fault, type Report, type Verdict } from '@/lib/history/analytics'
 import type { Learnt } from '@/lib/model/learn'
-import { Badge, PageTitle, Panel, Stat, Tip, cx, type Tone } from './ui'
+import { Badge, Chance, PageTitle, bandChip, bandFill, Panel, Stat, Tip, cx, type Tone } from './ui'
 
-const GROUPS = [
-  { title: 'Mostly right', note: `${pct(MOSTLY_RIGHT, 0)} or more came in`, icon: Check, chip: 'bg-pos text-white', bar: 'bg-pos', from: MOSTLY_RIGHT, to: Infinity },
-  { title: 'Moderate', note: `${pct(MODERATE, 0)} to ${pct(MOSTLY_RIGHT - 0.01, 0)} came in`, icon: Minus, chip: 'bg-sun text-night', bar: 'bg-amber', from: MODERATE, to: MOSTLY_RIGHT },
-  { title: 'Mostly wrong', note: `Less than ${pct(MODERATE, 0)} came in`, icon: X, chip: 'bg-neg text-white', bar: 'bg-neg', from: -Infinity, to: MODERATE },
-] as const
+const TITLES: Record<Band, { title: string; icon: typeof Check }> = {
+  green: { title: 'Mostly right', icon: Check }, amber: { title: 'Often right', icon: Check }, orange: { title: 'Moderate', icon: Minus }, red: { title: 'Mostly wrong', icon: X },
+}
 
 const VERDICT: Record<Exclude<Verdict, 'early'>, { text: string; tone: Tone }> = {
   fine: { text: 'On track', tone: 'pos' }, confident: { text: 'We are too confident', tone: 'neg' }, careful: { text: 'We are too careful', tone: 'warn' },
@@ -159,14 +158,15 @@ export function Analytics({ reports, learning }: { reports: (Report & { id: Leag
         </Panel>
 
         <Panel title="How we did on each event" note={<>SportyBet’s names, with the percentage we got right. Tap one to see its options. <Said /></>}>
-          <div className="grid items-start gap-x-8 gap-y-6 xl:grid-cols-3">
-            {GROUPS.map(({ title, note, icon: Icon, chip, bar, from, to }) => {
-              const rows = sorted.filter((e) => rateOf(e) >= from && rateOf(e) < to).sort((a, b) => rateOf(b) - rateOf(a) || b.marked - a.marked)
+          <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-2">
+            {BANDS.map(({ band, range }) => {
+              const { title, icon: Icon } = TITLES[band]
+              const rows = sorted.filter((e) => bandOf(rateOf(e)) === band).sort((a, b) => rateOf(b) - rateOf(a) || b.marked - a.marked)
               return (
-                <section key={title} className="min-w-0">
-                  <h3 className="flex items-center gap-2 text-lg leading-tight"><span className={cx('grid size-6 place-items-center rounded-full', chip)}><Icon size={15} strokeWidth={3} aria-hidden /></span>{title}</h3>
-                  <p className="mt-0.5 mb-2 text-sm text-mute">{note}</p>
-                  {rows.length ? <BarChart records={rows} fill={bar} /> : <p className="text-sm text-mute">Nothing here yet.</p>}
+                <section key={band} className="min-w-0">
+                  <h3 className="flex items-center gap-2 text-lg leading-tight"><span className={cx('grid size-6 place-items-center rounded-full', bandChip[band])}><Icon size={15} strokeWidth={3} aria-hidden /></span>{title}</h3>
+                  <p className="mt-0.5 mb-2 text-sm text-mute">{range[0]!.toUpperCase() + range.slice(1)} came in</p>
+                  {rows.length ? <BarChart records={rows} fill={bandFill[band]} /> : <p className="text-sm text-mute">Nothing here yet.</p>}
                 </section>
               )
             })}
@@ -192,7 +192,7 @@ export function Analytics({ reports, learning }: { reports: (Report & { id: Leag
 
         {few.length > 0 && (
           <Panel title="Events with few picks so far" note={`Fewer than ${MIN_PICKS} marked picks each, too few to call right or wrong.`}>
-            <ul className="grid gap-x-8 text-sm sm:grid-cols-2 xl:grid-cols-3">{few.map((e) => <li key={e.name} className="flex justify-between gap-3 border-t border-line py-2"><span className="min-w-0 font-semibold">{e.name}<span className="block text-xs font-normal text-mute">{score(e)}</span></span><span className="num font-semibold">{pct(rateOf(e), 0)}</span></li>)}</ul>
+            <ul className="grid gap-x-8 text-sm sm:grid-cols-2 xl:grid-cols-3">{few.map((e) => <li key={e.name} className="flex justify-between gap-3 border-t border-line py-2"><span className="min-w-0 font-semibold">{e.name}<span className="block text-xs font-normal text-mute">{score(e)}</span></span><Chance p={rateOf(e)} says="Came in" /></li>)}</ul>
           </Panel>
         )}
       </div>

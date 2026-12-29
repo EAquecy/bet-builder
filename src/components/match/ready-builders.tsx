@@ -11,7 +11,7 @@ import { priceCard, type Price } from '@/lib/model/price-card'
 import { singlePick, slipStays, slipTotal, type SinglePick } from '@/lib/model/ready'
 import { repositories, type SlipMarks } from '@/lib/storage'
 import { useApp } from '../app-state'
-import { Badge, Button, Notice, Segmented, cx } from '../ui'
+import { Badge, Button, Chance, Notice, Segmented, cx } from '../ui'
 import { Odds, box } from './match-card'
 import { Skeleton } from './match-center'
 import { useSlate, type SavedCard, type SlateRow } from './use-slate'
@@ -152,7 +152,7 @@ function PickRow({ pick: x, row, tz, price, on, toggle }: { pick: SinglePick; ro
           <span className="block font-medium">{x.label}</span>
           {means && <span className="mt-0.5 block text-xs text-mute">{means}</span>}
         </span>
-        <span className="num text-xs text-mute"><span className="sr-only">Chance </span>{pct(x.p, 0)}</span>
+        <Chance p={x.p} />
         <Odds price={price} className="w-12 text-right font-semibold" />
       </label>
     </li>

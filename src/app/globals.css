@@ -12,7 +12,11 @@
   --color-pos: #0a7a39;
   --color-neg: #c42525;
   --color-warn: #8f5200;
-  --color-amber: #e0a100;
+  /* The four chance bands. They keep their color on the grass too. */
+  --color-band-green: #0a7a39;
+  --color-band-amber: #ffc905;
+  --color-band-orange: #f2690d;
+  --color-band-red: #c42525;
   --color-info: #1462c4;
   --color-sun: #ffd21f;
   --color-night: #0d3b22;

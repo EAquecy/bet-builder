@@ -55,8 +55,6 @@ export interface CardPick {
   odds?: number
   /** How often it came true lately, in words. */
   why?: string
-  /** One of the card's likeliest lines, picked by `markLikely`. */
-  likely?: boolean
 }
 
 export interface PlayerPick {
@@ -146,14 +144,6 @@ function h2hAssessment(match: Match): { reliability: number | null; verdict: str
         ? 'Turnover is significant. Treat past meetings as weak evidence.'
         : 'Stale. Too few players remain for past meetings to be predictive.'
   return { reliability, verdict, tilt: reliability >= 0.15 ? Math.max(-0.04, Math.min(0.04, diff * reliability * 0.1)) : 0 }
-}
-
-/** Lines at or above this chance are highlighted, three at most. */
-export const LIKELY = 0.75
-
-export function markLikely(card: CardPick[]): CardPick[] {
-  const top = card.filter((c) => c.p >= LIKELY).sort((a, b) => b.p - a.p).slice(0, 3)
-  return card.map((c) => (top.includes(c) ? { ...c, likely: true } : c))
 }
 
 /** Goals an ordinary outfield starter scores in a match. */
@@ -256,10 +246,10 @@ function buildCard(modelLegs: readonly Leg[], states: States, counts: Counts, mo
     const { key, from } = PLAYER_LINES.find((l) => l.id === line)!
     return playerEvidence(players.find((x) => x.team === team && x.form.name === name)!.form, key, from)?.text
   }
-  return markLikely([...lead.map(legPick), ...others.sort((a, b) => b.p - a.p)].map((c) => {
+  return [...lead.map(legPick), ...others.sort((a, b) => b.p - a.p)].map((c) => {
     const [text, raw] = [why(c), before(c)]
     return { ...c, ...(raw !== c.p ? { raw } : {}), ...(text ? { why: text } : {}) }
-  }))
+  })
 }
 
 const fairOver = (quote: OverUnder) => devigPower([quote.over, quote.under]).p[0]!

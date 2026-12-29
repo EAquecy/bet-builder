@@ -10,7 +10,7 @@ import { acrossMatches, sameMatch, sameMatchPicks, type Mood, type Row, type Sug
 import { useApp } from '../app-state'
 import { Shirt } from '../kit'
 import { PositionDialog } from '../position-dialog'
-import { Button, Term, cx } from '../ui'
+import { Button, Chance, Term, cx } from '../ui'
 
 const MOODS = {
   safe: { title: 'Safe', note: 'Likelier picks, smaller odds. Safe means more likely, not guaranteed.', icon: Shield, head: 'bg-[#1462c4]' },
@@ -39,13 +39,13 @@ function Slip({ s, onLog }: { s: Suggestion; onLog: (s: Suggestion) => void }) {
           <ul className="mt-2 space-y-1.5 text-[0.9375rem]">
             {s.picks.map(({ match: m, leg }) => (
               <li key={m.id + leg.id}>
-                <span className="font-semibold">{leg.label}</span> <span className="num text-sm text-mute">{pct(leg.model, 0)}</span>
+                <span className="mr-1 font-semibold">{leg.label}</span> <Chance p={leg.model} />
                 {!single && <span className="block text-xs text-mute">{m.home.short} vs {m.away.short}</span>}
               </li>
             ))}
           </ul>
         </div>
-        <div className="shrink-0 rounded-lg bg-sun px-3 py-2 text-center text-ink">
+        <div className="shrink-0 rounded-lg border border-edge bg-surface px-3 py-2 text-center text-ink">
           <div className="num text-2xl leading-none font-bold">{pct(s.p, 0)}</div>
           <div className="mt-1 text-xs">all land</div>
         </div>

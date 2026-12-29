@@ -12,7 +12,7 @@ export interface SavedMatch {
   away: string
   kickoff: string
   savedAt: string
-  card: Omit<CardPick, 'likely'>[]
+  card: CardPick[]
   scores: LikelyScores
   /** Home win, draw, away win. */
   chances: [number, number, number]
