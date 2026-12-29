@@ -8,7 +8,7 @@ const CLUBS: Record<LeagueId, string[][]> = {
     ['Crystal Palace', 'Crystal Palace FC'], ['Everton', 'Everton FC'], ['Fulham', 'Fulham FC'], ['Hull', 'Hull City AFC'],
     ['Ipswich', 'Ipswich Town FC'], ['Leeds', 'Leeds United FC'], ['Leicester', 'Leicester City FC'], ['Liverpool', 'Liverpool FC'],
     ['Luton', 'Luton Town FC'], ['Man City', 'Manchester City FC'], ['Man United', 'Manchester United FC', 'Man Utd'], ['Newcastle', 'Newcastle United FC'],
-    ['Nottingham Forest', 'Nottingham Forest FC', "Nott'm Forest"], ['Sheffield United', 'Sheffield United FC'], ['Southampton', 'Southampton FC'],
+    ['Nottingham Forest', 'Nottingham Forest FC', "Nott'm Forest", 'Nottingham'], ['Sheffield United', 'Sheffield United FC'], ['Southampton', 'Southampton FC'],
     ['Sunderland', 'Sunderland AFC'], ['Tottenham', 'Tottenham Hotspur FC', 'Spurs'], ['West Ham', 'West Ham United FC'], ['Wolves', 'Wolverhampton Wanderers FC', 'Wolverhampton'],
   ],
   championship: [
@@ -56,7 +56,7 @@ const CLUBS: Record<LeagueId, string[][]> = {
   ],
   ligaportugal: [
     ['Académico de Viseu', 'Académico de Viseu FC', 'Academico Viseu', 'Ac. Viseu', 'Académico'], ['Nacional', 'CD Nacional', 'C.D. Nacional'], ['Santa Clara', 'CD Santa Clara'],
-    ['Estrela da Amadora', 'CF Estrela da Amadora', 'CF Estrela Amadora', 'Estrela Amadora', 'Estrela'], ['Marítimo', 'CS Marítimo', 'Marítimo M.', 'Maritimo'], ['Casa Pia', 'Casa Pia AC'], ['Alverca', 'FC Alverca'],
+    ['Estrela da Amadora', 'CF Estrela da Amadora', 'CF Estrela Amadora', 'Estrela Amadora', 'Estrela'], ['Marítimo', 'CS Marítimo', 'Marítimo M.', 'Maritimo'], ['Casa Pia', 'Casa Pia AC'], ['Alverca', 'FC Alverca', 'Alverca Futebol', 'FC Alverca SAD'],
     ['Arouca', 'FC Arouca'], ['Famalicão', 'FC Famalicão', 'FC Famalicao', 'Famalicao'], ['Porto', 'FC Porto'], ['Estoril', 'GD Estoril Praia', 'GD Estoril', 'Estoril Praia'],
     ['Gil Vicente', 'Gil Vicente FC'], ['Moreirense', 'Moreirense FC'], ['Rio Ave', 'Rio Ave FC'], ['Benfica', 'Sport Lisboa e Benfica', 'SL Benfica'],
     ['Braga', 'Sporting Clube de Braga', 'Sporting Braga', 'Sp Braga', 'SC Braga'], ['Sporting', 'Sporting Clube de Portugal', 'Sporting CP', 'Sp Lisbon'],
@@ -64,9 +64,9 @@ const CLUBS: Record<LeagueId, string[][]> = {
     ['Paços de Ferreira', 'Pacos Ferreira'], ['Portimonense', 'Portimonense SC'], ['Farense', 'SC Farense'],
   ],
   scotland: [
-    ['Aberdeen', 'Aberdeen FC'], ['Celtic', 'Celtic FC'], ['Dundee', 'Dundee FC'], ['Dundee United', 'Dundee Utd'], ['Falkirk', 'Falkirk FC'], ['Hearts', 'Heart of Midlothian'],
+    ['Aberdeen', 'Aberdeen FC'], ['Celtic', 'Celtic FC'], ['Dundee', 'Dundee FC'], ['Dundee United', 'Dundee Utd'], ['Falkirk', 'Falkirk FC'], ['Hearts', 'Heart of Midlothian', 'Heart of Midlothian FC'],
     ['Hibernian', 'Hibernian FC'], ['Kilmarnock', 'Kilmarnock FC'], ['Livingston', 'Livingston FC'], ['Motherwell', 'Motherwell FC'], ['Rangers', 'Rangers FC'],
-    ['Ross County', 'Ross County FC'], ['St Johnstone', 'St. Johnstone FC'], ['St Mirren', 'St. Mirren FC'],
+    ['Ross County', 'Ross County FC'], ['St Johnstone', 'St. Johnstone FC'], ['St Mirren', 'St. Mirren FC', 'St Mirren FC'],
   ],
   cymru: [
     ['Airbus UK', 'Airbus'], ['Ammanford'], ['Barry Town', 'Barry'], ['Briton Ferry'], ['Caernarfon'], ['Cambrian United'], ['Cardiff Met', 'Cardiff Metropolitan'],

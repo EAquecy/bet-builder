@@ -14,7 +14,7 @@ import { useApp } from '../app-state'
 import { Badge, Button, Chance, Notice, Segmented, cx } from '../ui'
 import { Odds, box } from './match-card'
 import { Skeleton } from './match-center'
-import { useSlate, type SavedCard, type SlateRow } from './use-slate'
+import { usePlaying, useSlate, type SavedCard, type SlateRow } from './use-slate'
 
 export function ReadyBuilders({ saved }: { saved: SavedCard[] }) {
   const { ready } = useApp()
@@ -26,6 +26,7 @@ function Builders({ saved }: { saved: SavedCard[] }) {
   const [when, setWhen] = useState<'today' | 'tomorrow'>('today')
   const tomorrow = when === 'tomorrow'
   const { today, rows, data, error, retry } = useSlate(saved, tomorrow)
+  usePlaying(rows)
   // Only leagues with a match that day get a heading.
   const groups = LEAGUES.filter(({ id }) => league === 'all' || league === id).map(({ id, name }) => ({ id, name, rows: rows.filter((r) => r.match.league === id) })).filter((g) => g.rows.length)
   return (

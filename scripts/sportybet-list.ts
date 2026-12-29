@@ -96,13 +96,14 @@ function playerPower(markets: Markets): number {
   return powers[Math.floor(powers.length / 2)] ?? 1.15
 }
 
-const slate = (await publicSlate('UTC', new Date(), 0, false)).matches
 const before = JSON.parse(readFileSync(OUT, 'utf8')) as OfferDay
 const { date } = lists[0]!
+// A list can arrive the evening before.
+const slate = (await publicSlate('UTC', new Date(), Math.round((Date.parse(date) - Date.parse(new Date().toISOString().slice(0, 10))) / 86_400_000), false)).matches
 const day: OfferDay = { date, checkedAt: lists.map((l) => l.odds_last_changed_utc).sort().at(-1)!, matches: before.date === date ? before.matches : {} }
 for (const m of lists.flatMap((l) => l.matches)) {
   const match = slate.find((x) => LEAGUES.some(({ id }) => id === x.league && isKnownClub(id, m.home) && clubName(id, m.home) === x.home.name && clubName(id, m.away) === x.away.name))
-  if (!match) { console.warn('Not found among today’s matches:', m.match); continue }
+  if (!match) { console.warn('Not found among that day’s matches:', m.match); continue }
   const markets = index(m)
   const goals = fit([
     ...several(markets, '1X2', SIDES), ...twoWay(markets, 'Over/Under', both), ...twoWay(markets, `${listedClub(match.home.short)} Over/Under`, (h) => h), ...twoWay(markets, `${listedClub(match.away.short)} Over/Under`, (_, a) => a),
@@ -123,9 +124,11 @@ for (const m of lists.flatMap((l) => l.matches)) {
   const power = playerPower(markets)
   const players: Offer['players'] = {}
   const picks = new Set<string>()
+  // Smaller leagues have no "Player goals", only "Anytime Goalscorer", which is the same bet for one goal.
+  const scorer = markets.has(PLAYER_MARKETS.goals!) ? undefined : 'Anytime Goalscorer'
   for (const team of [match.home, match.away]) for (const form of team.players ?? [])
     for (const { id, key, from } of PLAYER_LINES) {
-      const options = [...(markets.get(PLAYER_MARKETS[key]!) ?? [])].flatMap(([o, q]) => { const p = person(o); return p && p.from === from && clubName(match.league, p.club) === team.name ? [{ ...p, ...q }] : [] })
+      const options = [...(markets.get(key === 'goals' && scorer ? scorer : PLAYER_MARKETS[key]!) ?? [])].flatMap(([o, q]) => { const p = person(o); return p && p.from === from && clubName(match.league, p.club) === team.name ? [{ ...p, ...q }] : [] })
       const at = findPlayer(form.name, options, (x) => [x.name])
       if (!at?.available) continue
       picks.add(`player:${team.short}:${form.name}:${id}`)
@@ -133,7 +136,7 @@ for (const m of lists.flatMap((l) => l.matches)) {
       line[id] = round((1 / at.odds) ** power)
     }
 
-  const offer: Offer = { kickoff: match.kickoff, goals: { home: round(goals.home), away: round(goals.away) }, stats, picks: [], players }
+  const offer: Offer = { kickoff: match.kickoff, goals: { home: round(goals.home), away: round(goals.away) }, stats, picks: [], players, ...(scorer ? { scorer } : {}) }
   const unknown = new Map<string, string>()
   const seen = withOffer(match, { ...day, matches: { [match.id]: offer } })
   // Lines for one side follow its average, so a few averages around today's are tried, in case the forecast moves before kickoff.

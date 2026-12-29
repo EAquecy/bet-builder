@@ -454,7 +454,7 @@ function resultPick(legs: readonly Leg[]): Leg {
 
 /**
  * What most people look for first: the result, total goals, goals by the side with the clearer pick, and corners.
- * Without corner figures, goals by the other side take the last place.
+ * Where only one side's corners are offered, as in Scotland, those stand in. Without any corner figures, goals by the other side take the last place.
  */
 export function leadPicks(legs: readonly Leg[], states: States): Leg[] {
   const lead = [resultPick(legs)]
@@ -464,9 +464,10 @@ export function leadPicks(legs: readonly Leg[], states: States): Leg[] {
       .sort((a, b) => standout(b.model, b.usual) - standout(a.model, a.usual))[0]
   const add = (l: Leg | undefined) => { if (l) lead.push(l) }
   add(best('goals'))
-  const teams = (['homeGoals', 'awayGoals'] as const).flatMap((g) => best(g) ?? []).sort((a, b) => standout(b.model, b.usual) - standout(a.model, a.usual))
+  const either = (...groups: LegGroup[]) => groups.flatMap((g) => best(g) ?? []).sort((a, b) => standout(b.model, b.usual) - standout(a.model, a.usual))
+  const teams = either('homeGoals', 'awayGoals')
   add(teams[0])
-  add(best('corners') ?? teams[1])
+  add(best('corners') ?? either('homeCorners', 'awayCorners')[0] ?? teams[1])
   return lead
 }
 

@@ -54,7 +54,7 @@ function TimezoneSelect() {
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname()
-  const { ready, settings, updateSettings, league, setLeague } = useApp()
+  const { ready, settings, updateSettings, league, setLeague, playing } = useApp()
   const [formulas, setFormulas] = useState(false)
   const collapsed = settings.sidebarCollapsed
   const isActive = (href: string) => (href === '/' ? path === '/' || path.startsWith('/match') : path.startsWith(href))
@@ -88,9 +88,9 @@ export function Shell({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-line bg-night px-4 py-2.5 sm:px-6">
           <Link href="/" aria-label="PitchQuant home" className="md:hidden"><Logo compact /></Link>
           {(path === '/' || path === '/bet-builder') && (
-            <select aria-label="League" className="field order-last w-full sm:order-none sm:w-44" value={league} onChange={(e) => setLeague(e.target.value as LeagueFilter)}>
+            <select aria-label="League" className="field order-last w-full sm:order-none sm:w-60" value={league} onChange={(e) => setLeague(e.target.value as LeagueFilter)}>
               <option value="all">All leagues</option>
-              {LEAGUES.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+              {LEAGUES.map((l) => <option key={l.id} value={l.id}>{l.name}{playing.split(' ').includes(l.id) ? ' ✅' : ''}</option>)}
             </select>
           )}
           <div className="ml-auto flex min-w-0 items-center gap-2">

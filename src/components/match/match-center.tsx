@@ -15,7 +15,7 @@ import { MatchLoader } from './match-page'
 import { Scanner } from './scanner'
 import { Suggestions } from './suggestions'
 import { TotalCircle } from './total-circle'
-import { useSlate, type SavedCard } from './use-slate'
+import { usePlaying, useSlate, type SavedCard } from './use-slate'
 
 const NONE: string[] = []
 
@@ -48,6 +48,7 @@ function Slate({ saved }: { saved: SavedCard[] }) {
   // A finished match moves to Prediction History, where its saved picks are. One without saved picks has nowhere to go.
   const moved = all.filter(({ match }) => match.status === 'finished' && saved.some((s) => s.id === match.id && s.kickoff.slice(0, 10) === match.kickoff.slice(0, 10)))
   const rows = all.filter((r) => !moved.includes(r))
+  usePlaying(rows)
 
   // The price filter judges the win, draw and loss odds, which the Risk level combinations do not depend on.
   const valueOnly = edge === 'ev' && view !== 'risk'

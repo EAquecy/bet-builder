@@ -28,7 +28,7 @@ describe('what SportyBet offers', () => {
   })
   it('keeps no prices in the repository', () => {
     expect(JSON.stringify(offers)).not.toMatch(/odds|price/i)
-    for (const o of Object.values((offers as unknown as OfferDay).matches)) expect(Object.keys(o).sort()).toEqual(['goals', 'kickoff', 'picks', 'players', 'stats'])
+    for (const o of Object.values((offers as unknown as OfferDay).matches)) expect(Object.keys(o).filter((k) => k !== 'scorer').sort()).toEqual(['goals', 'kickoff', 'picks', 'players', 'stats'])
   })
   it('counts team bets together whatever SportyBet calls the club', () => {
     expect(eventOf('homeGoals:Hull goals u1.5', 'Hull', 'Leeds')).toBe('Home Team Over/Under')

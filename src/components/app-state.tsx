@@ -15,6 +15,9 @@ interface AppState {
   detectedTimezone: string
   league: LeagueFilter
   setLeague: (league: LeagueFilter) => void
+  /** Leagues with a match on the page, which get a tick in the league menu. */
+  playing: string
+  setPlaying: (leagues: string) => void
   journal: JournalEntry[]
   saveEntry: (entry: JournalEntry) => Promise<void>
   removeEntry: (id: string) => Promise<void>
@@ -29,6 +32,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [journal, setJournal] = useState<JournalEntry[]>([])
   const [loaded, setLoaded] = useState(false)
   const [league, setLeague] = useState<LeagueFilter>('all')
+  const [playing, setPlaying] = useState('')
 
   useEffect(() => {
     Promise.all([repositories.settings.load(), repositories.journal.list()])
@@ -66,11 +70,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       detectedTimezone: detected ?? 'UTC',
       league,
       setLeague,
+      playing,
+      setPlaying,
       journal,
       saveEntry,
       removeEntry,
     }),
-    [loaded, detected, settings, updateSettings, league, journal, saveEntry, removeEntry],
+    [loaded, detected, settings, updateSettings, league, playing, journal, saveEntry, removeEntry],
   )
   return <Context value={value}>{children}</Context>
 }

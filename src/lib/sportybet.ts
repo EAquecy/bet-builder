@@ -21,6 +21,9 @@ const CLUBS: Record<string, string> = {
   Birmingham: 'Birmingham City', Blackburn: 'Blackburn Rovers', Bolton: 'Bolton Wanderers', Cardiff: 'Cardiff City', Charlton: 'Charlton Athletic', Derby: 'Derby County',
   Hull: 'Hull City', Leeds: 'Leeds United', Lincoln: 'Lincoln City', Middlesbrough: 'Middlesbrough FC', Millwall: 'Millwall FC', Portsmouth: 'Portsmouth FC',
   Preston: 'Preston North End', QPR: 'Queens Park Rangers', 'Sheffield United': 'Sheffield Utd', 'West Brom': 'West Bromwich', Wrexham: 'Wrexham AFC',
+  Coventry: 'Coventry City', Ipswich: 'Ipswich Town', 'Man United': 'Man Utd', 'Nottingham Forest': 'Nottingham', Sunderland: 'Sunderland AFC',
+  Dundee: 'Dundee FC', Falkirk: 'Falkirk FC', Hearts: 'Heart of Midlothian FC', Hibernian: 'Hibernian FC', Kilmarnock: 'Kilmarnock FC', Motherwell: 'Motherwell FC',
+  'St Johnstone': 'St. Johnstone FC', 'St Mirren': 'St Mirren FC', Alverca: 'FC Alverca SAD', Estoril: 'Estoril Praia',
 }
 
 /** What it takes to pass each line, in cards. */

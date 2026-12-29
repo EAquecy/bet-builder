@@ -16,6 +16,8 @@ export interface Offer {
   picks: string[]
   /** Chances for players, by "team:name", then by line. */
   players: Record<string, Partial<Record<PlayerLineId, number>>>
+  /** The market for a player to score, when it is not the usual one. */
+  scorer?: string
 }
 
 export interface OfferDay {

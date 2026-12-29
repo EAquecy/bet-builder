@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { siteDay } from '@/lib/data/dates'
 import { liveFor, statusNow } from '@/lib/data/status'
 import type { Match, SlateResponse } from '@/lib/data/types'
@@ -21,6 +21,16 @@ export interface SlateRow {
 }
 
 const NONE: Match[] = []
+
+/** Ticks the leagues of these matches in the league menu, for as long as the page shows them. */
+export function usePlaying(rows: readonly SlateRow[]) {
+  const { setPlaying } = useApp()
+  const leagues = [...new Set(rows.map((r) => r.match.league))].join(' ')
+  useEffect(() => {
+    setPlaying(leagues)
+    return () => setPlaying('')
+  }, [leagues, setPlaying])
+}
 
 /** Today's matches with their picks, or tomorrow's. The status is checked again every minute, so a match that kicks off stops being offered. */
 export function useSlate(saved: readonly SavedCard[], tomorrow = false) {

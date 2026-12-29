@@ -28,7 +28,9 @@ const FIRST = 4
 
 /** Says what a two-part pick needs, and where the same bet is on SportyBet. */
 function Where({ id, label, why, match }: { id: string; label: string; why?: string; match: Match }) {
-  const at = onSportyBet(id, match.home.short, match.away.short)
+  const usual = onSportyBet(id, match.home.short, match.away.short)
+  const scorer = id.startsWith('player:') && id.endsWith(':goals1') && match.offer?.scorer
+  const at = scorer ? { path: ['Markets', 'Players', scorer, id.split(':')[2]!], note: undefined } : usual
   const place = at ? (
     <>
       <span className="block">{at.path.slice(0, -1).join(' › ')}</span>
