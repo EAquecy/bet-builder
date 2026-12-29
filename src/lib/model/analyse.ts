@@ -1,3 +1,4 @@
+import { safeAround } from './combine'
 import type { Absence, Match, OverUnder, QuoteSet, TeamContext } from '@/lib/data/types'
 import { devigPower } from '@/lib/quant/odds'
 import { edgeVerdict, expectedValue, probabilityGap } from '@/lib/quant/edge'
@@ -172,7 +173,7 @@ function playerPicks(team: TeamContext, expected: number, leagueGoals: { home: n
 }
 
 /** Picks on each match card. */
-export const CARD_SIZE = 10
+export const CARD_SIZE = 12
 /** A scorer needs at least this chance to take a place on the card. */
 const CARD_SCORER = 0.3
 /** Tested well enough on past matches for a place on the card. Bookings are close to a coin with a known bias, so they stay off it. */
@@ -230,15 +231,19 @@ function buildCard(modelLegs: readonly Leg[], states: States, counts: Counts, mo
   const before = (c: CardPick) => modelLegs.find((l) => l.id === c.id)?.model ?? modelPlayers.flatMap((x) => (c.id === `player:${x.team}:${x.form.name}` ? x.score : x.lines.find((l) => c.id === `player:${x.team}:${x.form.name}:${l.id}`)?.p) ?? [])[0]!
   const scorer = players.reduce<PlayerPick | null>((a, x) => (x.score > (a?.score ?? CARD_SCORER) ? x : a), null)
   const lead = leadPicks(legs, states)
-  const wanted = CARD_SIZE - lead.length - Number(Boolean(scorer))
-  const picked = statPicks(legs, states, counts, players, home, away, lead, wanted, scorer)
-  const start = [...lead, ...picked.flatMap((x) => x.leg ?? [])]
+  const backed = legs.filter((l) => { const e = legEvidence(l, home, away); return !e || agrees(e) })
+  // The Risk level view takes its safe picks from the card, so the card keeps places for a safe combination.
+  const inModel = (from: readonly Leg[]) => modelLegs.filter((l) => from.some((x) => x.id === l.id))
+  const safe = safeAround(inModel(lead), inModel(backed), states) ?? safeAround(inModel(lead), modelLegs, states) ?? []
+  const fixed = [...lead, ...legs.filter((l) => safe.some((x) => x.id === l.id) && !lead.includes(l))]
+  const wanted = CARD_SIZE - fixed.length - Number(Boolean(scorer))
+  const picked = statPicks(legs, states, counts, players, home, away, fixed, wanted, scorer)
+  const start = [...fixed, ...picked.flatMap((x) => x.leg ?? [])]
   // Where there are too few figures, picks that differ most from an ordinary match fill the card. Those the record speaks against go last.
   const full = start.length + wanted - picked.length
   const fill = (from: readonly Leg[], now: Leg[], again = true) => pickForCard(from, states, full, now, again)
-  const backed = legs.filter((l) => { const e = legEvidence(l, home, away); return !e || agrees(e) })
   const rest = fill(legs, fill(backed, start, false)).slice(start.length)
-  const others = [...picked.map((x) => x.pick), ...rest.map(legPick), ...(scorer ? [{ id: `player:${scorer.team}:${scorer.form.name}`, label: `${scorer.form.name} to score`, note: `${scorer.form.goals} in ${scorer.form.appearances}`, p: scorer.score }] : [])]
+  const others = [...fixed.slice(lead.length).map(legPick), ...picked.map((x) => x.pick), ...rest.map(legPick), ...(scorer ? [{ id: `player:${scorer.team}:${scorer.form.name}`, label: `${scorer.form.name} to score`, note: `${scorer.form.goals} in ${scorer.form.appearances}`, p: scorer.score }] : [])]
   const why = (c: CardPick) => {
     const leg = legs.find((l) => l.id === c.id)
     if (leg) return legEvidence(leg, home, away)?.text

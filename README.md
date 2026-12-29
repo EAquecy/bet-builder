@@ -48,7 +48,7 @@ SofaScore and LiveScore are not used: neither offers a public data feed.
 
 `npm run predictions` does three things, once a day after the briefing:
 
-- Saves today's ten picks per match to `data/picks/<date>.json`, with the expected goals, chances and odds behind them. Only matches that have not kicked off are saved, and a saved match stays as it is. The one exception is `npm run predictions -- --renew`, for use after a change to the app: it saves matches again if they are at least ten minutes from kickoff. Git keeps the earlier version. The commit time shows when it was saved.
+- Saves today's twelve picks per match to `data/picks/<date>.json`, with the expected goals, chances and odds behind them. Only matches that have not kicked off are saved, and a saved match stays as it is. The one exception is `npm run predictions -- --renew`, for use after a change to the app: it saves matches again if they are at least ten minutes from kickoff. Git keeps the earlier version. The commit time shows when it was saved.
 - Learns from the marks (see below).
 - Marks earlier picks in `data/results/<date>.json`, using football-data.co.uk and open-matchday. A mark is kept once given. It keeps looking for a missing result for 14 days.
 
@@ -137,7 +137,7 @@ The ratings clearly help with results and barely help with goal totals. In the C
 
 ### Markets, card picks and suggested bet builders
 
-`src/lib/model/markets.ts` prices more than 300 selections named after SportyBet's markets: results, goals, halves, combinations, corners, bookings, first and last goal, leading at any time (1UP and 2UP), shots, saves and offsides. SportyBet's Bet Builder has fouls for players only and bookings for the whole match only, so match fouls and team bookings are left out. `src/lib/data/public/players.ts` adds goals, assists, shots, fouls and bookings for each regular starter. Each card has ten picks. It leads with what most people look for: the result, total goals, goals by one side and corners. The other six come from the numbers: a likely goalscorer when there is one, up to two other player picks, and match picks of different kinds that stand out for these two teams. Each must also have come true this season: in at least 60% of the two teams' league and European matches together and half of each team's, or 60% of the player's starts. While a team has played fewer than ten, its last ten count instead. The info sign shows that record. Where there are too few figures, as in the Cymru Premier, joined bets fill the card. On 1,364 matches from 2025-26 and 2026-27, the match picks chosen this way were expected to land 77.6% of the time and did 77.8%. With only the last ten matches, used until 28 December 2026, 77.3% did, so the whole season is at least as good. Player picks were not part of that test. Shots on target did worse than expected (71% against 76% of 520). Picks that repeat or contradict each other are skipped.
+`src/lib/model/markets.ts` prices more than 300 selections named after SportyBet's markets: results, goals, halves, combinations, corners, bookings, first and last goal, leading at any time (1UP and 2UP), shots, saves and offsides. SportyBet's Bet Builder has fouls for players only and bookings for the whole match only, so match fouls and team bookings are left out. `src/lib/data/public/players.ts` adds goals, assists, shots, fouls and bookings for each regular starter. Each card has twelve picks. It leads with what most people look for: the result, total goals, goals by one side and corners. Next comes the match's safe combination from the Risk level view, where the first four do not already cover it. The others come from the numbers: a likely goalscorer when there is one, up to two other player picks, and match picks of different kinds that stand out for these two teams. Each must also have come true this season: in at least 60% of the two teams' league and European matches together and half of each team's, or 60% of the player's starts. While a team has played fewer than ten, its last ten count instead. The info sign shows that record. Where there are too few figures, as in the Cymru Premier, joined bets fill the card. On 1,364 matches from 2025-26 and 2026-27, the match picks chosen this way were expected to land 77.6% of the time and did 77.8%. With only the last ten matches, used until 28 December 2026, 77.3% did, so the whole season is at least as good. Player picks were not part of that test. Shots on target did worse than expected (71% against 76% of 520). Picks that repeat or contradict each other are skipped.
 
 Every chance is colored by the percentage shown: red at 50% or less, orange from 51 to 65%, amber from 66 to 75%, light green from 76 to 85% and green above 85% (`src/lib/bands.ts`). Cards, slips, Risk level, history and Analytics use the same bands.
 
@@ -145,13 +145,13 @@ The first four picks show at once and the rest open on request. Each card also s
 
 Every pick shows odds. A plain figure is the best bookmaker price in the free feeds, which cover only win, draw, loss and some goal lines. A figure with `~` is an estimate: the odds implied by the model's chance, less a typical bookmaker margin (5% on goals and results, 8% on corners, shots, bookings and fouls, 9% on scorers, taken from one SportyBet match page). Ticking picks adds them up in `src/lib/model/price-card.ts`. The total uses the chance that all of them land together, not the product of their odds, and is always an estimate for two or more picks.
 
-The Risk level view suggests Safe and Daring combinations for each league, then for all leagues together. Picks from one match share one set of possible scores, so their correlation is counted. Different matches are multiplied as unrelated.
+The Risk level view suggests Safe and Daring combinations for each league, then for all leagues together. Safe picks come only from the match cards, with the same wording and chance, so each one can be found there. Daring picks are long shots and need not be on a card. Picks from one match share one set of possible scores, so their correlation is counted. Different matches are multiplied as unrelated.
 
 Every test below predicts a match only from earlier ones. Card picks and combinations use team ratings alone.
 
 | Test | Estimated | Happened | Count |
 | --- | --- | --- | --- |
-| Goal-based card picks, 2025-26 | 76% | 76% | 19,544 |
+| Goal-based card picks, 2025-26 | 74% | 75% | 29,316 |
 | Safe, one match | 71% | 71% | 2,443 |
 | Daring, one match | 20% | 19% | 2,443 |
 | Likeliest scorer to score, 2026-27, four leagues not used for tuning | 23% | 24% | 907 |

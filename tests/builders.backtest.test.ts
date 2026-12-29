@@ -2,7 +2,8 @@
 import { expect, it } from 'vitest'
 import { sampleDay } from '@/lib/data/sample'
 import type { Grid } from '@/lib/model/distributions'
-import { buildLegs, matchStates, pickForCard } from '@/lib/model/markets'
+import { safeAround } from '@/lib/model/combine'
+import { buildLegs, leadPicks, matchStates, pickForCard } from '@/lib/model/markets'
 import { acrossMatches, sameMatch, type Row, type Suggestion } from '@/lib/model/suggest'
 
 type Score = [number, number, number, number]
@@ -25,12 +26,14 @@ it.runIf(process.env.BACKTEST)('picks land about as often as estimated', async (
     const states = matchStates(grid)
     const legs = buildLegs({ home: 'Home', away: 'Away', states, market: null, counts: {}, marketCorners: null, odds: null }).filter((l) => !l.order) // The past results do not say in which order goals fell.
     const score: Score = [...m.ft, ...m.ht]
-    for (const l of pickForCard(legs, states, 10)) {
+    const lead = leadPicks(legs, states)
+    const chosen = pickForCard(legs, states, 12, [...new Set([...lead, ...(safeAround(lead, legs, states) ?? [])])])
+    for (const l of chosen) {
       count(`card: ${l.group}`, l.model, l.event(...score, 0))
       count('card: all', l.model, l.event(...score, 0))
       if (l.model >= 0.75) count('card: 75% or more', l.model, l.event(...score, 0))
     }
-    days.set(m.date, [...(days.get(m.date) ?? []), { row: { match, analysis: { legs, states: { model: states, market: null }, counts: {}, marketCorners: null, players: [] } }, score }])
+    days.set(m.date, [...(days.get(m.date) ?? []), { row: { match, analysis: { legs, states: { model: states, market: null }, counts: {}, marketCorners: null, players: [], card: chosen.map((l) => ({ id: l.id, label: l.label, p: l.model })) } }, score }])
   })
   for (const day of days.values()) {
     const land = (s: Suggestion) => s.picks.every(({ match, leg }) => leg.event(...day.find((d) => d.row.match.id === match.id)!.score, 0))

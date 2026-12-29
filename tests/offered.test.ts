@@ -18,7 +18,7 @@ describe('what SportyBet offers', () => {
   it('puts only picks it offers on the card', () => {
     const without = plain.card.filter((c) => !c.id.startsWith('player:')).slice(1).map((c) => c.id)
     const a = analyse(withOffer(match, day({ picks: all.filter((id) => !without.includes(id)) })))
-    expect(a.card).toHaveLength(10)
+    expect(a.card).toHaveLength(12)
     expect(a.card.filter((c) => without.includes(c.id) || c.id.startsWith('player:'))).toEqual([])
   })
   it('moves the expected goals toward its prices', () => {

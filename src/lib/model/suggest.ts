@@ -1,17 +1,20 @@
 /** Ready-made bet builders. "Safe" means likelier, never certain. */
 import type { Match } from '@/lib/data/types'
-import { priceBuilder, type Analysis, type Leg, type PlayerPick } from './analyse'
+import { priceBuilder, type Analysis, type CardPick, type Leg, type PlayerPick } from './analyse'
+import { bestCombination, CANDIDATES, safeEnough, type Mood } from './combine'
 import { learnedJoint, learnedLeg } from './learn'
-import { pickForCard, type LegGroup, type States } from './markets'
+import type { LegGroup } from './markets'
 
-export type Mood = 'safe' | 'daring'
+export type { Mood }
 
 /** The parts of an analysis that combinations are built from. */
-export type BuilderInput = { [K in 'legs' | 'states' | 'counts' | 'marketCorners' | 'players']: Analysis[K] }
+export type BuilderInput = { [K in 'legs' | 'states' | 'counts' | 'marketCorners' | 'players' | 'card']: Analysis[K] }
 
 export interface Pick {
   match: Match
   leg: Leg
+  /** The same pick on the match's card. Every safe pick has one. */
+  onCard?: CardPick
 }
 
 export interface Suggestion {
@@ -34,24 +37,26 @@ export interface Row {
   analysis: BuilderInput
 }
 
-/** The likeliest combination at or under this chance is suggested, so each one pays something worth having. */
-const CEILING: Record<Mood, number> = { safe: 0.72, daring: 0.2 }
-/** A pick has to lower the chance by this much, or it adds nothing the others do not already say. */
-const MIN_EFFECT = 0.04
-/** Below this the scoreline model is guessing. */
-const FLOOR = 0.05
-/** How many picks to combine for one match. Every pair and trio is tried, so this keeps the page quick. */
-const CANDIDATES = 14
-
 /**
- * The same combination with the chances the match cards show. Combinations are still chosen by the model's own chances:
+ * The same combination with the wording and chances the match cards show, including cards saved earlier in the day. Combinations are still chosen by the model's own chances:
  * on past matches, choosing by the learned ones made them land slightly less often.
  */
 export function withLessons(s: Suggestion): Suggestion {
-  const picks = s.picks.map(({ match, leg }) => ({ match, leg: learnedLeg(leg, match.home.short, match.away.short) }))
+  const picks = s.picks.map((x): Pick => ({
+    ...x,
+    leg: x.onCard ? { ...x.leg, label: x.onCard.label, model: x.onCard.p, raw: x.leg.model } : learnedLeg(x.leg, x.match.home.short, x.match.away.short),
+  }))
   const p = learnedJoint(s.p, picks.map((x) => x.leg))
   return { ...s, picks, p, fairOdds: 1 / p }
 }
+
+const pickOf = ({ match, analysis }: Row, leg: Leg): Pick => {
+  const onCard = analysis.card.find((c) => c.id === leg.id)
+  return { match, leg, ...(onCard ? { onCard } : {}) }
+}
+
+/** Safe picks come only from the match's card, so whatever is called safe can be found there. */
+const cardLegs = ({ analysis }: Row) => analysis.legs.filter((l) => analysis.card.some((c) => c.id === l.id))
 
 const isOpen = ({ match }: Row) => match.status === 'scheduled'
 
@@ -68,37 +73,12 @@ function boldLegs(legs: readonly Leg[]): Leg[] {
 /** The best two or three picks from one match. */
 export function sameMatch(row: Row, mood: Mood): Suggestion | null {
   if (!isOpen(row)) return null
-  const states: States = row.analysis.states.model
-  const scoring = row.analysis.legs.filter((l) => l.kind === 'score' && !l.order)
-  const legs = mood === 'safe' ? pickForCard(scoring, states, CANDIDATES).filter((l) => l.model >= 0.6) : boldLegs(scoring)
-  const p = Float64Array.from(states, (s) => s[4])
-  const hits = legs.map((l) => Uint8Array.from(states, ([h, a, h1, a1]) => Number(l.event(h, a, h1, a1, 0))))
-  const joint = (xs: number[]) => {
-    const [x, y, z] = [hits[xs[0]!]!, hits[xs[1] ?? xs[0]!]!, hits[xs[2] ?? xs[0]!]!]
-    let total = 0
-    for (let k = 0; k < p.length; k++) if (x[k]! & y[k]! & z[k]!) total += p[k]!
-    return total
-  }
-  let best: number[] | null = null
-  let bestP = 0
-  const consider = (xs: number[]) => {
-    const all = joint(xs)
-    if (all > CEILING[mood] || all < FLOOR || all <= bestP) return
-    if (xs.some((x) => joint(xs.filter((y) => y !== x)) - all < MIN_EFFECT)) return
-    best = xs
-    bestP = all
-  }
-  for (let i = 0; i < legs.length; i++)
-    for (let j = i + 1; j < legs.length; j++) {
-      if (legs[i]!.group === legs[j]!.group) continue
-      consider([i, j])
-      for (let k = j + 1; k < legs.length; k++) if (legs[k]!.group !== legs[i]!.group && legs[k]!.group !== legs[j]!.group) consider([i, j, k])
-    }
+  const legs = mood === 'safe' ? safeEnough(cardLegs(row)) : boldLegs(row.analysis.legs.filter((l) => l.kind === 'score' && !l.order))
+  const best = bestCombination(legs, row.analysis.states.model, mood)
   if (!best) return null
-  const found = (best as number[]).map((i) => legs[i]!)
-  const price = priceBuilder(row.analysis, found)
+  const price = priceBuilder(row.analysis, best.legs)
   return {
-    id: `${mood}:${row.match.id}`, title: null, mood, picks: found.map((leg) => ({ match: row.match, leg })), p: bestP, fairOdds: 1 / bestP,
+    id: `${mood}:${row.match.id}`, title: null, mood, picks: best.legs.map((leg) => pickOf(row, leg)), p: best.p, fairOdds: 1 / best.p,
     quote: price.estimatedQuote, marginKept: price.marginKept,
   }
 }
@@ -122,7 +102,7 @@ function onePerMatch(rows: readonly Row[], legsOf: (row: Row) => readonly Leg[],
     .filter(isOpen)
     .flatMap((row) => {
       const [leg] = legsOf(row).filter(test).sort((a, b) => b.model - a.model)
-      return leg ? [{ match: row.match, leg }] : []
+      return leg ? [pickOf(row, leg)] : []
     })
     .sort((a, b) => known(b) - known(a) || b.leg.model - a.leg.model)
 }
@@ -133,8 +113,8 @@ function varied(rows: readonly Row[], size: number, test: (leg: Leg) => boolean)
   for (const row of rows.filter(isOpen).sort((a, b) => known(b) - known(a))) {
     if (picks.length === size) break
     const used = new Set(picks.map((x) => x.leg.group))
-    const leg = pickForCard(row.analysis.legs.filter((l) => l.kind === 'score'), row.analysis.states.model, 8).filter((l) => test(l) && !used.has(l.group)).sort((a, b) => b.model - a.model)[0]
-    if (leg) picks.push({ match: row.match, leg })
+    const leg = cardLegs(row).filter((l) => l.kind === 'score' && test(l) && !used.has(l.group)).sort((a, b) => b.model - a.model)[0]
+    if (leg) picks.push(pickOf(row, leg))
   }
   return picks
 }
@@ -146,7 +126,7 @@ export function acrossMatches(rows: readonly Row[], mood: Mood): Suggestion[] {
   const make = (id: string, title: string, picks: Pick[], size: number) => (picks.length === size ? [combine(`${mood}:${id}`, title, mood, picks)] : [])
   if (mood === 'safe') {
     const mixed = varied(rows, 3, (l) => l.model >= 0.78)
-    const rest = onePerMatch(rows, (r) => r.analysis.legs, (l) => l.group === 'result' && l.model >= 0.7 && l.model <= 0.9).filter((x) => !mixed.some((y) => y.match.id === x.match.id))
+    const rest = onePerMatch(rows, cardLegs, (l) => l.group === 'result' && l.model >= 0.7 && l.model <= 0.9).filter((x) => !mixed.some((y) => y.match.id === x.match.id))
     return [...make('results', 'Results double', rest.slice(0, 2), 2), ...make('mixed', 'Mixed treble', mixed, 3)]
   }
   const winners = onePerMatch(rows, (r) => r.analysis.legs, (l) => l.group === 'result' && l.id.endsWith(' win'))

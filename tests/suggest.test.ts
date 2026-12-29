@@ -44,6 +44,18 @@ describe('suggested bet builders', () => {
     }
     expect(shared).toBeGreaterThan(0)
   })
+  it('takes every safe pick from the match card, with its wording and chance', () => {
+    // A card saved in the morning can hold slightly different chances from the ones worked out now.
+    const saved = rows.map((r) => ({ ...r, analysis: { ...r.analysis, card: r.analysis.card.map((c) => ({ ...c, p: c.p - 0.01 })) } }))
+    for (const day of [rows, saved]) {
+      const safe = [...day.map((r) => sameMatch(r, 'safe')!), ...acrossMatches(day, 'safe')].map(withLessons)
+      expect(safe.length).toBeGreaterThan(day.length)
+      for (const { match, leg } of safe.flatMap((s) => s.picks)) {
+        const on = day.find((r) => r.match.id === match.id)!.analysis.card.find((c) => c.id === leg.id)
+        expect(on).toMatchObject({ label: leg.label, p: leg.model })
+      }
+    }
+  })
   it('leaves out matches that have started', () => {
     const started = rows.map((r) => ({ ...r, match: { ...r.match, status: 'started' as const } }))
     expect(sameMatch(started[0]!, 'safe')).toBeNull()
