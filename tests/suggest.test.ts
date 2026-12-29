@@ -53,7 +53,7 @@ describe('suggested bet builders', () => {
 
 describe('chance colors', () => {
   it('follows the percentage as shown', () => {
-    expect([0.1, 0.5, 0.504, 0.505, 0.51, 0.65, 0.66, 0.75, 0.754, 0.76, 1].map(bandOf)).toEqual(['red', 'red', 'red', 'orange', 'orange', 'orange', 'amber', 'amber', 'amber', 'green', 'green'])
+    expect([0.1, 0.5, 0.504, 0.505, 0.51, 0.65, 0.66, 0.75, 0.754, 0.76, 0.854, 0.86, 1].map(bandOf)).toEqual(['red', 'red', 'red', 'orange', 'orange', 'orange', 'amber', 'amber', 'amber', 'light', 'light', 'green', 'green'])
   })
 })
 

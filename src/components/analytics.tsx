@@ -10,7 +10,7 @@ import type { Learnt } from '@/lib/model/learn'
 import { Badge, Chance, PageTitle, bandChip, bandFill, Panel, Stat, Tip, cx, type Tone } from './ui'
 
 const TITLES: Record<Band, { title: string; icon: typeof Check }> = {
-  green: { title: 'Mostly right', icon: Check }, amber: { title: 'Often right', icon: Check }, orange: { title: 'Moderate', icon: Minus }, red: { title: 'Mostly wrong', icon: X },
+  green: { title: 'Nearly always right', icon: Check }, light: { title: 'Mostly right', icon: Check }, amber: { title: 'Often right', icon: Check }, orange: { title: 'Moderate', icon: Minus }, red: { title: 'Mostly wrong', icon: X },
 }
 
 const VERDICT: Record<Exclude<Verdict, 'early'>, { text: string; tone: Tone }> = {
