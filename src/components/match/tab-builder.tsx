@@ -5,6 +5,7 @@ import { dateIn } from '@/lib/data/dates'
 import type { Match } from '@/lib/data/types'
 import { pct } from '@/lib/format'
 import { PLAYER_LINES, type PlayerLineId } from '@/lib/data/public/players'
+import { adjust, kindOf, learnedJoint, learnedLeg } from '@/lib/model/learn'
 import { priceBuilder, type Analysis, type LegGroup, type PlayerPick } from '@/lib/model/analyse'
 import { MARKET_GROUPS, SECTIONS } from '@/lib/model/markets'
 import { expectedValue } from '@/lib/quant/edge'
@@ -20,10 +21,10 @@ const MAX_LEGS = 3
 /** A bookmaker keeps about this much on player bets. */
 const PLAYER_MARGIN = 0.09
 
-function Players({ players }: { players: PlayerPick[] }) {
+function Players({ players, match }: { players: PlayerPick[]; match: Match }) {
   const [bet, setBet] = useState<PlayerLineId | 'first'>('goals1')
   const [all, setAll] = useState(false)
-  const rows = players.map((x) => ({ ...x, p: bet === 'first' ? x.first : x.lines.find((l) => l.id === bet)!.p })).sort((a, b) => b.p - a.p)
+  const rows = players.map((x) => ({ ...x, p: bet === 'first' ? x.first : adjust(x.lines.find((l) => l.id === bet)!.p, kindOf(`player:${x.team}:${x.form.name}:${bet}`, match.home.short, match.away.short)) })).sort((a, b) => b.p - a.p)
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
@@ -55,12 +56,14 @@ function Players({ players }: { players: PlayerPick[] }) {
 }
 
 export function BuilderTab({ match, analysis }: { match: Match; analysis: Analysis }) {
+  const all = useMemo(() => analysis.legs.map((l) => learnedLeg(l, match.home.short, match.away.short)), [analysis, match])
   const { timezone, bankroll } = useApp()
   const [picked, setPicked] = useState<string[]>([])
   const [typedQuote, setTypedQuote] = useState<number | null>(null)
   const [logging, setLogging] = useState(false)
-  const legs = analysis.legs.filter((l) => picked.includes(l.id))
-  const quote = legs.length ? priceBuilder(analysis, legs) : null
+  const legs = all.filter((l) => picked.includes(l.id))
+  const priced = legs.length ? priceBuilder(analysis, legs) : null
+  const quote = priced && { ...priced, jointModel: learnedJoint(priced.jointModel, legs) }
   const offered = typedQuote ?? (quote?.estimatedQuote ? Number(quote.estimatedQuote.toFixed(2)) : null)
   const ev = quote && offered ? expectedValue(quote.jointModel, offered) : null
   const impossible = quote !== null && quote.jointModel < 1e-9
@@ -82,7 +85,7 @@ export function BuilderTab({ match, analysis }: { match: Match; analysis: Analys
       <Suggestions rows={rows} single />
       <Panel title="Predictions" note="Each button shows the model’s chance, then the price where one is known. Choose up to three picks to build a combination.">
         <div className="space-y-5">
-          {analysis.players.length > 0 && <Players players={analysis.players} />}
+          {analysis.players.length > 0 && <Players players={analysis.players} match={match} />}
           {SECTIONS.map((section) => {
             const groups = MARKET_GROUPS.filter((g) => g.section === section && analysis.legs.some((l) => l.group === g.key))
             return groups.length > 0 && (
@@ -93,7 +96,7 @@ export function BuilderTab({ match, analysis }: { match: Match; analysis: Analys
                     <fieldset key={g.key}>
                       <legend className="mb-2 text-sm text-mute">{g.title}{g.key === 'dnb' && ', stake back on a draw, so it cannot join a combination'}</legend>
                       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                        {analysis.legs.filter((l) => l.group === g.key && l.model >= 0.03).map((l) => {
+                        {all.filter((l) => l.group === g.key && l.model >= 0.03).map((l) => {
                           const on = picked.includes(l.id)
                           const full = !on && legs.length >= MAX_LEGS && !legs.some((x) => x.group === g.key)
                           return (

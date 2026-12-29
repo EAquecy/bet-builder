@@ -6,7 +6,7 @@ import { LEAGUES, leagueName } from '@/lib/data/types'
 import { dateIn } from '@/lib/data/dates'
 import { pct } from '@/lib/format'
 import { matchKits } from '@/lib/kits'
-import { acrossMatches, sameMatch, sameMatchPicks, type Mood, type Row, type Suggestion } from '@/lib/model/suggest'
+import { acrossMatches, sameMatch, sameMatchPicks, type Mood, type Row, type Suggestion, withLessons } from '@/lib/model/suggest'
 import { useApp } from '../app-state'
 import { Shirt } from '../kit'
 import { PositionDialog } from '../position-dialog'
@@ -105,15 +105,15 @@ export function Suggestions({ rows, single }: { rows: Row[]; single?: boolean })
   const [logging, setLogging] = useState<Suggestion | null>(null)
   const blocks = useMemo(() => {
     const both = (of: (mood: Mood) => Group[]) => (['safe', 'daring'] as const).map((mood) => ({ mood, groups: of(mood) }))
-    if (single) return [{ id: 'match', title: null, count: 1, sections: both((mood) => [{ title: null, items: rows.flatMap((r) => sameMatch(r, mood) ?? []) }]) }]
+    if (single) return [{ id: 'match', title: null, count: 1, sections: both((mood) => [{ title: null, items: rows.flatMap((r) => sameMatch(r, mood) ?? []).map(withLessons) }]) }]
     const leagues = LEAGUES.flatMap(({ id }) => {
       const own = rows.filter((r) => r.match.league === id && r.match.status === 'scheduled')
       // A league whose games have all started has nothing left to suggest.
       if (!own.length) return []
-      return [{ id: id as string, title: leagueName(id), count: own.length, sections: both((mood) => [{ title: 'From one match', items: sameMatchPicks(own, mood) }, { title: 'Across matches', items: acrossMatches(own, mood) }]) }]
+      return [{ id: id as string, title: leagueName(id), count: own.length, sections: both((mood) => [{ title: 'From one match', items: sameMatchPicks(own, mood).map(withLessons) }, { title: 'Across matches', items: acrossMatches(own, mood).map(withLessons) }]) }]
     })
     if (leagues.length < 2) return leagues
-    return [...leagues, { id: 'all', title: 'All leagues together', count: null, sections: both((mood) => [{ title: null, items: acrossMatches(rows, mood) }]) }]
+    return [...leagues, { id: 'all', title: 'All leagues together', count: null, sections: both((mood) => [{ title: null, items: acrossMatches(rows, mood).map(withLessons) }]) }]
   }, [rows, single])
   return (
     <>

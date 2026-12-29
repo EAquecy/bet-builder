@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { sampleDay } from '@/lib/data/sample'
 import { LIKELY, analyse, priceBuilder } from '@/lib/model/analyse'
-import { acrossMatches, sameMatch, sameMatchPicks } from '@/lib/model/suggest'
+import { adjust, kindOf } from '@/lib/model/learn'
+import { acrossMatches, sameMatch, sameMatchPicks, withLessons } from '@/lib/model/suggest'
 
 const rows = sampleDay('2026-12-26').map((match) => ({ match: { ...match, status: 'scheduled' as const }, analysis: analyse(match) }))
 
@@ -27,6 +28,20 @@ describe('suggested bet builders', () => {
   })
   it('has a combination for every match, however many there are', () => {
     for (const mood of ['safe', 'daring'] as const) expect(new Set(sameMatchPicks(rows, mood).map((s) => s.picks[0]!.match.id)).size).toBe(rows.length)
+  })
+  it('shows the same chance for a pick as the match card', () => {
+    let shared = 0
+    for (const row of rows) for (const mood of ['safe', 'daring'] as const) {
+      const s = sameMatch(row, mood)!
+      const now = withLessons(s)
+      now.picks.forEach(({ leg }, i) => {
+        expect(leg.model).toBe(adjust(s.picks[i]!.leg.model, kindOf(leg.id, row.match.home.short, row.match.away.short)))
+        const card = row.analysis.card.find((c) => c.id === leg.id)
+        if (card) { shared++; expect(leg.model).toBeCloseTo(card.p, 10) }
+        expect(now.p).toBeLessThanOrEqual(leg.model)
+      })
+    }
+    expect(shared).toBeGreaterThan(0)
   })
   it('leaves out matches that have started', () => {
     const started = rows.map((r) => ({ ...r, match: { ...r.match, status: 'started' as const } }))

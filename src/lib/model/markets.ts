@@ -90,6 +90,8 @@ export interface Leg {
   kind: LegKind
   event: MatchEvent
   model: number
+  /** `model` before what the app learned from earlier results, when that changed it. */
+  raw?: number
   /** Chance of the same event in an ordinary match, which shows what is unusual here. */
   usual: number
   /** Market's fair view of the same leg, when it has a price. */

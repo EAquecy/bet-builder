@@ -1,6 +1,7 @@
 /** Ready-made bet builders. "Safe" means likelier, never certain. */
 import type { Match } from '@/lib/data/types'
 import { priceBuilder, type Analysis, type Leg, type PlayerPick } from './analyse'
+import { learnedJoint, learnedLeg } from './learn'
 import { pickForCard, type LegGroup, type States } from './markets'
 
 export type Mood = 'safe' | 'daring'
@@ -41,6 +42,16 @@ const MIN_EFFECT = 0.04
 const FLOOR = 0.05
 /** How many picks to combine for one match. Every pair and trio is tried, so this keeps the page quick. */
 const CANDIDATES = 14
+
+/**
+ * The same combination with the chances the match cards show. Combinations are still chosen by the model's own chances:
+ * on past matches, choosing by the learned ones made them land slightly less often.
+ */
+export function withLessons(s: Suggestion): Suggestion {
+  const picks = s.picks.map(({ match, leg }) => ({ match, leg: learnedLeg(leg, match.home.short, match.away.short) }))
+  const p = learnedJoint(s.p, picks.map((x) => x.leg))
+  return { ...s, picks, p, fairOdds: 1 / p }
+}
 
 const isOpen = ({ match }: Row) => match.status === 'scheduled'
 
@@ -128,7 +139,7 @@ function varied(rows: readonly Row[], size: number, test: (leg: Leg) => boolean)
   return picks
 }
 
-const scorerLeg = (x: PlayerPick): Leg => ({ id: `player:${x.form.name}`, group: 'player', label: `${x.form.name} to score`, kind: 'player', event: () => false, model: x.score, usual: 0.2, market: null, odds: null })
+const scorerLeg = (x: PlayerPick): Leg => ({ id: `player:${x.team}:${x.form.name}`, group: 'player', label: `${x.form.name} to score`, kind: 'player', event: () => false, model: x.score, usual: 0.2, market: null, odds: null })
 
 /** Combinations with one pick from each of several matches. Different matches are treated as unrelated. */
 export function acrossMatches(rows: readonly Row[], mood: Mood): Suggestion[] {

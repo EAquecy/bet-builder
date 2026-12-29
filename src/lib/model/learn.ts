@@ -3,6 +3,7 @@
  * and moves later chances part of the way. The more picks a kind has, the further it may move. With few picks the change is next to nothing.
  */
 import type { CardPick } from './analyse'
+import type { Leg } from './markets'
 import learned from '../../../data/learned.json'
 import { onSportyBet } from '../sportybet'
 
@@ -92,3 +93,13 @@ export function adjust(p: number, kind: string, lessons: Lessons = current): num
   const shift = lessons[kind]?.shift
   return shift && p > 0 && p < 1 ? chance(logit(p) + shift) : p
 }
+
+/** A pick with its chance as the match cards show it. */
+export function learnedLeg(leg: Leg, home: string, away: string): Leg {
+  const model = adjust(leg.model, kindOf(leg.id, home, away))
+  return model === leg.model ? leg : { ...leg, model, raw: leg.model }
+}
+
+/** The chance that all of these land, moved by as much as each pick's own chance, and never above the least likely of them. */
+export const learnedJoint = (p: number, legs: readonly Leg[]) =>
+  Math.min(legs.reduce((a, l) => (a * l.model) / (l.raw ?? l.model), p), ...legs.map((l) => l.model))
