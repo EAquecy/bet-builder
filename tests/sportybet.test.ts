@@ -27,7 +27,7 @@ describe('SportyBet locations', () => {
     ['saves:Hull saves o2.5', 'Bet Builder > Players > Player Saves > Hull’s goalkeeper, 3+'],
     ['player:Liverpool:Alexander Isak', 'Bet Builder > Players > Player goals (incl. overtime) > Alexander Isak, 1+'],
     ['player:Hull:Matt Crooks:fouls1', 'Bet Builder > Players > Player Fouls > Matt Crooks, 1+'],
-    ['homeCards:Hull bookings o1.5', 'Bet Builder > Bookings > Home Team Total Bookings > Over 1.5'],
+    ['homeCards:Hull bookings o1.5', 'Markets > Bookings > Home Team Total Bookings > Over 1.5'],
     ['margin:Liverpool3', 'Bet Builder > Main > Winning Margin > Away by 3+'],
     ['resultBtts:Hull wingg', 'Bet Builder > All > 1X2 & GG/NG > Home & Yes'],
     ['points:u45.5', 'Bet Builder > Bookings > Booking Points-Over/Under > Under 45.5'],

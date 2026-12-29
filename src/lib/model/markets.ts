@@ -66,8 +66,9 @@ const GROUPS = {
   points: ['Booking Points-Over/Under', 'Bookings', 'cards'],
   // Nearly the same bet as booking points, so a card never carries it.
   cards: ['Bookings - Over/Under', 'Bookings', 'none'],
-  homeCards: ['Home Team Total Bookings', 'Bookings', 'cards'],
-  awayCards: ['Away Team Total Bookings', 'Bookings', 'cards'],
+  // On SportyBet's match page but not in its Bet Builder, as a user's photos showed. Kept so that its list can be read.
+  homeCards: ['Home Team Total Bookings', 'Bookings', 'none'],
+  awayCards: ['Away Team Total Bookings', 'Bookings', 'none'],
   cardResult: ['Bookings 1X2', 'Bookings', 'cards'],
   reds: ['Sending Off', 'Bookings', 'none'],
   lead: ['1X2 - 1UP, 1X2 - 2UP', 'Specials', 'order'],
@@ -83,7 +84,8 @@ const GROUPS = {
 export type LegGroup = keyof typeof GROUPS
 export const isGroup = (x: string): x is LegGroup => x in GROUPS
 export const sectionOf = (group: LegGroup) => GROUPS[group][1]
-export const MARKET_GROUPS = (Object.keys(GROUPS) as LegGroup[]).filter((key) => key !== 'fouls').map((key) => ({ key, title: GROUPS[key][0], section: GROUPS[key][1] }))
+const NOT_IN_BUILDER: readonly LegGroup[] = ['fouls', 'homeCards', 'awayCards']
+export const MARKET_GROUPS = (Object.keys(GROUPS) as LegGroup[]).filter((key) => !NOT_IN_BUILDER.includes(key)).map((key) => ({ key, title: GROUPS[key][0], section: GROUPS[key][1] }))
 
 export interface Leg {
   id: string

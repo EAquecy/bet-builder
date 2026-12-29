@@ -1,7 +1,7 @@
 /**
  * Where to find each pick on SportyBet. Tabs come from pages a user captured in December 2026, and names from its full list of
  * bets for three matches on 29 December. Shots, offsides and two-part bets are in the Bet Builder too, as the user confirmed.
- * Whether it has the match page's tabs for them is not known, so those point to All, which lists everything.
+ * It has Teams and Match tabs, but what they hold was not seen, so those bets point to All, which lists everything.
  */
 import { PLAYER_LINES } from './data/public/players'
 
@@ -134,7 +134,7 @@ export function onSportyBet(id: string, home: string, away: string): Location | 
     case 'cornerRange': return builder('Corners', 'Corner Range', rest === '12' ? '12+' : rest)
     case 'cards': return builder('Bookings', 'Bookings - Over/Under', total)
     case 'points': return { ...builder('Bookings', 'Booking Points-Over/Under', total), note: `A yellow card is 10 points and a red is 25. ${POINTS[line![2]!] ?? ''}A second yellow that leads to a red is not counted.` }
-    case 'homeCards': case 'awayCards': return builder('Bookings', `${group === 'homeCards' ? 'Home' : 'Away'} Team Total Bookings`, total)
+    case 'homeCards': case 'awayCards': return { path: ['Markets', 'Bookings', `${group === 'homeCards' ? 'Home' : 'Away'} Team Total Bookings`, total], note: 'Not in the Bet Builder, which has bookings for the whole match only.' }
     case 'cardResult': return builder('Bookings', 'Bookings 1X2', sideOption)
     case 'reds': return builder('Bookings', 'Sending Off', yes)
     case 'saves':
