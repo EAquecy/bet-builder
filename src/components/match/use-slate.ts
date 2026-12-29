@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import { dateIn } from '@/lib/data/dates'
+import { siteDay } from '@/lib/data/dates'
 import { liveFor, statusNow } from '@/lib/data/status'
 import type { Match, SlateResponse } from '@/lib/data/types'
 import type { SavedMatch } from '@/lib/history/types'
@@ -26,7 +26,7 @@ const NONE: Match[] = []
 export function useSlate(saved: readonly SavedCard[], tomorrow = false) {
   const { timezone } = useApp()
   const now = useNow()
-  const today = dateIn(timezone, new Date(now))
+  const today = siteDay(timezone, new Date(now))
   // The date is part of the URL only so that a new day triggers a new request. The server ignores it.
   const { data, error, retry } = useJson<SlateResponse>(`/api/slate?tz=${encodeURIComponent(timezone)}&day=${today}${tomorrow ? '&tomorrow=1' : ''}`)
   const matches = useLineups(data?.matches ?? NONE, now)

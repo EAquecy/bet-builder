@@ -1,5 +1,5 @@
 import 'server-only'
-import { dateIn, shiftDate } from './dates'
+import { dateIn, shiftDate, siteDay } from './dates'
 import { liveConfigured, liveMatch, liveSlate } from './live/client'
 import { publicLineups, publicLive, publicMatch, publicSlate } from './public/client'
 import { sampleDay, sampleMatch } from './sample'
@@ -21,12 +21,13 @@ function sampleSlate(tz: string, ahead: number): SlateResponse {
 export async function getSlate(tz: string, ahead: 0 | 1): Promise<SlateResponse> {
   const m = mode()
   if (m === 'live') return ahead ? { mode: 'live', matches: [], warnings: [] } : liveSlate(tz)
-  return m === 'public' ? publicSlate(tz, new Date(), ahead) : sampleSlate(tz, ahead)
+  const early = siteDay(tz) > dateIn(tz) ? 1 : 0
+  return m === 'public' ? publicSlate(tz, new Date(), ahead + early) : sampleSlate(tz, ahead)
 }
 
 export async function getMatch(id: string): Promise<Match | null> {
   const m = mode()
-  return m === 'live' ? liveMatch(id) : m === 'public' ? publicMatch(id) : sampleMatch(id)
+  return m === 'live' ? liveMatch(id) : m === 'public' ? ((await publicMatch(id)) ?? (await getSlate('UTC', 0)).matches.find((x) => x.id === id) ?? null) : sampleMatch(id)
 }
 
 export const liveScores = async (): Promise<LiveScores> => (mode() === 'public' ? publicLive() : {})

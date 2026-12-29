@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { bsdEvents, standingsBefore, type RawStandings } from '@/lib/data/public/bsd'
 import type { ScheduleEntry, Standings, TeamContext } from '@/lib/data/types'
+import { siteDay } from '@/lib/data/dates'
 import { stakesOf } from '@/lib/model/stakes'
 
 const zones = [{ label: 'Promotion', type: 'promotion', from: 1, to: 2 }, { label: 'Qualification Playoffs', type: 'playoff', from: 3, to: 6 }, { label: 'Relegation', type: 'relegation', from: 10, to: 12 }]
@@ -42,5 +43,12 @@ describe('the table before a day', () => {
   it('takes the results of that day back out', () => {
     expect(standingsBefore(raw, bsdEvents({ results: [event] }), 'championship', '2026-12-29')!.rows).toEqual([{ team: 'West Brom', played: 23, points: 18 }, { team: 'Preston', played: 23, points: 16 }])
     expect(standingsBefore(raw, bsdEvents({ results: [event] }), 'championship', '2026-12-30')!.rows[0]).toEqual({ team: 'Preston', played: 24, points: 19 })
+  })
+})
+
+describe('a day put up early', () => {
+  it('replaces the evening before, and nothing else', () => {
+    const at = (iso: string) => siteDay('UTC', new Date(iso))
+    expect([at('2026-12-29T22:00:00Z'), at('2026-12-29T23:00:00Z'), at('2026-12-30T12:00:00Z'), at('2026-12-31T00:00:00Z')]).toEqual(['2026-12-29', '2026-12-30', '2026-12-30', '2026-12-31'])
   })
 })

@@ -3,7 +3,7 @@
 import { ExternalLink } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
-import { slateTitle } from '@/lib/data/dates'
+import { dateIn, slateTitle } from '@/lib/data/dates'
 import { BANDS } from '@/lib/bands'
 import { CARD_SIZE } from '@/lib/model/analyse'
 import type { RotationRisk } from '@/lib/model/schedule'
@@ -73,6 +73,9 @@ function Slate({ saved }: { saved: SavedCard[] }) {
             These pairings, players, injuries, results and prices are invented so you can try every screen. Do not use them to bet.
           </Notice>
         </div>
+      )}
+      {data && today > dateIn(timezone) && (
+        <div className="mb-5"><Notice tone="warn" title="Early look">These matches are up the evening before. Injuries, lineups and odds are not final, so the picks can change in the morning.</Notice></div>
       )}
       {data?.warnings.map((w) => <div key={w} className="mb-3"><Notice tone="warn" title={w} /></div>)}
 
