@@ -1,4 +1,6 @@
-# PitchQuant
+# Trebl
+
+Formerly PitchQuant. Settings that start with `PITCHQUANT_` and what browsers have saved under `pitchquant:` keep the old name, so nothing is lost.
 
 Football tactical analysis and quantitative sports pricing for today's matches in the Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Liga Portugal, the Turkish Süper Lig, the English Championship, the Scottish Premiership and the Cymru Premier.
 

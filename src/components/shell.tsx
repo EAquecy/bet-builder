@@ -4,6 +4,7 @@ import { ChartColumn, History, Layers, LayoutGrid, NotebookPen, PanelLeftClose, 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
+import { APP_NAME } from '@/lib/brand'
 import { LEAGUES } from '@/lib/data/types'
 import { useApp, type LeagueFilter } from './app-state'
 import { FormulaSheet } from './formula-sheet'
@@ -31,7 +32,7 @@ function Logo({ compact }: { compact?: boolean }) {
         <rect x="1" y="1" width="26" height="26" rx="5" fill="#2a8443" stroke="#fff" strokeWidth="1.5" />
         <path d="M14 1v26M14 9.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9" fill="none" stroke="#fff" strokeWidth="2" />
       </svg>
-      {!compact && <span className="font-display text-2xl font-extrabold">PitchQuant</span>}
+      {!compact && <span className="font-display text-2xl font-extrabold">{APP_NAME}</span>}
     </span>
   )
 }
@@ -64,7 +65,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="on-grass flex min-h-dvh">
       <a href="#main" className="sr-only z-50 rounded bg-sun px-3 py-2 text-night focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
       <aside className={cx('sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-night p-3 md:flex', collapsed ? 'w-16' : 'w-56')}>
-        <Link href="/" aria-label="PitchQuant home" className="mb-6 flex h-10 items-center px-1.5"><Logo compact={collapsed} /></Link>
+        <Link href="/" aria-label={`${APP_NAME} home`} className="mb-6 flex h-10 items-center px-1.5"><Logo compact={collapsed} /></Link>
         <nav aria-label="Main" className="flex flex-1 flex-col gap-1">
           {NAV.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href} title={collapsed ? label : undefined} aria-label={label} aria-current={isActive(href) ? 'page' : undefined}
@@ -86,7 +87,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <div className="grass flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-line bg-night px-4 py-2.5 sm:px-6">
-          <Link href="/" aria-label="PitchQuant home" className="md:hidden"><Logo compact /></Link>
+          <Link href="/" aria-label={`${APP_NAME} home`} className="md:hidden"><Logo compact /></Link>
           {(path === '/' || path === '/bet-builder') && (
             <select aria-label="League" className="field order-last w-full sm:order-none sm:w-60" value={league} onChange={(e) => setLeague(e.target.value as LeagueFilter)}>
               <option value="all">All leagues</option>
