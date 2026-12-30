@@ -5,13 +5,14 @@ import '@fontsource-variable/jetbrains-mono'
 import './globals.css'
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
+import { APP_NAME } from '@/lib/brand'
 import { recentCombos } from '@/lib/history/recent'
 import { AppStateProvider } from '@/components/app-state'
 import { SavedCombos } from '@/components/match/saved-combos'
 import { Shell } from '@/components/shell'
 
 export const metadata: Metadata = {
-  title: { default: 'PitchQuant', template: '%s · PitchQuant' },
+  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: 'Football tactical analysis and quantitative sports pricing, for today’s matches.',
   // A personal tool, so it stays out of search results.
   robots: { index: false, follow: false },
