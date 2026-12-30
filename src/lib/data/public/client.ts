@@ -6,7 +6,7 @@ import { dateIn, shiftDate } from '../dates'
 import { LEAGUES, type LeagueId, type LineupsById, type LiveScores, type Match, type SlateResponse } from '../types'
 import { parseBriefing, type Briefing } from './briefing'
 import { NO_NEWS, csvSeasons, leagueSlate, matchId, openFootballSeason } from './build'
-import { addMissing, bsdEvents, leagueNumber, onTime, standingsBefore, teamSheet, withDates, type BsdEvent, type RawMatchFiles, type RawStandings } from './bsd'
+import { addMissing, bsdEvents, leagueNumber, liveDetail, onTime, standingsBefore, teamSheet, withDates, type BsdEvent, type RawMatchFiles, type RawStandings } from './bsd'
 import { CUPS, cupMatches, type CupMatch } from './cups'
 import history from './history.json'
 import { withOffer, type OfferDay } from './offered'
@@ -30,7 +30,7 @@ export async function load(url: string, headers?: Record<string, string>): Promi
 }
 
 /** Raise the number when the parsed shape or the league list changes, because the host keeps this cache between releases. */
-const CACHE = 'pitchquant-public-9'
+const CACHE = 'pitchquant-public-10'
 const cached = <T>(key: string[], seconds: number, get: () => Promise<T>) =>
   // The daily script runs outside Next.js, where this cache does not exist.
   process.env.PITCHQUANT_SCRIPT === '1' ? get() : unstable_cache(get, [CACHE, ...key], { revalidate: seconds })()
@@ -182,8 +182,20 @@ export async function publicLineups(now = new Date()): Promise<LineupsById> {
 export async function publicLive(now = new Date()): Promise<LiveScores> {
   const day = (ms: number) => new Date(ms).toISOString().slice(0, 10)
   const events = await bsdDays(day(now.getTime() - 4 * HOUR * 1000), day(now.getTime()))
-  return Object.fromEntries((events ?? []).filter((e) => e.state !== 'before').map(({ league, home, away, kickoff, state, score, minute }) => [matchId(league, home, away), { kickoff, state, score, minute }]))
+  const recent = (events ?? []).filter((e) => e.state !== 'before')
+  const seconds = refresh((events ?? []).length)
+  const details = await Promise.all(recent.map((e) => (e.score && now.getTime() - Date.parse(e.kickoff) < 4 * HOUR * 1000 ? detail(e.event, e.score, e.state === 'finished' ? HOUR / 4 : seconds, now) : null)))
+  return Object.fromEntries(recent.map(({ league, home, away, kickoff, state, score, minute, ht, firstHalf }, i) => [matchId(league, home, away), { kickoff, state, score, minute, ht, firstHalf, ...(details[i] ? { detail: details[i] } : {}) }]))
 }
+
+/** Live figures take two requests per match each time. The busier the day, the longer the wait, so that they never use much more than half of the 7,500 free ones. */
+const refresh = (matches: number) => Math.max(1, Math.ceil((matches * 115 * 2) / 4000)) * 60
+/** Shared by everyone who is watching. The time is part of the key, because the cache would otherwise hand out one old copy first. */
+const detail = (event: number, score: [number, number], seconds: number, now: Date) =>
+  source(['bsd', 'detail', String(event), score.join(':'), `${seconds}-${Math.floor(now.getTime() / 1000 / seconds)}`], HOUR, async () => {
+    const [stats, incidents] = await Promise.all([bsd<RawMatchFiles['stats']>(`/events/${event}/stats/`), bsd<RawMatchFiles['incidents']>(`/events/${event}/incidents/`)])
+    return liveDetail({ stats, incidents }, score, new Date())
+  })
 
 /** The table before `day`. The table and the day's scores are read together, so that both are from the same moment. */
 const standings = (league: LeagueId, day: string) => {

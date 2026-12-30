@@ -3,7 +3,7 @@
  * Its licence allows showing the data in our own app and forbids passing the raw data on, so never commit its files.
  */
 import { findPlayer, sameName } from '../names'
-import type { Absence, LeagueId, LineupPlayer, Lineups, LiveScore, Match, Standings, TeamLineup } from '../types'
+import type { Absence, LeagueId, LineupPlayer, Lineups, LiveDetail, LiveScore, Match, Standings, TeamLineup } from '../types'
 import { clubName } from './clubs'
 import type { PlayerRow } from './players'
 import { seasonOf, type MatchRecord } from './records'
@@ -56,7 +56,8 @@ export function bsdEvents(raw: { results: RawEvent[] }): BsdEvent[] {
     const state = BEFORE.has(e.status) ? 'before' : e.status === 'finished' ? 'finished' : CALLED_OFF.has(e.status) ? 'off' : 'live'
     return [{
       event: e.id, league, home: clubName(league, e.home_team), away: clubName(league, e.away_team), kickoff: new Date(e.event_date).toISOString(),
-      state, score: state === 'before' || state === 'off' ? null : score, minute: state === 'live' ? e.current_minute : null, ht: pairOf(e.home_score_ht, e.away_score_ht),
+      state, score: state === 'before' || state === 'off' ? null : score, minute: state === 'live' ? e.current_minute : null, // During the first half this field holds the running score.
+      firstHalf: e.status === '1st_half', ht: e.status === '1st_half' ? null : pairOf(e.home_score_ht, e.away_score_ht),
     }]
   })
 }
@@ -136,7 +137,7 @@ export function addMissing(reported: readonly Absence[], missing: TeamSheet['mis
 type RawStats = Record<string, unknown>
 export interface RawMatchFiles {
   stats: { stats: Partial<Record<Side, RawStats>> }
-  incidents: { incidents: { type: string; card_type?: string; rescinded?: boolean; is_home?: boolean; home_score?: number | null; away_score?: number | null }[] }
+  incidents: { incidents: { type: string; card_type?: string; rescinded?: boolean; goal_type?: string; player?: string | null; assist?: string | null; is_home?: boolean; home_score?: number | null; away_score?: number | null }[] }
   players: { player_stats: ({ player_id: number; team_id: number } & Record<string, unknown>)[] }
   lineups: RawLineups & { lineups: Record<Side, { team_id: number }> | null }
 }
@@ -172,6 +173,21 @@ export function bsdFinal(raw: Pick<RawMatchFiles, 'stats' | 'incidents'>, ft: Pa
       corners: both('corner_kicks'), shots: both('total_shots'), shotsOnTarget: both('shots_on_target'), fouls: both('fouls'), offsides: both('offsides'), saves: both('goalkeeper_saves'),
       ...(agree ? { reds, cards: [yellow[0] + 2 * reds[0], yellow[1] + 2 * reds[1]] } : {}),
     }).filter(([, v]) => v)),
+  }
+}
+
+/** The figures of a match in play. The source leaves a count empty on both sides until the first one happens, so that means none yet. */
+export function liveDetail(raw: Pick<RawMatchFiles, 'stats' | 'incidents'>, score: Pair, at: Date): LiveDetail | null {
+  const { home, away } = raw.stats.stats
+  if (!home || !away || !pairOf(home.total_shots as number, away.total_shots as number)) return null
+  const empty = Object.keys(home).filter((k) => home[k] === null && away[k] === null)
+  const none = Object.fromEntries(empty.map((k) => [k, 0]))
+  const { stats, yellows, reds, run } = bsdFinal({ stats: { stats: { home: { ...home, ...none }, away: { ...away, ...none } } }, incidents: raw.incidents }, score)
+  const names = (get: (e: RawMatchFiles['incidents']['incidents'][number]) => string | null | undefined) =>
+    ({ home: raw.incidents.incidents.flatMap((e) => (e.is_home === true ? get(e) ?? [] : [])), away: raw.incidents.incidents.flatMap((e) => (e.is_home === false ? get(e) ?? [] : [])) })
+  return {
+    at: at.toISOString(), stats, yellows, reds, run,
+    scorers: names((e) => (e.type === 'goal' && e.goal_type !== 'ownGoal' ? e.player : null)), assists: names((e) => (e.type === 'goal' ? e.assist : null)), booked: names((e) => (e.type === 'card' && !e.rescinded ? e.player : null)),
   }
 }
 

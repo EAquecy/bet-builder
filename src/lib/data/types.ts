@@ -77,6 +77,25 @@ export interface LiveScore {
   state: 'before' | 'live' | 'finished' | 'off'
   score: [home: number, away: number] | null
   minute: number | null
+  /** The half-time score, once the first half is over. */
+  ht?: [home: number, away: number] | null
+  firstHalf?: boolean
+  detail?: LiveDetail
+}
+
+/** What has happened in a match so far. A figure is missing when the source does not have it. */
+export interface LiveDetail {
+  at: string
+  stats: Partial<Record<StatKey, [home: number, away: number]>>
+  /** Yellow cards, without a second one that led to a red. */
+  yellows: [home: number, away: number] | null
+  reds: [home: number, away: number] | null
+  /** Scorelines as the goals went in. */
+  run: [home: number, away: number][] | null
+  /** One entry per goal, assist or card. Own goals have no scorer. */
+  scorers: Record<'home' | 'away', string[]>
+  assists: Record<'home' | 'away', string[]>
+  booked: Record<'home' | 'away', string[]>
 }
 /** By match id. The kickoff tells two meetings of the same teams apart. */
 export type LiveScores = Record<string, LiveScore & { kickoff: string }>

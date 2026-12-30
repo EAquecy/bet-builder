@@ -16,6 +16,7 @@ import { useApp } from '../app-state'
 import { Badge, Button, Chance, Notice, Segmented, bandFill, cx } from '../ui'
 import { Odds, box } from './match-card'
 import { Skeleton } from './match-center'
+import { StandingLine } from './standing'
 import { usePlaying, useSlate, type SavedCard, type SlateRow } from './use-slate'
 
 export function ReadyBuilders({ saved }: { saved: SavedCard[] }) {
@@ -170,7 +171,8 @@ function PickRow({ pick: x, row, tz, price, isNew, on, toggle }: { pick: SingleP
           <span className="mb-0.5 block text-xs text-mute"><GameLine row={row} tz={tz} /></span>
           <span className="block font-medium">{x.label}</span>
           {means && <span className="mt-0.5 block text-xs text-mute">{means}</span>}
-          {isNew && <span className="mt-0.5 block text-xs font-semibold text-pos">New since the real lineups came out</span>}
+          <StandingLine match={row.match} id={x.id} />
+          {isNew && row.match.status === 'scheduled' && <span className="mt-0.5 block text-xs font-semibold text-pos">New since the real lineups came out</span>}
         </span>
         <Chance p={x.p} />
         <Odds price={price} className="w-12 text-right font-semibold" />

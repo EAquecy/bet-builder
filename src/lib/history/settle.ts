@@ -4,9 +4,9 @@ import type { BsdEvent, BsdFinal } from '../data/public/bsd'
 import { clubName } from '../data/public/clubs'
 import { PLAYER_LINES, type PlayerRow } from '../data/public/players'
 import { number, pair, parseCsv } from '../data/public/records'
-import { STATS } from '../data/public/team-stats'
 import { analyse } from '../model/analyse'
-import { countModel, buildLegs, runsOf, type Leg } from '../model/markets'
+import { runsOf, type Leg } from '../model/markets'
+import { allLegs } from '../model/standing'
 import type { ConfirmedDay, FinalScore, Mark, MatchResult, Pair, PlayerLine, SavedMatch } from './types'
 
 const round = (x: number) => Math.round(x * 1e4) / 1e4
@@ -130,13 +130,8 @@ export function findFinal(saved: SavedMatch, rows: readonly FinalRow[]): FinalSc
   return { ...(run ? { run } : {}), ...(yellows.length ? { yellows } : {}), ft: own[0]!.ft, ht: first((r) => r.ht), xg: first((r) => r.xg), reds, stats: Object.assign({}, ...own.map((r) => r.stats).reverse()) }
 }
 
-const ORDINARY = { home: 5, away: 5, spread: 1.5, average: { home: 5, away: 5 } }
-
 /** Every pick the model could have made for this match, to look up how a saved one is decided. */
-export function legsFor(m: SavedMatch): Leg[] {
-  const counts = Object.fromEntries(STATS.map((k) => [k, countModel(m.stats[k] ?? ORDINARY)]))
-  return buildLegs({ home: m.home, away: m.away, states: [[0, 0, 0, 0, 1]], market: null, counts, marketCorners: null, odds: null })
-}
+export const legsFor = (m: SavedMatch): Leg[] => allLegs(m.home, m.away, m.stats)
 
 function decide(leg: Leg, final: FinalScore): Mark {
   if (leg.kind === 'player') return null

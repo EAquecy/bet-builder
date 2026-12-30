@@ -62,6 +62,12 @@ A regular starter (three of the last five league matches) who is left out counts
 
 The slips on `/bet-builder` follow every update, in each color, even when other games in the league have started. A game's pick is fixed at its own kickoff, and changed picks are labeled as new.
 
+### Live standing of each pick
+
+While a match is on, every pick on a card and on a slip shows where it stands: "Came in" or "Missed" once nothing can change it, otherwise "On track" or "Not yet", with the figure so far (`src/lib/model/standing.ts`). `/api/live` adds goals, corners, shots, shots on target, offsides, cards and scorers to the scores. A count that Bzzoiro leaves empty on both sides means none yet; on 14 matches in play this agreed with its list of cards every time. One player's shots and fouls are not reported during a match, so those picks say "No live count" unless the player scores, which is also a shot on target.
+
+All viewers share one copy, and matches are only read while someone has the page open. Each read takes two requests per match, so the refresh slows from every minute on days with up to 17 matches to every three minutes at 50. That keeps it near 4,000 of the 7,500 free requests a day. None of this marks a pick: Prediction History uses the final figures.
+
 ### Bzzoiro Sports Data
 
 With `BSD_API_KEY` set, the app also uses [Bzzoiro Sports Data](https://sports.bzzoiro.com) for eight leagues, all but the Cymru Premier. `src/lib/data/public/bsd.ts` reads it.

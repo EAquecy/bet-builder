@@ -13,6 +13,7 @@ import { onSportyBet } from '@/lib/sportybet'
 import { Badge, Chance, Modal, Tip, cx } from '../ui'
 import { Shirt } from '../kit'
 import { LineupsView, notStarting } from './lineups'
+import { LiveSummary, StandingLine } from './standing'
 import type { SavedCard } from './use-slate'
 
 const STATUS = { scheduled: null, started: 'In play', finished: 'Finished', postponed: 'Postponed' } as const
@@ -80,7 +81,7 @@ function Picks({ match, analysis, ticked, onTick }: { match: Match; analysis: An
               <div className={cx('flex min-h-8 items-stretch rounded-lg text-sm leading-tight', on ? 'bg-pos/10' : 'hover:bg-canvas')}>
                 <label htmlFor={`${id}${line.id}`} className="flex min-w-0 cursor-pointer items-center gap-2.5 py-1 pl-2.5">
                   <input id={`${id}${line.id}`} type="checkbox" className={box} checked={on} onChange={() => onTick(on ? ticked.filter((x) => x !== line.id) : [...ticked, line.id])} />
-                  <span className={cx('min-w-0 font-medium', line.label.length + (line.note ? line.note.length + 3 : 0) > 26 && 'text-[0.8125rem] tracking-tight')}>{line.label}{line.note && <span className="font-normal text-mute"> ({line.note})</span>}{benched(match, line.id) && <span className="block text-xs font-semibold text-neg">Not in the starting lineup</span>}</span>
+                  <span className={cx('min-w-0 font-medium', line.label.length + (line.note ? line.note.length + 3 : 0) > 26 && 'text-[0.8125rem] tracking-tight')}>{line.label}{line.note && <span className="font-normal text-mute"> ({line.note})</span>}{benched(match, line.id) && <span className="block text-xs font-semibold text-neg">Not in the starting lineup</span>}<StandingLine match={match} id={line.id} /></span>
                 </label>
                 <Where id={line.id} label={line.label} why={line.why} match={match} />
                 <label htmlFor={`${id}${line.id}`} className="flex flex-1 cursor-pointer items-center justify-end gap-1 py-1 pr-2.5">
@@ -209,7 +210,7 @@ export function MatchCard({ match, analysis, saved, tz, onOpen, ticked, onTick }
           </Tip>
         </span>
       </div>
-      <Basis match={match} saved={saved} tz={tz} />
+      {match.live?.detail ? <LiveSummary match={match} ids={analysis.card.map((c) => c.id)} /> : <Basis match={match} saved={saved} tz={tz} />}
       <Picks match={match} analysis={analysis} ticked={ticked} onTick={onTick} />
       <LineupsRow match={match} />
       <Slip analysis={analysis} ticked={ticked} onTick={onTick}>
