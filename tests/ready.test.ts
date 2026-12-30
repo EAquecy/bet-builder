@@ -9,6 +9,11 @@ describe('league slip', () => {
     expect(singlePick(card, 'Hull', 'Leeds')?.path).toEqual(['Corners - Over/Under', 'Over 7.5'])
     expect(singlePick([], 'Hull', 'Leeds')).toBeNull()
   })
+  it('takes only bets of one color when asked', () => {
+    const card = [pick('result:Hull or draw', 0.7), pick('corners:Corners o7.5', 0.82), pick('goals:o1.5', 0.8), pick('goals:o0.5', 0.854)]
+    const label = (color: 'green' | 'light' | 'amber') => singlePick(card, 'Hull', 'Leeds', color)?.label ?? null
+    expect([label('green'), label('light'), label('amber')]).toEqual([null, 'goals:o0.5', 'result:Hull or draw'])
+  })
   it('stays until every game has been played', () => {
     expect(slipStays(['finished', 'started'])).toBe(true)
     expect(slipStays(['finished', 'scheduled'])).toBe(true)

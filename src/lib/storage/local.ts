@@ -3,8 +3,8 @@ import type { JournalEntry, Repositories, Settings, SlipMarks } from './types'
 const JOURNAL = 'pitchquant:journal:v1'
 const CODES = 'pitchquant:codes:v1'
 const SLIPS = 'pitchquant:slips:v1'
-/** Slips are made anew each day, so only the latest are kept. */
-const SLIPS_KEPT = 30
+/** Slips are made anew each day, one per league and color, so only the latest are kept. */
+const SLIPS_KEPT = 120
 const SETTINGS = 'pitchquant:settings:v1'
 
 function read<T>(key: string, fallback: T): T {

@@ -4,14 +4,15 @@ import { Check, Copy } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { kickoffTime, shiftDate, slateTitle } from '@/lib/data/dates'
+import type { Band } from '@/lib/bands'
 import { LEAGUES } from '@/lib/data/types'
 import { pct } from '@/lib/format'
 import { meaning } from '@/lib/model/meaning'
-import { priceCard, type Price } from '@/lib/model/price-card'
+import { priceCard, type Price, type Total } from '@/lib/model/price-card'
 import { singlePick, slipStays, slipTotal, type SinglePick } from '@/lib/model/ready'
 import { repositories, type SlipMarks } from '@/lib/storage'
 import { useApp } from '../app-state'
-import { Badge, Button, Chance, Notice, Segmented, cx } from '../ui'
+import { Badge, Button, Chance, Notice, Segmented, bandFill, cx } from '../ui'
 import { Odds, box } from './match-card'
 import { Skeleton } from './match-center'
 import { usePlaying, useSlate, type SavedCard, type SlateRow } from './use-slate'
@@ -21,10 +22,16 @@ export function ReadyBuilders({ saved }: { saved: SavedCard[] }) {
   return ready ? <Builders saved={saved} /> : <Skeleton />
 }
 
+type Color = Band | 'any'
+const COLORS = [{ value: 'green', name: 'Deep green', range: '86% and up' }, { value: 'light', name: 'Light green', range: '76 to 85%' }, { value: 'amber', name: 'Amber', range: '66 to 75%' }, { value: 'any', name: 'Mix', range: null }] as const satisfies readonly { value: Color; name: string; range: string | null }[]
+type Choice = (typeof COLORS)[number]
+
 function Builders({ saved }: { saved: SavedCard[] }) {
   const { timezone, league } = useApp()
   const [when, setWhen] = useState<'today' | 'tomorrow'>('today')
   const tomorrow = when === 'tomorrow'
+  const [color, setColor] = useState<Choice['value']>('green')
+  const choice = COLORS.find((c) => c.value === color)!
   const { today, rows, data, error, retry } = useSlate(saved, tomorrow)
   usePlaying(rows)
   // Only leagues with a match that day get a heading.
@@ -32,13 +39,17 @@ function Builders({ saved }: { saved: SavedCard[] }) {
   return (
     <>
       <h1 className="text-3xl font-extrabold">Bet Builder — {slateTitle(shiftDate(today, tomorrow ? 1 : 0))}</h1>
-      <p className="mt-1 mb-4 max-w-prose text-sm text-mute">One long slip per league, with the single likeliest pick from every game. It stays here until all its games have been played. Untick any you don’t want: the more you keep, the less likely they are to all land. Odds with ~ are our estimates, not SportyBet’s prices.</p>
+      <p className="mt-1 mb-4 max-w-prose text-sm text-mute">One slip per league and color, with the single likeliest pick of that color from each game’s card. A slip stays here until all the league’s games have been played. Untick any you don’t want: the more you keep, the less likely they are to all land. Odds with ~ are our estimates, not SportyBet’s prices.</p>
       <div className="mb-5"><Segmented label="Day" value={when} onChange={setWhen} options={[{ value: 'today', label: 'Today' }, { value: 'tomorrow', label: 'Tomorrow' }]} /></div>
+      <div className="mb-5">
+        <Segmented label="Color" value={color} onChange={setColor} options={COLORS.map((c) => ({ value: c.value, label: <>{c.value !== 'any' && <span className={cx('size-3 shrink-0 rounded-[3px] ring-1 ring-white/60', bandFill[c.value])} aria-hidden />}{c.name}</> }))} />
+        <p className="mt-1.5 text-sm text-mute">{choice.range ? `Picks with a chance of ${choice.range}.` : 'The likeliest pick from every game, whatever its color.'} Player picks are left out, because they only count if the player starts.</p>
+      </div>
       {tomorrow && rows.length > 0 && <div className="mb-5"><Notice tone="warn" title="Early picks">Tomorrow’s injuries, lineups and odds are not final, so these picks can change in the morning.</Notice></div>}
       {data?.mode === 'sample' && <div className="mb-5"><Notice tone="warn" title="Sample data">These matches and prices are invented. Do not use them to bet.</Notice></div>}
       {error ? (
         <Notice tone="neg" title="The matches could not be loaded"><p>{error}</p><Button className="mt-3" onClick={retry}>Try again</Button></Notice>
-      ) : !data ? <Skeleton /> : groups.length ? groups.map((g) => <League key={`${g.id}${when}`} slipId={`slip:${g.id}:${shiftDate(today, tomorrow ? 1 : 0)}`} name={g.name} rows={g.rows} tz={timezone} />) : (
+      ) : !data ? <Skeleton /> : groups.length ? groups.map((g) => <League key={`${g.id}${when}${color}`} choice={choice} slipId={`slip:${g.id}:${shiftDate(today, tomorrow ? 1 : 0)}${color === 'any' ? '' : `:${color}`}`} name={g.name} rows={g.rows} tz={timezone} />) : (
         <p className="rounded-2xl border border-line bg-surface px-5 py-14 text-center font-medium">{league === 'all' ? `No matches ${when} in the leagues we cover` : `No matches ${when} in this league`}</p>
       )}
     </>
@@ -47,14 +58,23 @@ function Builders({ saved }: { saved: SavedCard[] }) {
 
 const vs = ({ match }: SlateRow) => `${match.home.short} v ${match.away.short}`
 
-function League({ slipId, name, rows, tz }: { slipId: string; name: string; rows: SlateRow[]; tz: string }) {
-  const onSlip = rows.filter((r) => Date.parse(r.match.kickoff) >= FIRST_SLIPS)
+function League({ choice, slipId, name, rows, tz }: { choice: Choice; slipId: string; name: string; rows: SlateRow[]; tz: string }) {
+  const onSlip = useMemo(() => rows.filter((r) => Date.parse(r.match.kickoff) >= FIRST_SLIPS), [rows])
   const before = rows.filter((r) => !onSlip.includes(r))
   const show = slipStays(onSlip.map((r) => r.match.status))
+  const games = useMemo(() => onSlip.flatMap((row): Game[] => {
+    const { match, analysis } = row
+    const pick = singlePick(analysis.card, match.home.short, match.away.short, choice.value === 'any' ? null : choice.value)
+    if (!pick) return []
+    const { prices, total } = priceCard(analysis, [pick])
+    return [{ row, pick, price: prices[0]!, total: total([pick.id]), key: `${match.id}|${pick.id}` }]
+  }), [onSlip, choice])
+  const without = onSlip.filter((r) => !games.some((g) => g.row === r))
   return (
     <section className="mb-8">
       <h2 className="mb-3 text-2xl font-bold">{name}</h2>
-      {show ? <Slip key={slipId} id={slipId} name={name} rows={onSlip} tz={tz} /> : <p className="text-sm text-mute">All games have been played. Their picks are in <Link href="/history" className="font-semibold text-ink underline">Prediction History</Link>.</p>}
+      {show ? games.length > 0 && <Slip key={slipId} id={slipId} title={`${name} bet slip${choice.value === 'any' ? '' : `, ${choice.name.toLowerCase()}`}`} games={games} tz={tz} /> : <p className="text-sm text-mute">All games have been played. Their picks are in <Link href="/history" className="font-semibold text-ink underline">Prediction History</Link>.</p>}
+      {show && without.length > 0 && <p className={cx('max-w-2xl text-sm text-mute', games.length > 0 && 'mt-3')}>{games.length ? `No ${choice.name.toLowerCase()} pick in: ${without.map(vs).join(', ')}.` : `No game here has ${choice.value === 'amber' ? 'an' : 'a'} ${choice.name.toLowerCase()} pick.`}</p>}
       {show && before.length > 0 && <p className="mt-3 text-sm text-mute">Kicked off before this slip was made: {before.map(vs).join(', ')}.</p>}
     </section>
   )
@@ -69,8 +89,10 @@ const SPORTYBET = 'https://www.sportybet.com/gh/'
 const toggled = (off: string[], id: string) => (off.includes(id) ? off.filter((x) => x !== id) : [...off, id])
 const pickLine = (row: SlateRow, x: SinglePick) => `${vs(row)}\n${x.label}: ${x.path.join(' › ')}`
 
-/** One long slip for a league: the likeliest pick from each game. It stays whole until every game has been played. */
-function Slip({ id, name, rows, tz }: { id: string; name: string; rows: SlateRow[]; tz: string }) {
+interface Game { row: SlateRow; pick: SinglePick; price: Price; total: Total | null; key: string }
+
+/** One long slip for a league. It stays whole until every game has been played. */
+function Slip({ id, title, games, tz }: { id: string; title: string; games: Game[]; tz: string }) {
   const [{ off, added }, setMarks] = useState<SlipMarks>({ off: [], added: [] })
   const [adding, setAdding] = useState(false)
   // Phones often reload the page after a visit to another app, so ticks are saved.
@@ -84,14 +106,6 @@ function Slip({ id, name, rows, tz }: { id: string; name: string; rows: SlateRow
     setMarks(next)
     repositories.slips.save(id, next).catch(console.error)
   }
-  const title = `${name} bet slip`
-  const games = useMemo(() => rows.flatMap((row) => {
-    const { match, analysis } = row
-    const pick = singlePick(analysis.card, match.home.short, match.away.short)
-    if (!pick) return []
-    const { prices, total } = priceCard(analysis, [pick])
-    return [{ row, pick, price: prices[0]!, total: total([pick.id]), key: `${match.id}|${pick.id}` }]
-  }), [rows])
   const kept = games.filter((g) => !off.includes(g.key))
   const totals = kept.map((g) => g.total)
   const total = totals.includes(null) ? null : slipTotal(totals.flatMap((t) => t ?? []))
@@ -137,7 +151,7 @@ function State({ row }: { row: SlateRow }) {
   return text && <Badge tone={row.match.status === 'started' ? 'warn' : 'plain'}>{text}</Badge>
 }
 
-const Game = ({ row, tz }: { row: SlateRow; tz: string }) => <>{vs(row)}, {kickoffTime(row.match.kickoff, tz)} <State row={row} /></>
+const GameLine = ({ row, tz }: { row: SlateRow; tz: string }) => <>{vs(row)}, {kickoffTime(row.match.kickoff, tz)} <State row={row} /></>
 
 /** Long slips go below 1%, where rounding would say 0%. */
 const chance = (p: number) => (p < 0.01 ? 'under 1%' : pct(p, 0))
@@ -149,7 +163,7 @@ function PickRow({ pick: x, row, tz, price, on, toggle }: { pick: SinglePick; ro
       <label className={cx('flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm leading-tight hover:bg-canvas', !on && 'opacity-60')}>
         <input type="checkbox" className={box} checked={on} onChange={toggle} />
         <span className="min-w-0 flex-1">
-          <span className="mb-0.5 block text-xs text-mute"><Game row={row} tz={tz} /></span>
+          <span className="mb-0.5 block text-xs text-mute"><GameLine row={row} tz={tz} /></span>
           <span className="block font-medium">{x.label}</span>
           {means && <span className="mt-0.5 block text-xs text-mute">{means}</span>}
         </span>
@@ -167,7 +181,7 @@ function StepRow({ pick: x, row, tz, done, toggle }: { pick: SinglePick; row: Sl
       <label className={cx('flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm leading-snug hover:bg-canvas', done && 'opacity-60')}>
         <input type="checkbox" className={cx(box, 'size-5')} checked={done} onChange={toggle} aria-label={`${x.label} added`} />
         <span className={cx('min-w-0 flex-1', done && 'line-through')}>
-          <span className="block font-semibold"><Game row={row} tz={tz} /></span>
+          <span className="block font-semibold"><GameLine row={row} tz={tz} /></span>
           <span className="block text-mute">{x.path.slice(0, -1).join(' › ')}</span>
           <span className="block text-base font-semibold">{x.path.at(-1)}</span>
         </span>
