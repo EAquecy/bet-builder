@@ -3,15 +3,14 @@
 import { X } from 'lucide-react'
 import { useRef, useState, type PointerEvent } from 'react'
 import { pct } from '@/lib/format'
-import type { Analysis } from '@/lib/model/analyse'
+import type { Analysis, CardPick } from '@/lib/model/analyse'
 import type { Match } from '@/lib/data/types'
 import type { Total } from '@/lib/model/price-card'
 import { slipTotal } from '@/lib/model/ready'
 import type { CirclePlace } from '@/lib/storage'
 import { useApp } from '../app-state'
 import { Button, Chance, Modal, cx } from '../ui'
-import { Odds } from '../odds'
-import { pricesOf } from './match-card'
+import { Odds, pricesOf } from './match-card'
 
 interface Props {
   rows: readonly { match: Match; analysis: Analysis }[]
@@ -20,11 +19,9 @@ interface Props {
   onClear: () => void
 }
 
-/** The ticked picks of one game. */
-export interface TickedGroup {
-  key: string
-  title: string
-  picks: readonly { id: string; label: string; p: number }[]
+interface Group {
+  match: Match
+  picks: CardPick[]
   total: Total | null
 }
 
@@ -86,19 +83,14 @@ function useDrag() {
   }
 }
 
-/** Total odds of every ticked football pick. */
+/** Total odds of every ticked pick across all matches. It stays on screen while scrolling, can be dragged out of the way, and lists the picks on a tap. */
 export function TotalCircle({ rows, ticked, onTick, onClear }: Props) {
-  const groups = rows.flatMap(({ match, analysis }): TickedGroup[] => {
-    const picks = analysis.card.filter((c) => ticked[match.id]?.includes(c.id))
-    return picks.length ? [{ key: match.id, title: `${match.home.short} vs ${match.away.short}`, picks, total: pricesOf(analysis).total(picks.map((c) => c.id)) }] : []
-  })
-  return <FloatingTotal groups={groups} onTick={onTick} onClear={onClear} />
-}
-
-/** Total odds of every ticked pick across all games. It stays on screen while scrolling, can be dragged out of the way, and lists the picks on a tap. */
-export function FloatingTotal({ groups, onTick, onClear }: { groups: readonly TickedGroup[]; onTick: (key: string, ids: string[]) => void; onClear: () => void }) {
   const [open, setOpen] = useState(false)
   const drag = useDrag()
+  const groups = rows.flatMap(({ match, analysis }): Group[] => {
+    const picks = analysis.card.filter((c) => ticked[match.id]?.includes(c.id))
+    return picks.length ? [{ match, picks, total: pricesOf(analysis).total(picks.map((c) => c.id)) }] : []
+  })
   const n = groups.reduce((a, g) => a + g.picks.length, 0)
   if (!n) return null
   const totals = groups.flatMap((g) => g.total ?? [])
@@ -118,10 +110,10 @@ export function FloatingTotal({ groups, onTick, onClear }: { groups: readonly Ti
       {open && (
         <Modal title="Your ticked picks" onClose={() => setOpen(false)}>
           <div className="grid gap-4">
-            {groups.map(({ key, title, picks, total }) => (
-              <section key={key}>
+            {groups.map(({ match, picks, total }) => (
+              <section key={match.id}>
                 <h3 className="flex items-baseline justify-between gap-3 text-sm font-semibold">
-                  <span>{title}</span>
+                  <span>{match.home.short} vs {match.away.short}</span>
                   {total ? <Odds price={total} /> : <span className="text-neg">cannot all land</span>}
                 </h3>
                 <ul className="mt-1 divide-y divide-line border-y border-line text-sm">
@@ -129,7 +121,7 @@ export function FloatingTotal({ groups, onTick, onClear }: { groups: readonly Ti
                     <li key={c.id} className="flex min-h-10 items-center justify-between gap-3">
                       <span className="flex-1">{c.label}</span>
                       <Chance p={c.p} />
-                      <button type="button" aria-label={`Remove ${c.label}`} onClick={() => onTick(key, picks.flatMap((x) => (x === c ? [] : x.id)))} className="grid size-10 shrink-0 place-items-center rounded text-mute hover:text-neg"><X size={16} aria-hidden /></button>
+                      <button type="button" aria-label={`Remove ${c.label}`} onClick={() => onTick(match.id, picks.flatMap((x) => (x === c ? [] : x.id)))} className="grid size-10 shrink-0 place-items-center rounded text-mute hover:text-neg"><X size={16} aria-hidden /></button>
                     </li>
                   ))}
                 </ul>

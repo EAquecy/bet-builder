@@ -1,9 +1,12 @@
 'use client'
 
+import { Check, Copy } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { kickoffTime, shiftDate, slateTitle } from '@/lib/data/dates'
+import type { Band } from '@/lib/bands'
 import { LEAGUES } from '@/lib/data/types'
+import { pct } from '@/lib/format'
 import { meaning } from '@/lib/model/meaning'
 import type { CardPick } from '@/lib/model/analyse'
 import { priceCard, type Price, type Total } from '@/lib/model/price-card'
@@ -11,8 +14,7 @@ import { singlePick, slipStays, slipTotal, type SinglePick } from '@/lib/model/r
 import { repositories, type SlipMarks } from '@/lib/storage'
 import { useApp } from '../app-state'
 import { Badge, Button, Chance, Notice, Segmented, bandFill, cx } from '../ui'
-import { Odds, box } from '../odds'
-import { Code, COLORS, CopyButton, chance, SPORTYBET, toggled, type Choice } from '../slip-parts'
+import { Odds, box } from './match-card'
 import { Skeleton } from './match-center'
 import { StandingLine } from './standing'
 import { usePlaying, useSlate, type SavedCard, type SlateRow } from './use-slate'
@@ -21,6 +23,10 @@ export function ReadyBuilders({ saved }: { saved: SavedCard[] }) {
   const { ready } = useApp()
   return ready ? <Builders saved={saved} /> : <Skeleton />
 }
+
+type Color = Band | 'any'
+const COLORS = [{ value: 'green', name: 'Deep green', range: '86% and up' }, { value: 'light', name: 'Light green', range: '76 to 85%' }, { value: 'amber', name: 'Amber', range: '66 to 75%' }, { value: 'any', name: 'Mix', range: null }] as const satisfies readonly { value: Color; name: string; range: string | null }[]
+type Choice = (typeof COLORS)[number]
 
 function Builders({ saved }: { saved: SavedCard[] }) {
   const { timezone, league } = useApp()
@@ -82,6 +88,10 @@ function League({ choice, slipId, name, rows, tz }: { choice: Choice; slipId: st
 /** The slips were first published at this time. Earlier games were never on one, so they are not added afterwards. */
 const FIRST_SLIPS = Date.parse('2026-12-26T13:03:00Z')
 
+/** SportyBet Ghana's front page. No address opens a slip with picks in it, short of a booking code. */
+const SPORTYBET = 'https://www.sportybet.com/gh/'
+
+const toggled = (off: string[], id: string) => (off.includes(id) ? off.filter((x) => x !== id) : [...off, id])
 const pickLine = (row: SlateRow, x: SinglePick) => `${vs(row)}\n${x.label}: ${x.path.join(' › ')}`
 
 interface Game { row: SlateRow; pick: SinglePick; price: Price; total: Total | null; key: string; isNew: boolean }
@@ -148,6 +158,9 @@ function State({ row }: { row: SlateRow }) {
 
 const GameLine = ({ row, tz }: { row: SlateRow; tz: string }) => <>{vs(row)}, {kickoffTime(row.match.kickoff, tz)} <State row={row} /></>
 
+/** Long slips go below 1%, where rounding would say 0%. */
+const chance = (p: number) => (p < 0.01 ? 'under 1%' : pct(p, 0))
+
 function PickRow({ pick: x, row, tz, price, isNew, on, toggle }: { pick: SinglePick; row: SlateRow; tz: string; price: Price; isNew: boolean; on: boolean; toggle: () => void }) {
   const means = meaning(x.id, x.label)
   return (
@@ -181,5 +194,41 @@ function StepRow({ pick: x, row, tz, done, toggle }: { pick: SinglePick; row: Sl
         </span>
       </label>
     </li>
+  )
+}
+
+function CopyButton({ label, text, disabled }: { label: string; text: string; disabled?: boolean }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
+    }
+  }
+  return <button type="button" onClick={copy} disabled={disabled} className="flex shrink-0 items-center gap-1.5 py-1 font-semibold text-pos hover:underline disabled:opacity-50">{copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}<span aria-live="polite">{copied ? 'Copied' : label}</span></button>
+}
+
+/** Keeps the booking code the user got from SportyBet for a league’s slip. The app never makes one up. */
+function Code({ id }: { id: string }) {
+  const [code, setCode] = useState('')
+  useEffect(() => {
+    repositories.codes.list().then((all) => setCode(all[id] ?? '')).catch(console.error)
+  }, [id])
+  const change = (text: string) => {
+    const next = text.toUpperCase().replace(/[^A-Z0-9]/g, '')
+    setCode(next)
+    repositories.codes.save(id, next).catch(console.error)
+  }
+  return (
+    <div className="flex min-h-11 items-center gap-3 border-t border-line px-4 py-1.5 text-sm">
+      <label className="flex min-w-0 flex-1 items-center gap-2">
+        <span className="shrink-0 text-mute">SportyBet code</span>
+        <input value={code} onChange={(e) => change(e.target.value)} placeholder="Paste yours" autoComplete="off" spellCheck={false} className="num w-full min-w-0 rounded-md border border-line bg-canvas px-2 py-1 font-semibold placeholder:font-normal placeholder:text-mute" />
+      </label>
+      {code && <CopyButton label="Copy code" text={code} />}
+    </div>
   )
 }

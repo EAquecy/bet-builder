@@ -5,12 +5,11 @@ import { useId, useState, type ReactNode } from 'react'
 import { kickoffTime } from '@/lib/data/dates'
 import { leagueName, type Match } from '@/lib/data/types'
 import { timesUsual, type Analysis } from '@/lib/model/analyse'
-import { priceCard, type CardPrices } from '@/lib/model/price-card'
+import { priceCard, type CardPrices, type Price } from '@/lib/model/price-card'
 import { matchKits } from '@/lib/kits'
 import { pct } from '@/lib/format'
 import { meaning } from '@/lib/model/meaning'
 import { onSportyBet } from '@/lib/sportybet'
-import { Odds, box } from '../odds'
 import { Badge, Chance, Modal, Tip, cx } from '../ui'
 import { Shirt } from '../kit'
 import { LineupsView, notStarting } from './lineups'
@@ -19,6 +18,13 @@ import type { SavedCard } from './use-slate'
 
 const STATUS = { scheduled: null, started: 'In play', finished: 'Finished', postponed: 'Postponed' } as const
 
+const oddsText = ({ odds, estimated }: Price) => `${estimated ? '~' : ''}${odds >= 100 ? odds.toFixed(0) : odds.toFixed(2)}`
+
+export function Odds({ price, className }: { price: Price; className?: string }) {
+  return <span className={cx('num', className)} title={price.estimated ? 'Our estimate' : 'Best bookmaker price found'}><span className="sr-only">{price.estimated ? 'Estimated odds ' : 'Bookmaker odds '}</span>{oddsText(price)}</span>
+}
+
+export const box = 'size-4 shrink-0 accent-pos'
 /** The result, total goals, a side's goals and corners, which most people look for first. The rest open on request, which keeps a full Saturday short enough to scan. */
 const FIRST = 4
 

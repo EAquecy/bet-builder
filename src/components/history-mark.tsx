@@ -3,8 +3,8 @@ import type { Mark } from '@/lib/history/types'
 import { cx } from './ui'
 
 const MARKS = {
-  right: { icon: Check, text: 'Right', className: 'bg-pos text-surface' },
-  wrong: { icon: X, text: 'Wrong', className: 'bg-neg text-surface' },
+  right: { icon: Check, text: 'Right', className: 'bg-pos text-white' },
+  wrong: { icon: X, text: 'Wrong', className: 'bg-neg text-white' },
   void: { icon: Minus, text: 'Did not count', className: 'bg-raised text-mute' },
   open: { icon: Clock, text: 'No answer yet', className: 'bg-raised text-mute' },
 } as const

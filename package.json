@@ -13,7 +13,6 @@
     "lint": "eslint .",
     "test": "vitest run",
     "predictions": "PITCHQUANT_SCRIPT=1 NODE_USE_ENV_PROXY=1 tsx --conditions=react-server scripts/predictions.ts",
-    "sports": "PITCHQUANT_SCRIPT=1 NODE_USE_ENV_PROXY=1 tsx --conditions=react-server scripts/sports.ts",
     "sportybet": "PITCHQUANT_SCRIPT=1 NODE_USE_ENV_PROXY=1 tsx --conditions=react-server scripts/sportybet-list.ts"
   },
   "dependencies": {

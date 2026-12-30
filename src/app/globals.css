@@ -19,8 +19,6 @@
   --color-band-orange: #f2690d;
   --color-band-red: #c42525;
   --color-info: #1462c4;
-  /* Links and controls. The same as pos in football, where both are green. */
-  --color-accent: #0a7a39;
   --color-sun: #ffd21f;
   --color-night: #0d3b22;
   --font-sans: 'Inter Variable', system-ui, sans-serif;
@@ -39,7 +37,7 @@
   /* Keeps absolutely positioned hidden labels inside their scroll area. */
   :has(> table) { position: relative; }
   dialog::backdrop { background: rgb(5 34 18 / 0.7); }
-  input[type='range'] { accent-color: var(--color-accent); }
+  input[type='range'] { accent-color: var(--color-pos); }
 }
 
 /* Text and controls that sit straight on the grass. White cards inside go back to the normal colors. */
@@ -54,7 +52,6 @@
     --color-faint: #eaf8e8;
     --color-info: #ffd21f;
     --color-pos: #ffd21f;
-    --color-accent: #ffd21f;
     color: var(--color-ink);
   }
   .on-grass :is(.bg-surface, dialog, [popover]), dialog, [popover] {
@@ -67,85 +64,9 @@
     --color-faint: #5d7065;
     --color-info: #1462c4;
     --color-pos: #0a7a39;
-    --color-accent: #0a7a39;
     color: var(--color-ink);
   }
   .grass { background: repeating-linear-gradient(90deg, #237a3b 0 90px, #2a8443 90px 180px); }
-
-  /* NBA: a night game. Dark cards on a walnut floor, with the orange of the ball. */
-  [data-sport='nba'] {
-    color-scheme: dark;
-    --color-night: #121118;
-    --color-sun: #ff9a3c;
-    --color-surface: #1e1c27;
-    --color-warn: #ffc069;
-    --color-neg: #ff8177;
-  }
-  [data-sport='nba'].on-grass, [data-sport='nba'] .on-grass {
-    --color-canvas: #2b1a10;
-    --color-raised: #2b1a10;
-    --color-line: rgb(255 255 255 / 0.2);
-    --color-edge: rgb(255 255 255 / 0.4);
-    --color-ink: #ffffff;
-    --color-mute: #eee3d8;
-    --color-faint: #eee3d8;
-    --color-info: #ff9a3c;
-    --color-pos: #ff9a3c;
-    --color-accent: #ff9a3c;
-    color: var(--color-ink);
-  }
-  [data-sport='nba'] :is(.bg-surface, dialog, [popover]) {
-    --color-canvas: #16151d;
-    --color-raised: #2b2837;
-    --color-line: #363243;
-    --color-edge: #6a6480;
-    --color-ink: #f8f5f0;
-    --color-mute: #c8c2d4;
-    --color-faint: #b1aac0;
-    --color-info: #7db6ff;
-    --color-pos: #4fd68a;
-    --color-accent: #ff9a3c;
-    color: var(--color-ink);
-  }
-  [data-sport='nba'] .grass { background: repeating-linear-gradient(90deg, rgb(0 0 0 / 0.28) 0 2px, transparent 2px 64px), repeating-linear-gradient(90deg, #5b3519 0 64px, #633b1d 64px 128px, #56311a 128px 192px); }
-
-  /* Tennis: a blue hard court with white lines and the yellow of the ball. */
-  [data-sport='tennis'] {
-    --color-night: #0b2148;
-    --color-sun: #d9f22e;
-    --color-pos: #0a7a39;
-  }
-  [data-sport='tennis'].on-grass, [data-sport='tennis'] .on-grass {
-    --color-canvas: #143a75;
-    --color-raised: #143a75;
-    --color-line: rgb(255 255 255 / 0.35);
-    --color-edge: rgb(255 255 255 / 0.55);
-    --color-ink: #ffffff;
-    --color-mute: #e6effc;
-    --color-faint: #e6effc;
-    --color-info: #d9f22e;
-    --color-pos: #d9f22e;
-    --color-accent: #d9f22e;
-    color: var(--color-ink);
-  }
-  [data-sport='tennis'] :is(.bg-surface, dialog, [popover]) {
-    --color-canvas: #eff5fd;
-    --color-raised: #e0ebfa;
-    --color-line: #d3e0f2;
-    --color-edge: #9db5d6;
-    --color-ink: #0c1f3f;
-    --color-mute: #45587a;
-    --color-faint: #566a8c;
-    --color-info: #1462c4;
-    --color-pos: #0a7a39;
-    --color-accent: #1257b0;
-    color: var(--color-ink);
-  }
-  [data-sport='tennis'] .grass { background: #2563ad; }
-  [data-sport='nba'] dialog::backdrop { background: rgb(10 8 14 / 0.75); }
-  [data-sport='tennis'] dialog::backdrop { background: rgb(8 24 54 / 0.7); }
-  body:has([data-sport='nba']) { background: #5b3519; }
-  body:has([data-sport='tennis']) { background: #2563ad; }
 }
 
 @utility num {

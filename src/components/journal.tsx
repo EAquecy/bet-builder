@@ -8,7 +8,6 @@ import { sampleJournal } from '@/lib/data/sample/journal'
 import { money, pct, points, shortDate } from '@/lib/format'
 import { CRITICAL_VALUES, cumulative, priceRatio, probabilityShift, profit, requiredSample, trackRecord, type BetResult, type TrackRecord } from '@/lib/quant/clv'
 import type { JournalEntry } from '@/lib/storage'
-import { SPORTS, type Sport } from '@/lib/sports/config'
 import { useApp } from './app-state'
 import { COLORS, SERIES, TooltipBox, axis } from './chart'
 import { PositionDialog } from './position-dialog'
@@ -119,14 +118,12 @@ function Significance({ record }: { record: TrackRecord }) {
   )
 }
 
-export function Journal({ sport = 'football' }: { sport?: Sport }) {
-  const { ready, journal: all, removeEntry, settings, updateSettings, timezone } = useApp()
+export function Journal() {
+  const { ready, journal, removeEntry, settings, updateSettings, timezone } = useApp()
   const [editing, setEditing] = useState<Partial<JournalEntry> | null>(null)
   const [deleting, setDeleting] = useState<JournalEntry | null>(null)
   const today = dateIn(timezone)
-  const journal = useMemo(() => all.filter((e) => (e.sport ?? 'football') === sport), [all, sport])
-  const isSample = sport === 'football' && journal.length === 0
-  const fresh = { date: today, ...(sport !== 'football' && { sport }) }
+  const isSample = journal.length === 0
   const entries = useMemo(() => (isSample ? sampleJournal(today) : [...journal].sort((a, b) => a.date.localeCompare(b.date))), [isSample, journal, today])
   const record = useMemo(() => trackRecord(entries), [entries])
   const { currency } = settings
@@ -139,12 +136,12 @@ export function Journal({ sport = 'football' }: { sport?: Sport }) {
           <select aria-label="Currency" className="field w-24" value={currency} onChange={(e) => updateSettings({ currency: e.target.value })}>
             {CURRENCIES.map((c) => <option key={c} value={c}>{c.trim()}</option>)}
           </select>
-          <Button variant="primary" onClick={() => setEditing(fresh)}><Plus size={16} />Log position</Button>
+          <Button variant="primary" onClick={() => setEditing({ date: today })}><Plus size={16} />Log position</Button>
         </div>
       }>
-        {sport === 'football' ? 'Track the price you took against the price at kickoff.' : `Your ${SPORTS.find((s) => s.id === sport)!.name} positions. Track the price you took against the last price before the start.`}
+        Track the price you took against the price at kickoff.
       </PageTitle>
-      {entries.length === 0 ? <div className="rounded-2xl border border-line bg-surface px-5 py-14 text-center font-medium">No positions yet. Log your first one with the button above.</div> : <div className="space-y-5">
+      <div className="space-y-5">
         {isSample && <Notice tone="warn" title="Sample positions">These entries are invented and disappear when you log your first position.</Notice>}
         <Panel>
           <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
@@ -198,7 +195,7 @@ export function Journal({ sport = 'football' }: { sport?: Sport }) {
             </table>
           </div>
         </Panel>
-      </div>}
+      </div>
       {editing && <PositionDialog initial={editing} onClose={() => setEditing(null)} />}
       {deleting && (
         <Modal title="Delete this position?" onClose={() => setDeleting(null)}>
