@@ -16,7 +16,7 @@ export function StandingLine({ match, id }: { match: Match; id: string }) {
   return (
     <span className={cx('mt-0.5 flex items-center gap-1 text-xs tracking-normal', className)}>
       {Icon && <Icon size={13} strokeWidth={3} className="shrink-0" aria-hidden />}
-      <span>{says}{says && at.text && ': '}{at.text && <span className="num">{at.text}</span>}</span>
+      <span>{says}{says && at.text && ': '}{at.text}</span>
     </span>
   )
 }
