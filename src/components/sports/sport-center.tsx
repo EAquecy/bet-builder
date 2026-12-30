@@ -93,7 +93,7 @@ function Slate({ sport, days }: { sport: OtherSport; days: OpenDay[] }) {
       {shown.length > 0 && view === 'cards' && <HowTo sport={sport} />}
       {shown.length === 0 ? (
         <div className="rounded-2xl border border-line bg-surface px-5 py-14 text-center">
-          <p className="font-medium">{rows.length ? (valueOnly ? 'No good value here right now' : `No ${words.games} fit these filters`) : moved ? `All ${words.games} have finished` : sport === 'nba' ? 'No NBA games tonight' : 'No ATP or WTA matches today'}</p>
+          <p className="font-medium">{rows.length ? (valueOnly ? 'No good value here right now' : `No ${words.games} fit these filters`) : moved ? `All ${words.games} have finished` : sport === 'nba' ? 'No picks for tonight' : 'No picks for today'}</p>
           {rows.length > 0 ? <Button className="mt-4" onClick={() => { setEdge('all'); setGroup('all'); setRest('all') }}>Clear filters</Button>
             : later && <p className="mt-1 text-sm text-mute">Next up: {later.games.length} {later.games.length === 1 ? words.game : words.games} on {slateTitle(later.date)}. See them in <Link href={`/${sport}/bet-builder`} className="font-semibold text-ink underline">Bet Builder</Link>.</p>}
         </div>

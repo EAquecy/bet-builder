@@ -1,13 +1,14 @@
 'use client'
 
 import { ChartColumn, History, Layers, LayoutGrid, NotebookPen, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { APP_NAME } from '@/lib/brand'
 import { LEAGUES } from '@/lib/data/types'
 import { useApp, type LeagueFilter } from './app-state'
-import { SPORTS, sportOf, type Sport } from '@/lib/sports/config'
+import { SPORTS, sportOf } from '@/lib/sports/config'
 import { SportSwitch } from './sport-switch'
 import { cx } from './ui'
 
@@ -27,17 +28,11 @@ const FOOTBALL_SOURCES = [
 ] as const
 const OTHER_SOURCES = [FOOTBALL_SOURCES[2]]
 
-/** The mark in each sport: a pitch, a ball and a court. */
-const MARKS: Record<Sport, ReactNode> = {
-  football: <><rect x="1" y="1" width="26" height="26" rx="5" fill="#2a8443" stroke="#fff" strokeWidth="1.5" /><path d="M14 1v26M14 9.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9" fill="none" stroke="#fff" strokeWidth="2" /></>,
-  nba: <><circle cx="14" cy="14" r="13" fill="#ee7a1c" /><path d="M14 1v26M1 14h26M5 4.6c5 5 5 13.800 0 18.800M23 4.600c-5 5-5 13.800 0 18.800" fill="none" stroke="#121118" strokeWidth="1.700" /></>,
-  tennis: <><rect x="1" y="1" width="26" height="26" rx="5" fill="#2f74c9" stroke="#fff" strokeWidth="1.5" /><path d="M7 1v26M21 1v26M7 9h14M7 19h14M14 9v10" fill="none" stroke="#fff" strokeWidth="1.500" /><path d="M1 14h26" stroke="#d9f22e" strokeWidth="2" /></>,
-}
-
-function Logo({ compact, sport }: { compact?: boolean; sport: Sport }) {
+/** Three balls and a stem make the T. The picture is the browser tab’s icon too. */
+function Logo({ compact }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
-      <svg viewBox="0 0 28 28" className="size-7 shrink-0" aria-hidden>{MARKS[sport]}</svg>
+      <Image src="/icon.svg" alt="" width={32} height={32} unoptimized className="size-8 shrink-0" />
       {!compact && <span className="font-display text-2xl font-extrabold">{APP_NAME}</span>}
     </span>
   )
@@ -74,7 +69,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <div data-sport={sport} className="on-grass flex min-h-dvh">
       <a href="#main" className="sr-only z-50 rounded bg-sun px-3 py-2 text-night focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
       <aside className={cx('sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-night p-3 md:flex', collapsed ? 'w-16' : 'w-56')}>
-        <Link href={home} aria-label={`${APP_NAME} home`} className="mb-6 flex h-10 items-center px-1.5"><Logo compact={collapsed} sport={sport} /></Link>
+        <Link href={home} aria-label={`${APP_NAME} home`} className="mb-6 flex h-10 items-center px-1.5"><Logo compact={collapsed} /></Link>
         <nav aria-label="Main" className="flex flex-col gap-1">
           {nav.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href} title={collapsed ? label : undefined} aria-label={label} aria-current={isActive(href) ? 'page' : undefined}
@@ -95,7 +90,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <div className="grass flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-line bg-night px-4 py-2.5 sm:px-6">
-          <Link href={home} aria-label={`${APP_NAME} home`} className="md:hidden"><Logo compact sport={sport} /></Link>
+          <Link href={home} aria-label={`${APP_NAME} home`} className="md:hidden"><Logo compact /></Link>
           <div className="md:hidden"><SportSwitch path={path} row /></div>
           {(path === '/' || path === '/bet-builder') && (
             <select aria-label="League" className="field order-last w-full sm:order-none sm:w-60" value={league} onChange={(e) => setLeague(e.target.value as LeagueFilter)}>
