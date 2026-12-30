@@ -32,7 +32,7 @@ const OTHER_SOURCES = [FOOTBALL_SOURCES[2]]
 function Logo({ compact }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
-      <Image src="/icon.svg" alt="" width={32} height={32} unoptimized className="size-8 shrink-0" />
+      <Image src="/logo.svg" alt="" width={32} height={32} unoptimized className="size-8 shrink-0" />
       {!compact && <span className="font-display text-2xl font-extrabold">{APP_NAME}</span>}
     </span>
   )
