@@ -14,6 +14,7 @@ import { Shell } from '@/components/shell'
 export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: 'Football tactical analysis and quantitative sports pricing, for today’s matches.',
+  appleWebApp: { title: APP_NAME },
   // A personal tool, so it stays out of search results.
   robots: { index: false, follow: false },
 }

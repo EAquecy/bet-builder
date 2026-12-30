@@ -1,6 +1,7 @@
 'use client'
 
 import { ChartColumn, History, Layers, LayoutGrid, NotebookPen, PanelLeftClose, PanelLeftOpen, Sigma } from 'lucide-react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
@@ -28,10 +29,7 @@ const SOURCES = [
 function Logo({ compact }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
-      <svg viewBox="0 0 28 28" className="size-7 shrink-0" aria-hidden>
-        <rect x="1" y="1" width="26" height="26" rx="5" fill="#2a8443" stroke="#fff" strokeWidth="1.5" />
-        <path d="M14 1v26M14 9.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9" fill="none" stroke="#fff" strokeWidth="2" />
-      </svg>
+      <Image src="/logo.svg" alt="" width={32} height={32} unoptimized className="size-8 shrink-0" />
       {!compact && <span className="font-display text-2xl font-extrabold">{APP_NAME}</span>}
     </span>
   )
