@@ -1,0 +1,20 @@
+{ "date": "2026-12-31", "at": "2026-12-30T21:01:00Z", "sources": ["https://www.espn.com/nba/injuries"], "teams": {
+"Hawks": [{"player":"Mouhamed Gueye","status":"out","reason":"foot"},{"player":"Aaron Wiggins","status":"out","reason":"Achilles tendinitis"},{"player":"Jalen Johnson","status":"out","reason":"ankle"},{"player":"Asa Newell","status":"out","reason":"toe"},{"player":"Henri Veesaar","status":"out","reason":"knee"}],
+"Nets": [{"player":"Nolan Traore","status":"out","reason":"hamstring"}],
+"Hornets": [{"player":"Kon Knueppel","status":"out","reason":"hamstring"},{"player":"Coby White","status":"out","reason":"groin"}],
+"Cavaliers": [{"player":"Jaylon Tyson","status":"out","reason":"ankle"},{"player":"Nae'Qwan Tomlin","status":"out","reason":"back"}],
+"Nuggets": [{"player":"Rui Hachimura","status":"out","reason":"illness"},{"player":"Derrick Jones Jr.","status":"out","reason":"adductor"},{"player":"Trevon Brazile","status":"out","reason":"thumb"},{"player":"Spencer Jones","status":"out","reason":"thumb"}],
+"Pacers": [{"player":"Tyrese Haliburton","status":"out","reason":"hamstring"},{"player":"Quenton Jackson","status":"out","reason":"foot"},{"player":"Ben Sheppard","status":"out","reason":"knee"}],
+"Clippers": [{"player":"Darius Garland","status":"doubtful","reason":"ankle"},{"player":"Bradley Beal","status":"out","reason":"knee"},{"player":"Jordan Miller","status":"out","reason":"shoulder"}],
+"Lakers": [{"player":"Cameron Carr","status":"doubtful","reason":"hip"}],
+"Bucks": [{"player":"Ryan Rollins","status":"doubtful","reason":"back"},{"player":"Kyle Kuzma","status":"doubtful","reason":"oblique"},{"player":"Jaime Jaquez Jr.","status":"out","reason":"ankle"},{"player":"Myles Turner","status":"out","reason":"knee"}],
+"Timberwolves": [{"player":"Jaylen Clark","status":"doubtful","reason":"hamstring"},{"player":"Jonathan Kuminga","status":"out","reason":"shoulder"},{"player":"Joan Beringer","status":"out","reason":"knee"},{"player":"Terrence Shannon Jr.","status":"out","reason":"wrist"},{"player":"Bones Hyland","status":"doubtful","reason":"ankle"},{"player":"Anthony Edwards","status":"out","reason":"knee"}],
+"Pelicans": [{"player":"Saddiq Bey","status":"doubtful","reason":"illness"},{"player":"Michael Porter Jr.","status":"doubtful","reason":"illness"}],
+"Knicks": [{"player":"Miles McBride","status":"out","reason":"groin"},{"player":"Tyler Nickel","status":"doubtful","reason":"not stated"},{"player":"Mohamed Diawara","status":"out","reason":"calf"}],
+"Thunder": [{"player":"Jaylin Williams","status":"out","reason":"illness"},{"player":"Ajay Mitchell","status":"out","reason":"knee"},{"player":"Jalen Williams","status":"out","reason":"ankle"},{"player":"Thomas Sorber","status":"out","reason":"knee"},{"player":"Cason Wallace","status":"out","reason":"shoulder"},{"player":"Chet Holmgren","status":"out","reason":"knee"}],
+"Magic": [{"player":"Noah Penda","status":"out","reason":"hamstring"},{"player":"Jonathan Isaac","status":"out","reason":"knee"},{"player":"Paolo Banchero","status":"out","reason":"ankle"},{"player":"Franz Wagner","status":"out","reason":"ankle"},{"player":"Goga Bitadze","status":"out","reason":"chest"},{"player":"Izaiyah Nelson","status":"out","reason":"ankle"}],
+"Suns": [{"player":"Dillon Brooks","status":"out","reason":"knee"},{"player":"Koa Peat","status":"out","reason":"ankle"},{"player":"Mark Williams","status":"out","reason":"shoulder"}],
+"Kings": [{"player":"Gabe Vincent","status":"doubtful","reason":"knee"},{"player":"Leaky Black","status":"doubtful","reason":"ankle"},{"player":"Keegan Murray","status":"doubtful","reason":"ankle"},{"player":"Ben Simmons","status":"out","reason":"Achilles"}],
+"Spurs": [{"player":"Maliq Brown","status":"doubtful","reason":"back"},{"player":"Jayden Quaintance","status":"out","reason":"knee"},{"player":"De'Aaron Fox","status":"out","reason":"hamstring"},{"player":"Keldon Johnson","status":"out","reason":"hamstring"}],
+"Heat": []
+} }

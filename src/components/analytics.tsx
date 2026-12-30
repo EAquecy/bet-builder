@@ -3,9 +3,8 @@
 import { ArrowDown, ArrowUp, Check, Minus, X } from 'lucide-react'
 import { useState } from 'react'
 import { BANDS, bandOf, type Band } from '@/lib/bands'
-import { leagueName, type LeagueId } from '@/lib/data/types'
 import { pct } from '@/lib/format'
-import { MIN_MATCHES, MIN_PICKS, type EventRecord, type Fault, type Report, type Verdict } from '@/lib/history/analytics'
+import { MIN_MATCHES, MIN_PICKS, type EventRecord, type Fault, type Verdict } from '@/lib/history/analytics'
 import type { Learnt } from '@/lib/model/learn'
 import { Badge, Chance, PageTitle, bandChip, bandFill, Panel, Stat, Tip, cx, type Tone } from './ui'
 
@@ -75,7 +74,7 @@ function BarChart({ records, fill }: { records: EventRecord[]; fill: string }) {
 }
 
 /** A column per league on wider screens, with a dark line at the chance we gave. */
-function LeagueColumns({ leagues }: { leagues: Report['leagues'] }) {
+function LeagueColumns({ leagues }: { leagues: AnyReport['leagues'] }) {
   return (
     <ul className="hidden gap-4 sm:flex">
       {leagues.map((l) => (
@@ -97,14 +96,17 @@ function LeagueColumns({ leagues }: { leagues: Report['leagues'] }) {
 
 const Said = () => <span className="inline-flex items-center gap-1.5 align-bottom"><span className="h-4 w-[3px] bg-ink" aria-hidden />The chance we gave</span>
 
+/** One view of the results: everything, or one league or tournament. */
+export interface AnyReport { id: string; name: string; total: EventRecord; events: EventRecord[]; leagues: (EventRecord & { id: string })[]; faults: Fault[] }
+
 export interface Learning { own: number; practice: number; lessons: Learnt[] }
 
 /** What earlier results changed: the events whose chances went up, and those that went down. */
 function Learned({ own, practice, lessons }: Learning) {
   const [all, setAll] = useState(false)
-  const sides = [{ title: 'Chances we raised', icon: ArrowUp, chip: 'bg-pos text-white', rows: lessons.filter((l) => l.now > l.said) }, { title: 'Chances we lowered', icon: ArrowDown, chip: 'bg-neg text-white', rows: lessons.filter((l) => l.now < l.said) }]
+  const sides = [{ title: 'Chances we raised', icon: ArrowUp, chip: 'bg-pos text-surface', rows: lessons.filter((l) => l.now > l.said) }, { title: 'Chances we lowered', icon: ArrowDown, chip: 'bg-neg text-surface', rows: lessons.filter((l) => l.now < l.said) }]
   return (
-    <Panel title="What the app has learned" note={`After every match day it compares what it said with what came in, and adjusts its next picks. So far: ${own.toLocaleString('en-US')} marked picks, plus practice on ${practice.toLocaleString('en-US')} earlier games. All leagues together.`}>
+    <Panel title="What the app has learned" note={`After every match day it compares what it said with what came in, and adjusts its next picks. So far: ${own.toLocaleString('en-US')} marked picks, plus practice on ${practice.toLocaleString('en-US')} earlier games.`}>
       <div className="grid items-start gap-x-10 gap-y-6 md:grid-cols-2">
         {sides.map(({ title, icon: Icon, chip, rows }) => (
           <section key={title} className="min-w-0">
@@ -126,10 +128,10 @@ function Learned({ own, practice, lessons }: Learning) {
   )
 }
 
-export function Analytics({ reports, learning }: { reports: (Report & { id: LeagueId | 'all' })[]; learning: Learning }) {
-  const [league, setLeague] = useState<LeagueId | 'all'>('all')
+export function Analytics({ reports, learning, group = 'league', names = 'SportyBet’s names', empty = 'No results yet' }: { reports: AnyReport[]; learning: Learning; group?: string; names?: string; empty?: string }) {
+  const [league, setLeague] = useState('all')
   const shown = reports.find((r) => r.id === league) ?? reports[0]
-  if (!shown) return <><PageTitle title="Analytics" /><div className="rounded-2xl border border-line bg-surface px-5 py-14 text-center font-medium">No results yet</div></>
+  if (!shown) return <><PageTitle title="Analytics" /><div className="rounded-2xl border border-line bg-surface px-5 py-14 text-center font-medium">{empty}</div></>
   const { total, events, leagues, faults } = shown
   const sorted = events.filter((e) => e.marked >= MIN_PICKS)
   const few = events.filter((e) => e.marked < MIN_PICKS)
@@ -138,12 +140,12 @@ export function Analytics({ reports, learning }: { reports: (Report & { id: Leag
       <PageTitle
         title="Analytics"
         action={reports.length > 2 && (
-          <select aria-label="League" className="field w-44" value={league} onChange={(e) => setLeague(e.target.value as LeagueId | 'all')}>
-            {reports.map(({ id }) => <option key={id} value={id}>{id === 'all' ? 'All leagues' : leagueName(id)}</option>)}
+          <select aria-label={group[0]!.toUpperCase() + group.slice(1)} className="field w-44" value={shown.id} onChange={(e) => setLeague(e.target.value)}>
+            {reports.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
         )}
       >
-        How we did on each SportyBet event, from every marked pick in Prediction History.
+        How we did on each event, from every marked pick in Prediction History.
       </PageTitle>
       <div className="space-y-5">
         <Panel>
@@ -152,12 +154,12 @@ export function Analytics({ reports, learning }: { reports: (Report & { id: Leag
             <Stat label="We said" value={pct(total.expected, 0)} note="on average" />
             <Stat label="Games" value={total.matches} />
           </div>
-          <div className="num mt-4 flex h-9 gap-0.5 overflow-hidden rounded-lg text-sm font-semibold text-white" role="img" aria-label={`${total.right} picks right and ${total.marked - total.right} wrong`}>
+          <div className="num mt-4 flex h-9 gap-0.5 overflow-hidden rounded-lg text-sm font-semibold text-surface" role="img" aria-label={`${total.right} picks right and ${total.marked - total.right} wrong`}>
             {([[total.right, 'right', 'bg-pos'], [total.marked - total.right, 'wrong', 'bg-neg']] as const).map(([n, word, fill]) => n > 0 && <span key={word} className={cx('flex min-w-fit items-center px-2.5', fill)} style={{ flex: `${n} 1 0` }}>{n} {word}</span>)}
           </div>
         </Panel>
 
-        <Panel title="How we did on each event" note={<>SportyBet’s names, with the percentage we got right. Tap one to see its options. <Said /></>}>
+        <Panel title="How we did on each event" note={<>{names}, with the percentage we got right. Tap one to see its options. <Said /></>}>
           <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-2">
             {BANDS.map(({ band, range }) => {
               const { title, icon: Icon } = TITLES[band]
@@ -175,7 +177,7 @@ export function Analytics({ reports, learning }: { reports: (Report & { id: Leag
 
         <Learned {...learning} />
 
-        {leagues.length > 1 && <Panel title="How often each league came in" note={<Said />}><div className="sm:hidden"><BarChart records={[...leagues].sort((a, b) => rateOf(b) - rateOf(a))} fill="bg-info" /></div><LeagueColumns leagues={leagues} /></Panel>}
+        {leagues.length > 1 && <Panel title={`How often each ${group} came in`} note={<Said />}><div className="sm:hidden"><BarChart records={[...leagues].sort((a, b) => rateOf(b) - rateOf(a))} fill="bg-info" /></div><LeagueColumns leagues={leagues} /></Panel>}
 
         {faults.length > 0 && (
           <Panel title="Where we fell short" note={total.matches < MIN_MATCHES ? `Early figures. With only ${total.matches} games, some of this can still be luck.` : undefined}>

@@ -33,7 +33,7 @@ export const MIN_PICKS = 5
 const counted = (p: ReviewedPick) => p.mark === 'right' || p.mark === 'wrong'
 const rate = (t: Tally) => t.right / t.marked
 
-function record(name: string, groups: ReviewedPick[][]): EventRecord {
+export function record(name: string, groups: Pick<ReviewedPick, 'mark' | 'p'>[][]): EventRecord {
   const matches = groups.filter((ps) => ps.length)
   const picks = matches.flat()
   // Picks in one match move together, so the unit of evidence is the match.

@@ -2,6 +2,8 @@ import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The live scores look up which games are on in the saved picks.
+  outputFileTracingIncludes: { '/api/sports/[sport]': ['./data/nba/picks/*.json', './data/tennis/picks/*.json'] },
   async redirects() {
     return [
       { source: '/quant-lab', destination: '/history', permanent: false },

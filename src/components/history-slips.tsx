@@ -11,7 +11,7 @@ import { Badge, Chance, Segmented, Stat, bandFill, cx, type Tone } from './ui'
 
 export type SlipTab = { kind: 'color'; value: Extract<Band, 'green' | 'light' | 'amber'>; name: string } | { kind: 'combo'; value: 'safe' | 'daring'; name: string }
 
-const OUTCOMES: Record<Outcome, { text: string; tone: Tone }> = { landed: { text: 'Landed', tone: 'pos' }, lost: { text: 'Lost', tone: 'neg' }, void: { text: 'Did not count', tone: 'plain' }, open: { text: 'Waiting', tone: 'plain' } }
+export const OUTCOMES: Record<Outcome, { text: string; tone: Tone }> = { landed: { text: 'Landed', tone: 'pos' }, lost: { text: 'Lost', tone: 'neg' }, void: { text: 'Did not count', tone: 'plain' }, open: { text: 'Waiting', tone: 'plain' } }
 const share = (n: number, of: number) => (of ? `${n} of ${of}` : 'None yet')
 
 function Slip({ slip, tz }: { slip: ReviewedSlip; tz: string }) {

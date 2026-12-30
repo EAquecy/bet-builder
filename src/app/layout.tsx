@@ -13,7 +13,7 @@ import { Shell } from '@/components/shell'
 
 export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
-  description: 'Football tactical analysis and quantitative sports pricing, for today’s matches.',
+  description: 'Predictions and pricing for today’s football, NBA and tennis.',
   // A personal tool, so it stays out of search results.
   robots: { index: false, follow: false },
 }
