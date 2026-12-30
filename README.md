@@ -114,6 +114,24 @@ The gain is clear this season (z = −4.0) and too small to be sure of last seas
 
 `npm run sportybet -- <file> [more files]` reads one or more JSON lists of every bet SportyBet has on a day's matches and writes `data/sportybet.json`. Matches already read for the same day stay in, and a new day starts afresh. The list and its prices stay out of this repository and off the screens. What is kept is which of our picks SportyBet offers, and the goals, corners, shots, bookings, offsides and player chances its prices as a whole expect. Those matches then show only picks it offers. Its expected goals count for 85%, like other bookmaker odds, which past matches support. Its other figures count for half beside our own forecast. That share is a judgment, because no old prices were free to test it on. The script also reports any market name in the app that SportyBet's list does not have.
 
+## NBA and tennis
+
+The switch in the menu (in the top bar on a phone) moves between football, the NBA and tennis, and keeps the same tab. Football lives at the root, the others under `/nba` and `/tennis`. Each sport has its own colors, set by `data-sport` in `globals.css`.
+
+**Data.** Bzzoiro's basketball and tennis feeds, with the same key as football. Each allows 100 requests a day, counted from midnight UTC, shared by the daily runs and the live scores. Raw answers are never committed: `data/nba` and `data/tennis` hold only our own ratings, running averages, picks and marks.
+
+**Daily run.** `npm run sports` (or `-- nba`, `-- tennis`) reads the last days' results, marks the saved picks, learns from them, and saves picks for the current day and the next. A game's picks can change until two minutes before it starts, and never after. Commit `data/nba` and `data/tennis` afterwards.
+
+**Injuries.** The NBA feed has none, so `data/nba/news.json` is filled in before a run from public reports: the night's date, when they were read, the sources, and for each team (short name) who is `out` or `doubtful`. Neither gets a player pick.
+
+**Days.** An NBA night goes by the date in New York, so games after midnight UTC belong to the evening before. Tennis goes by the date in UTC, and only covers the ATP and WTA tours, the Grand Slams and the United Cup (`data/tennis/tournaments.json`).
+
+**NBA model.** Ratings for each team's attack and defense from 3,133 games, corrected for home court and for a second game in two nights. Where there are odds, they count for 85% of the expected points; that share is a judgment, not tested. A simulation then plays each game 24,000 times, by quarter and by player. On 1,813 past games the ratings alone scored a log loss of 0.607 on the winner (a coin flip scores 0.693).
+
+**Tennis model.** The odds give the winner's chance, from which serve strength follows, and every match is played out point by game by set. On 5,491 past matches our own Elo ratings added nothing to the odds, so they only count when there are none. On 887 past matches the card's picks came in about as often as we said; Total Games Under was the weakest (67.8% said, 64.1% came).
+
+**Limits.** No confirmed NBA lineups before tip-off, so the fives shown are likely ones. Live scores are up to 15 minutes old in the NBA and 30 in tennis, without player figures. No aces. The bet names are the usual ones and have not been checked on SportyBet.
+
 ## Screens
 
 | Route | Contents |

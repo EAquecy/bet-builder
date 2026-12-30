@@ -135,7 +135,7 @@ export function Button({ variant = 'plain', className, ...props }: React.Compone
       {...props}
       className={cx(
         'inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors disabled:opacity-45',
-        variant === 'primary' ? 'bg-sun font-semibold text-night hover:bg-[#ffdf57]' : 'border border-edge bg-raised text-ink hover:border-faint',
+        variant === 'primary' ? 'bg-sun font-semibold text-night hover:brightness-110' : 'border border-edge bg-raised text-ink hover:border-faint',
         className,
       )}
     />
@@ -260,7 +260,7 @@ export function Tabs<T extends string>({ label, tabs, value, onChange, children 
             tabIndex={t.value === value ? 0 : -1}
             onKeyDown={(e) => move(e, i)}
             onClick={() => onChange(t.value)}
-            className={cx('-outline-offset-2 border-b-2 px-3 py-2.5 text-sm whitespace-nowrap', t.value === value ? 'border-pos font-medium text-ink' : 'border-transparent text-mute hover:text-ink')}
+            className={cx('-outline-offset-2 border-b-2 px-3 py-2.5 text-sm whitespace-nowrap', t.value === value ? 'border-accent font-medium text-ink' : 'border-transparent text-mute hover:text-ink')}
           >
             {t.label}
           </button>
