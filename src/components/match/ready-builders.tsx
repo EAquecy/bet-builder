@@ -10,7 +10,7 @@ import { pct } from '@/lib/format'
 import { meaning } from '@/lib/model/meaning'
 import type { CardPick } from '@/lib/model/analyse'
 import { priceCard, type Price, type Total } from '@/lib/model/price-card'
-import { singlePick, slipCard, slipStays, slipTotal, type SinglePick } from '@/lib/model/ready'
+import { singlePick, slipStays, slipTotal, type SinglePick } from '@/lib/model/ready'
 import { repositories, type SlipMarks } from '@/lib/storage'
 import { useApp } from '../app-state'
 import { Badge, Button, Chance, Notice, Segmented, bandFill, cx } from '../ui'
@@ -40,7 +40,7 @@ function Builders({ saved }: { saved: SavedCard[] }) {
   return (
     <>
       <h1 className="text-3xl font-extrabold">Bet Builder — {slateTitle(shiftDate(today, tomorrow ? 1 : 0))}</h1>
-      <p className="mt-1 mb-4 max-w-prose text-sm text-mute">One slip per league and color, with the single likeliest pick of that color from each game’s card. A slip stays here until all the league’s games have been played. Picks can change when the real lineups come out, but not after the league’s first kickoff. Untick any you don’t want: the more you keep, the less likely they are to all land. Odds with ~ are our estimates, not SportyBet’s prices.</p>
+      <p className="mt-1 mb-4 max-w-prose text-sm text-mute">One slip per league and color, with the single likeliest pick of that color from each game’s card. A slip stays here until all the league’s games have been played. A game’s pick can change when its real lineups come out, but not after it kicks off. Untick any you don’t want: the more you keep, the less likely they are to all land. Odds with ~ are our estimates, not SportyBet’s prices.</p>
       <div className="mb-5"><Segmented label="Day" value={when} onChange={setWhen} options={[{ value: 'today', label: 'Today' }, { value: 'tomorrow', label: 'Tomorrow' }]} /></div>
       <div className="mb-5">
         <Segmented label="Color" value={color} onChange={setColor} options={COLORS.map((c) => ({ value: c.value, label: <>{c.value !== 'any' && <span className={cx('size-3 shrink-0 rounded-[3px] ring-1 ring-white/60', bandFill[c.value])} aria-hidden />}{c.name}</> }))} />
@@ -66,10 +66,10 @@ function League({ choice, slipId, name, rows, tz }: { choice: Choice; slipId: st
   const games = useMemo(() => onSlip.flatMap((row): Game[] => {
     const { match, analysis, saved } = row
     const best = (card: readonly CardPick[]) => singlePick(card, match.home.short, match.away.short, choice.value === 'any' ? null : choice.value)
-    const card = slipCard(analysis.card, saved, Math.min(...onSlip.map((r) => Date.parse(r.match.kickoff))))
-    const pick = best(card)
+    // The card follows the real lineups and is fixed at the game's own kickoff, so the slip is too.
+    const pick = best(analysis.card)
     if (!pick) return []
-    const isNew = saved?.first !== undefined && card !== saved.first.card && best(saved.first.card)?.id !== pick.id
+    const isNew = saved?.first !== undefined && best(saved.first.card)?.id !== pick.id
     const { prices, total } = priceCard(analysis, [pick])
     return [{ row, pick, price: prices[0]!, total: total([pick.id]), key: `${match.id}|${pick.id}`, isNew }]
   }), [onSlip, choice])

@@ -2,7 +2,6 @@
 import type { Match } from '@/lib/data/types'
 import { bandOf, type Band } from '@/lib/bands'
 import { onSportyBet } from '@/lib/sportybet'
-import type { SavedMatch } from '@/lib/history/types'
 import type { CardPick } from './analyse'
 import type { Total } from './price-card'
 
@@ -22,13 +21,6 @@ export function singlePick(card: readonly CardPick[], home: string, away: string
     return at ? [{ ...c, path: at.path.slice(2) }] : []
   }).sort((a, b) => b.p - a.p)[0] ?? null
 }
-
-/**
- * The picks a slip uses for a game. They follow the real lineups until the slip's first game kicks off. By then the slip may have been placed,
- * so games later in the day keep the picks it had.
- */
-export const slipCard = (card: readonly CardPick[], saved: Pick<SavedMatch, 'savedAt' | 'first'> | undefined, firstKickoff: number): readonly CardPick[] =>
-  saved?.first && Date.parse(saved.savedAt) >= firstKickoff ? saved.first.card : card
 
 /** A slip stays up, with every game on it, until all of them have been played. */
 export const slipStays = (statuses: readonly Match['status'][]) => statuses.some((s) => s === 'scheduled' || s === 'started')

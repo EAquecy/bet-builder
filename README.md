@@ -60,7 +60,7 @@ The morning's picks are built on the likely lineups from Bzzoiro Sports Data. Th
 
 A regular starter (three of the last five league matches) who is left out counts as missing, and an announced starter as fit. Players left out get no picks of their own. The effect on the other chances is small, usually under one point, and tests say it should be: on 902 matches of 2026-27, `scripts/backtest-lineups.ts` found that sides scored about 1.5% less per missing regular than the bookmakers' odds expected, a gain too small to tell from luck. The app moves goals by about 0.5% each, because the odds count for 85%.
 
-A slip follows the update until its league's first game kicks off. Later games then keep the picks the slip had.
+The slips on `/bet-builder` follow every update, in each color, even when other games in the league have started. A game's pick is fixed at its own kickoff, and changed picks are labeled as new.
 
 ### Bzzoiro Sports Data
 
