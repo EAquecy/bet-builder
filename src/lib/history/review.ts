@@ -2,7 +2,7 @@
 import { PLAYER_LINES } from '../data/public/players'
 import type { StatKey } from '../data/public/team-stats'
 import { isGroup, sectionOf } from '../model/markets'
-import type { Mark, MatchResult, SavedDay, SavedMatch, ResultsDay } from './types'
+import type { Mark, MatchResult, SavedCombo, SavedDay, SavedMatch, ResultsDay } from './types'
 
 export interface ReviewedPick {
   id: string
@@ -24,6 +24,7 @@ export interface ReviewedMatch {
 export interface ReviewedDay {
   date: string
   matches: ReviewedMatch[]
+  combos: { combo: SavedCombo; games: { match: ReviewedMatch; pick: ReviewedPick }[] }[]
 }
 
 const STAT_NAMES: Record<StatKey, [one: string, many: string]> = {
@@ -144,7 +145,20 @@ export function reviewMatch(saved: SavedMatch, result: MatchResult | null, postp
   return { saved, result, postponed, picks, lessons: result ? lessons(saved, result, picks) : [] }
 }
 
-export const reviewDay = (day: SavedDay, results: ResultsDay | null): ReviewedDay => ({ date: day.date, matches: day.matches.map((m) => reviewMatch(m, results?.matches[m.id] ?? null, results?.postponed?.includes(m.id))) })
+export function reviewDay(day: SavedDay, results: ResultsDay | null): ReviewedDay {
+  const matches = day.matches.map((m) => reviewMatch(m, results?.matches[m.id] ?? null, results?.postponed?.includes(m.id)))
+  const combos = (day.combos ?? []).map((combo) => ({
+    combo,
+    games: combo.picks.flatMap(({ match: of, id, label, p }) => {
+      const match = matches.find((m) => m.saved.id === of)
+      if (!match) return []
+      const { saved, result } = match
+      const mark = match.picks.find((x) => x.id === id)?.mark ?? result?.extra?.[id] ?? null
+      return [{ match, pick: { id, label, p, mark, actual: result && actual(id, saved, result) } }]
+    }),
+  }))
+  return { date: day.date, matches, combos }
+}
 
 export interface Tally {
   right: number

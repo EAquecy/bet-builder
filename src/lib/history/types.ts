@@ -30,8 +30,26 @@ export interface SavedMatch {
   newsChecked: boolean
 }
 
+/** A safe or daring combination as the Risk level view showed it. It can change until its first match kicks off. */
+export interface SavedCombo {
+  id: string
+  mood: 'safe' | 'daring'
+  /** The league it was made for, or all of them together. */
+  scope: LeagueId | 'all'
+  /** Null when all picks are from one match. */
+  title: string | null
+  savedAt: string
+  /** Chance that every pick lands. */
+  p: number
+  quote: number | null
+  marginKept: number | null
+  picks: { match: string; id: string; label: string; p: number }[]
+}
+
 export interface SavedDay {
   date: string
+  /** Saved since 31 December 2026. */
+  combos?: SavedCombo[]
   matches: SavedMatch[]
 }
 
@@ -72,6 +90,8 @@ export interface MatchResult extends FinalScore {
   /** Each picked player's match, by name. Empty until player figures arrive. */
   players: Record<string, PlayerLine>
   marks: Mark[]
+  /** Marks of picks that were in a combination but not on the card, by pick id. */
+  extra?: Record<string, Mark>
 }
 
 export interface ResultsDay {

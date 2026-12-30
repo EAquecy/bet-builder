@@ -62,6 +62,10 @@ A regular starter (three of the last five league matches) who is left out counts
 
 The slips on `/bet-builder` follow every update, in each color, even when other games in the league have started. A game's pick is fixed at its own kickoff, and changed picks are labeled as new.
 
+### Slips in the history
+
+The color slips follow exactly from the saved cards, so nothing more is saved for them. The Safe and Daring combinations also depend on that moment's odds, so `npm run predictions` saves them in `combos` in `data/picks` (`src/lib/history/combos.ts`), and Risk level shows the saved ones. Each lineup run works them out again until one of their games is about to start. Picks that are on no card get their marks in `extra` in `data/results`. A slip is lost with one wrong pick, and a pick that did not count drops out.
+
 ### Live standing of each pick
 
 While a match is on, every pick on a card and on a slip shows where it stands: "Came in" or "Missed" once nothing can change it, otherwise "On track" or "Not yet", with the figure so far (`src/lib/model/standing.ts`). `/api/live` adds goals, corners, shots, shots on target, offsides, cards and scorers to the scores. A count that Bzzoiro leaves empty on both sides means none yet; on 14 matches in play this agreed with its list of cards every time. One player's shots and fouls are not reported during a match, so those picks say "No live count" unless the player scores, which is also a shot on target.
@@ -115,7 +119,7 @@ The gain is clear this season (z = −4.0) and too small to be sure of last seas
 | `/` | Today's matches as prediction cards, suggested bet builders by risk level, or a scanner table that compares the odds with the model. There is no date picker by design. A floating circle totals the odds of every ticked pick across all matches. It can be dragged, and a tap lists the picks. |
 | `/match/[id]` | Verdict, what's at stake, coach and formation, H2H and squads, injuries and fatigue, predictions and bet builder. |
 | `/bet-builder` | One long slip per league and color with the likeliest single bet of that color from each game's card, and the chance that it all lands. The colors are deep green (86% and up), light green (76 to 85%) and amber (66 to 75%); "Mix" takes the likeliest bet from every game. Games without a pick of the color are named below the slip. Player picks are left out, because their chance only holds if the player starts. It covers every league playing today or tomorrow. A slip keeps all its games until the last has been played, and each game shows whether it is in play or finished. A step-by-step list shows the market and option for each pick on SportyBet's match page and lets users tick off what they have added. The app does not make booking codes, because SportyBet's terms do not let robots interfere with its site and it may block automated activity; users can keep a code they made on each slip, saved in their browser. |
-| `/history` | Today's saved predictions and all past ones, each marked right or wrong, with a review of what went wrong. |
+| `/history` | Today's saved predictions and all past ones, each marked right or wrong, with a review of what went wrong. "Traffic Lights" shows how the deep green, light green and amber slips did, league by league, since 30 December 2026. "Risk level" does the same for the Safe and Daring combinations since 31 December 2026. |
 | `/analytics` | Bar charts of SportyBet events, by SportyBet’s own names, sorted into nearly always right, mostly right, often right, moderate and mostly wrong by the color bands below, from every marked pick, with where we fell short and each league's record. |
 | `/journal` | Positions, closing line value and a sample-size test. |
 

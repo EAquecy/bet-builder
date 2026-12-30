@@ -5,7 +5,9 @@ import '@fontsource-variable/jetbrains-mono'
 import './globals.css'
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
+import { recentCombos } from '@/lib/history/recent'
 import { AppStateProvider } from '@/components/app-state'
+import { SavedCombos } from '@/components/match/saved-combos'
 import { Shell } from '@/components/shell'
 
 export const metadata: Metadata = {
@@ -21,7 +23,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en">
       <body>
         <AppStateProvider>
-          <Shell>{children}</Shell>
+          <SavedCombos combos={recentCombos()}><Shell>{children}</Shell></SavedCombos>
         </AppStateProvider>
       </body>
     </html>

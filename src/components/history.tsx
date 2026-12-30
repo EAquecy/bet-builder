@@ -1,6 +1,5 @@
 'use client'
 
-import { Check, Clock, Minus, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { kickoffTime, slateTitle } from '@/lib/data/dates'
 import { liveFor, statusNow } from '@/lib/data/status'
@@ -11,23 +10,15 @@ import { tally, type ReviewedDay, type ReviewedMatch, type ReviewedPick } from '
 import { useApp, type LeagueFilter } from './app-state'
 import { useLive } from './use-live'
 import { useNow } from './use-now'
-import { Badge, Chance, PageTitle, cx, type Tone } from './ui'
-
-const MARKS = {
-  right: { icon: Check, text: 'Right', className: 'bg-pos text-white' },
-  wrong: { icon: X, text: 'Wrong', className: 'bg-neg text-white' },
-  void: { icon: Minus, text: 'Did not count', className: 'bg-raised text-mute' },
-  open: { icon: Clock, text: 'No answer yet', className: 'bg-raised text-mute' },
-} as const
+import { MarkIcon } from './history-mark'
+import { SlipSection, type SlipTab } from './history-slips'
+import { Badge, Chance, PageTitle, Tabs, type Tone } from './ui'
 
 function Pick({ pick }: { pick: ReviewedPick }) {
-  const { icon: Icon, text, className } = MARKS[pick.mark ?? 'open']
   const means = meaning(pick.id, pick.label)
   return (
     <li className="flex items-start gap-2.5 py-1.5">
-      <span className={cx('mt-0.5 grid size-5 shrink-0 place-items-center rounded-full', className)} title={text}>
-        <Icon size={13} strokeWidth={3} aria-hidden /><span className="sr-only">{text}:</span>
-      </span>
+      <MarkIcon mark={pick.mark} />
       <span className="min-w-0 flex-1 leading-snug">
         <span className="block text-[0.9375rem] font-semibold">{pick.label}</span>
         {means && <span className="block text-xs text-mute">{means}</span>}
@@ -91,13 +82,18 @@ function Day({ day, open, now, tz, scores }: { day: ReviewedDay; open: boolean; 
   )
 }
 
+type Section = 'games' | 'colors' | 'risk'
+const COLORS: readonly SlipTab[] = [{ kind: 'color', value: 'green', name: 'Deep green' }, { kind: 'color', value: 'light', name: 'Light green' }, { kind: 'color', value: 'amber', name: 'Amber' }]
+const RISKS: readonly SlipTab[] = [{ kind: 'combo', value: 'safe', name: 'Safe' }, { kind: 'combo', value: 'daring', name: 'Daring' }]
+
 export function History({ days }: { days: ReviewedDay[] }) {
   const { ready, timezone } = useApp()
   const now = useNow()
+  const [section, setSection] = useState<Section>('games')
   const [league, setLeague] = useState<LeagueFilter>('all')
   const scores = useLive(useMemo(() => days.slice(0, 2).flatMap((d) => d.matches.map((m) => m.saved.kickoff)), [days]), now)
   if (!ready) return <div aria-busy="true" aria-label="Loading prediction history" className="h-96 animate-pulse rounded-2xl bg-surface" />
-  const shown = days.map((d) => ({ ...d, matches: d.matches.filter((m) => league === 'all' || m.saved.league === league) })).filter((d) => d.matches.length)
+  const shown = days.map((d) => ({ ...d, matches: d.matches.filter((m) => league === 'all' || m.saved.league === league), combos: d.combos.filter((c) => league === 'all' || c.combo.scope === league) })).filter((d) => d.matches.length)
   const present = LEAGUES.filter((l) => days.some((d) => d.matches.some((m) => m.saved.league === l.id)))
   /** The newest day, and the newest one with results. */
   const latest = shown.findIndex((d) => tally(d.matches).marked > 0)
@@ -114,11 +110,13 @@ export function History({ days }: { days: ReviewedDay[] }) {
       >
         Today’s games and their picks, then every earlier day. Picks are saved in the morning, worked out again when the real lineups come out, and never changed after kickoff. They get a tick or a cross once the result is in, usually the same night. The percentage is the chance we gave a pick.
       </PageTitle>
-      {shown.length > 0 ? shown.map((d, i) => <Day key={d.date} day={d} open={i === 0 || i === latest} now={now} tz={timezone} scores={scores} />) : (
+      <Tabs label="Kind of prediction" value={section} onChange={setSection} tabs={[{ value: 'games', label: 'All games' }, { value: 'colors', label: 'Traffic Lights' }, { value: 'risk', label: 'Risk level' }]}>
+      {section !== 'games' ? <SlipSection key={section} tabs={section === 'colors' ? COLORS : RISKS} days={shown} tz={timezone} /> : shown.length > 0 ? shown.map((d, i) => <Day key={d.date} day={d} open={i === 0 || i === latest} now={now} tz={timezone} scores={scores} />) : (
         <div className="rounded-2xl border border-line bg-surface px-5 py-14 text-center">
           <p className="font-medium">No saved picks yet</p>
         </div>
       )}
+      </Tabs>
     </>
   )
 }

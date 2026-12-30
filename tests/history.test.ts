@@ -128,7 +128,7 @@ describe('analytics', () => {
   })
   it('owns up to unlikely picks only when they mostly miss', () => {
     const m = { ...saved, card: [pick(`player:${home}:A Striker`, 0.4)] }
-    const titles = (goals: number) => report([{ date: '2026-12-26', matches: Array.from({ length: 6 }, () => reviewMatch(m, settle(m, final, [{ ...row, goals }]))) }], 'all').faults.map((f) => f.title)
+    const titles = (goals: number) => report([{ date: '2026-12-26', matches: Array.from({ length: 6 }, () => reviewMatch(m, settle(m, final, [{ ...row, goals }]))), combos: [] }], 'all').faults.map((f) => f.title)
     expect(titles(0)).toContain('We put unlikely picks beside likely ones')
     expect(titles(1)).toEqual([])
   })

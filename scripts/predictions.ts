@@ -12,7 +12,8 @@ import { bsdFinal, bsdPlayers, type BsdEvent } from '../src/lib/data/public/bsd'
 import { DIVISION_CODES, matchdayPlayers } from '../src/lib/data/public/records'
 import { shiftDate } from '../src/lib/data/dates'
 import { bsdRow, confirmedRows, finalRows, findFinal, fromLineups, pickedPlayers, savePrediction, settle } from '../src/lib/history/settle'
-import type { SavedMatch } from '../src/lib/history/types'
+import type { MatchResult, SavedMatch } from '../src/lib/history/types'
+import { extraPicks, withCombos } from '../src/lib/history/combos'
 import { learn, setLessons } from '../src/lib/model/learn'
 import { markedPicks, readPractice, writeLearned } from '../src/lib/history/lessons'
 import { pickDates, readConfirmed, readPicks, readResults, writePicks, writeResults } from '../src/lib/history/store'
@@ -36,7 +37,7 @@ async function save() {
   const kept = day.matches.filter((m) => !renew || begun.has(m.league) || !slate.matches.some((x) => x.id === m.id))
   const known = new Set(kept.map((m) => m.id))
   const fresh = slate.matches.filter((m) => !known.has(m.id) && Date.parse(m.kickoff) > now.getTime()).map((m) => savePrediction(m, now))
-  if (fresh.length) writePicks({ date: today, matches: [...kept, ...fresh].sort((a, b) => a.kickoff.localeCompare(b.kickoff)) })
+  if (fresh.length || !day.combos) writePicks(withCombos({ ...day, matches: [...kept, ...fresh].sort((a, b) => a.kickoff.localeCompare(b.kickoff)) }, slate.matches, now))
   const late = slate.matches.filter((m) => !known.has(m.id) && Date.parse(m.kickoff) <= now.getTime()).length
   console.log(`${today}: saved ${fresh.length} matches, ${known.size} were already saved, ${late} had kicked off and were left out.`)
 }
@@ -59,7 +60,8 @@ async function update() {
     changed.push(`${m.home} v ${m.away}: ${swaps.length ? `new ${swaps.join(', ')}` : 'same picks'}`)
     return next
   })
-  if (changed.length) writePicks({ ...day, matches })
+  // The combinations are worked out again each time, because the real lineups change the cards they are made from.
+  writePicks(withCombos({ ...day, matches }, slate.matches, at))
   console.log(changed.length ? changed.join('\n') : 'No new lineups.')
 }
 
@@ -73,12 +75,12 @@ async function text(url: string) {
 }
 
 /** The match as Bzzoiro has it. Its figures are complete soon after full time, hours before the other sources. */
-async function fromBsd(m: SavedMatch, events: readonly BsdEvent[]) {
+async function fromBsd(m: SavedMatch, events: readonly BsdEvent[], extra: readonly string[]) {
   const event = findEvent(events, { ...m, home: { name: m.home }, away: { name: m.away } })
   if (event?.state !== 'finished' || !event.score) return null
   try {
     const files = await bsdMatch(event.event)
-    const side = (team: string) => ({ team, names: pickedPlayers(m, team) })
+    const side = (team: string) => ({ team, names: pickedPlayers(m, team, extra) })
     return { row: bsdRow(event, event.score, bsdFinal(files, event.score)), players: bsdPlayers(files, m.kickoff.slice(0, 10), { home: side(m.home), away: side(m.away) }) }
   } catch (error) {
     console.warn('Skipped', m.id, 'at Bzzoiro:', error instanceof Error ? error.message : error)
@@ -92,8 +94,10 @@ async function mark() {
     const confirmed = readConfirmed(date)
     const postponed = Object.keys(confirmed?.postponed ?? {})
     if (postponed.length) results.postponed = postponed
-    const matches = readPicks(date)!.matches.filter((m) => !postponed.includes(m.id) && Date.parse(m.kickoff) + FULL_TIME < now.getTime() && !results.matches[m.id]?.marks.every(Boolean))
-    return matches.length ? [{ results, matches, confirmed: confirmedRows(matches, confirmed) }] : []
+    const day = readPicks(date)!
+    const done = (r?: MatchResult) => r !== undefined && r.marks.every(Boolean) && Object.values(r.extra ?? {}).every(Boolean)
+    const matches = day.matches.filter((m) => !postponed.includes(m.id) && Date.parse(m.kickoff) + FULL_TIME < now.getTime() && !done(results.matches[m.id]))
+    return matches.length ? [{ day, results, matches, confirmed: confirmedRows(matches, confirmed) }] : []
   })
   const leagues = new Set(open.flatMap((d) => d.matches.map((m) => m.league)))
   const sources = new Map<LeagueId, { rows: ReturnType<typeof finalRows>; players: ReturnType<typeof matchdayPlayers> }>()
@@ -106,17 +110,18 @@ async function mark() {
     ])
     sources.set(id, { rows: [...finalRows(id, csv, 'csv'), ...finalRows(id, matchday, 'matchday', goals)], players: matchdayPlayers(id, players) })
   }
-  for (const { results, matches, confirmed } of open) {
+  for (const { day, results, matches, confirmed } of open) {
     const events = (await bsdDays(results.date, shiftDate(results.date, 1))) ?? []
     let found = 0
     for (const m of matches) {
       const { rows, players } = sources.get(m.league)!
-      const bsd = await fromBsd(m, events)
+      const extra = extraPicks(day, m.id)
+      const bsd = await fromBsd(m, events, extra)
       const final = findFinal(m, [...rows, ...(bsd ? [bsd.row] : []), ...confirmed])
       if (!final) continue
       // The usual source names players as the picks do, so it goes first where it has the match.
       const known = players.some((p) => (p.team === m.home || p.team === m.away) && Math.abs(Date.parse(p.date) - Date.parse(m.kickoff.slice(0, 10))) <= 86_400_000)
-      results.matches[m.id] = settle(m, final, known ? players : (bsd?.players ?? []), results.matches[m.id])
+      results.matches[m.id] = settle(m, final, known ? players : (bsd?.players ?? []), results.matches[m.id], extra)
       found++
     }
     if (found) writeResults(results)

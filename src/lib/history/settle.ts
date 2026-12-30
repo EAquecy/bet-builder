@@ -89,7 +89,7 @@ export const bsdRow = ({ league, home, away, kickoff, ht }: BsdEvent, ft: Pair, 
 })
 
 /** The names of the players picked for one side. */
-export const pickedPlayers = (saved: SavedMatch, team: string) => [...new Set(saved.card.flatMap(({ id }) => { const p = playerPick(id); return p?.team === team ? [p.name] : [] }))]
+export const pickedPlayers = (saved: SavedMatch, team: string, extra: readonly string[] = []) => [...new Set([...saved.card.map((c) => c.id), ...extra].flatMap((id) => { const p = playerPick(id); return p?.team === team ? [p.name] : [] }))]
 
 /** Scores from news reports, for the feeds to add to. They come last, so a feed's own figures win. */
 export const confirmedRows = (saved: readonly SavedMatch[], day: ConfirmedDay | null): FinalRow[] =>
@@ -160,27 +160,27 @@ function playerPick(id: string) {
 }
 
 /** Marks every pick. A mark already given is kept, so later corrections in a source cannot rewrite the record. */
-export function settle(saved: SavedMatch, final: FinalScore, rows: readonly PlayerRow[], before?: MatchResult): MatchResult {
+export function settle(saved: SavedMatch, final: FinalScore, rows: readonly PlayerRow[], before?: MatchResult, extra: readonly string[] = []): MatchResult {
   const legs = new Map(legsFor(saved).map((l) => [l.id, l]))
   const today = rows.filter((r) => sameDay(r.date, saved.kickoff))
   const players: Record<string, PlayerLine> = { ...before?.players }
-  for (const { id } of saved.card) {
+  for (const id of [...saved.card.map((c) => c.id), ...extra]) {
     const pick = playerPick(id)
     if (!pick || players[pick.name] || !today.some((r) => r.team === pick.team)) continue
     const row = today.find((r) => r.team === pick.team && r.name === pick.name)
     players[pick.name] = { minutes: row?.minutes ?? 0, goals: row?.goals ?? 0, assists: row?.assists ?? 0, shots: row?.shots ?? 0, onTarget: row?.onTarget ?? 0, fouls: row?.fouls ?? 0, cards: row?.cards ?? 0 }
   }
-  const marks = saved.card.map((c, i): Mark => {
-    if (before?.marks[i]) return before.marks[i]
-    const pick = playerPick(c.id)
+  const markOf = (id: string): Mark => {
+    const pick = playerPick(id)
     if (pick) {
       const did = players[pick.name]
       if (!did) return null
       const { key, from } = pick.line
       return (key === 'involved' ? did.goals + did.assists : did[key]) >= from ? 'right' : did.minutes > 0 ? 'wrong' : 'void'
     }
-    const leg = legs.get(c.id)
+    const leg = legs.get(id)
     return leg ? decide(leg, final) : null
-  })
-  return { ...final, players, marks }
+  }
+  const more = Object.fromEntries(extra.map((id) => [id, before?.extra?.[id] ?? markOf(id)]))
+  return { ...final, players, marks: saved.card.map((c, i) => before?.marks[i] ?? markOf(c.id)), ...(extra.length ? { extra: more } : {}) }
 }

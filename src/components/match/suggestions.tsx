@@ -2,25 +2,34 @@
 
 import { Flame, Shield } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { LEAGUES, leagueName } from '@/lib/data/types'
+import { LEAGUES, leagueName, type Match } from '@/lib/data/types'
 import { dateIn } from '@/lib/data/dates'
 import { pct } from '@/lib/format'
 import { matchKits } from '@/lib/kits'
+import type { SavedCombo } from '@/lib/history/types'
+import type { Leg } from '@/lib/model/analyse'
 import { acrossMatches, sameMatch, sameMatchPicks, type Mood, type Row, type Suggestion, withLessons } from '@/lib/model/suggest'
 import { useApp } from '../app-state'
 import { Shirt } from '../kit'
 import { PositionDialog } from '../position-dialog'
 import { Button, Chance, Term, cx } from '../ui'
+import { useSavedCombos } from './saved-combos'
 
 const MOODS = {
   safe: { title: 'Safe', note: 'Likelier picks, smaller odds. Safe means more likely, not guaranteed.', icon: Shield, head: 'bg-[#1462c4]' },
   daring: { title: 'Daring', note: 'Long shots with bigger odds. Expect most of these to lose.', icon: Flame, head: 'bg-[#c42525]' },
 } as const
 
+/** What a slip needs, from a combination worked out now or a saved one. */
+type Shown = Omit<Suggestion, 'picks'> & { picks: { match: Match; leg: Pick<Leg, 'id' | 'label' | 'model'> }[] }
+
+const fromSaved = ({ id, title, mood, p, quote, marginKept, picks }: SavedCombo, rows: readonly Row[]): Shown =>
+  ({ id, title, mood, p, fairOdds: 1 / p, quote, marginKept, picks: picks.map((x) => ({ match: rows.find((r) => r.match.id === x.match)!.match, leg: { id: x.id, label: x.label, model: x.p } })) })
+
 /** Used only for picks without a price, as a typical figure. */
 const TYPICAL_MARGIN = 0.05
 
-function Slip({ s, onLog }: { s: Suggestion; onLog: (s: Suggestion) => void }) {
+function Slip({ s, onLog }: { s: Shown; onLog: (s: Shown) => void }) {
   const single = s.picks.every((x) => x.match.id === s.picks[0]!.match.id)
   const { match } = s.picks[0]!
   const kits = matchKits(match.home.short, match.away.short)
@@ -64,13 +73,13 @@ function Slip({ s, onLog }: { s: Suggestion; onLog: (s: Suggestion) => void }) {
 
 interface Group {
   title: string | null
-  items: Suggestion[]
+  items: Shown[]
 }
 
 /** Combinations shown per group before "Show more", so that a full Saturday stays short enough to scroll. */
 const FIRST = 3
 
-function Slips({ title, items, onLog }: Group & { onLog: (s: Suggestion) => void }) {
+function Slips({ title, items, onLog }: Group & { onLog: (s: Shown) => void }) {
   const [open, setOpen] = useState(false)
   const more = items.length - FIRST
   return (
@@ -82,7 +91,7 @@ function Slips({ title, items, onLog }: Group & { onLog: (s: Suggestion) => void
   )
 }
 
-function Section({ mood, groups, onLog }: { mood: Mood; groups: Group[]; onLog: (s: Suggestion) => void }) {
+function Section({ mood, groups, onLog }: { mood: Mood; groups: Group[]; onLog: (s: Shown) => void }) {
   const { title, note, icon: Icon, head } = MOODS[mood]
   const filled = groups.filter((g) => g.items.length)
   return (
@@ -102,19 +111,25 @@ function Section({ mood, groups, onLog }: { mood: Mood; groups: Group[]; onLog: 
 /** Safe and daring combinations for each league of a slate and across leagues, or for one match. */
 export function Suggestions({ rows, single }: { rows: Row[]; single?: boolean }) {
   const { timezone } = useApp()
-  const [logging, setLogging] = useState<Suggestion | null>(null)
+  const [logging, setLogging] = useState<Shown | null>(null)
+  const combos = useSavedCombos()
   const blocks = useMemo(() => {
+    const openRow = (c: SavedCombo & { date: string }, id: string) => rows.some((r) => r.match.id === id && r.match.status === 'scheduled' && r.match.kickoff.slice(0, 10) === c.date)
+    const usable = combos.filter((c) => c.picks.every((x) => openRow(c, x.match)))
+    // Once the day is saved, these are what the history marks, so nothing else is offered for its matches.
+    const isSaved = (own: readonly Row[]) => own.some((r) => combos.some((c) => c.date === r.match.kickoff.slice(0, 10) && c.picks.some((x) => x.match === r.match.id)))
+    const kept = (scope: SavedCombo['scope'], mood: Mood, across: boolean) => usable.filter((c) => c.scope === scope && c.mood === mood && (c.title !== null) === across).map((c) => fromSaved(c, rows))
     const both = (of: (mood: Mood) => Group[]) => (['safe', 'daring'] as const).map((mood) => ({ mood, groups: of(mood) }))
-    if (single) return [{ id: 'match', title: null, count: 1, sections: both((mood) => [{ title: null, items: rows.flatMap((r) => sameMatch(r, mood) ?? []).map(withLessons) }]) }]
+    if (single) return [{ id: 'match', title: null, count: 1, sections: both((mood) => [{ title: null, items: isSaved(rows) ? usable.filter((c) => c.mood === mood && c.title === null).map((c) => fromSaved(c, rows)) : rows.flatMap((r) => sameMatch(r, mood) ?? []).map(withLessons) }]) }]
     const leagues = LEAGUES.flatMap(({ id }) => {
       const own = rows.filter((r) => r.match.league === id && r.match.status === 'scheduled')
       // A league whose games have all started has nothing left to suggest.
       if (!own.length) return []
-      return [{ id: id as string, title: leagueName(id), count: own.length, sections: both((mood) => [{ title: 'From one match', items: sameMatchPicks(own, mood).map(withLessons) }, { title: 'Across matches', items: acrossMatches(own, mood).map(withLessons) }]) }]
+      return [{ id: id as string, title: leagueName(id), count: own.length, sections: both((mood) => [{ title: 'From one match', items: isSaved(own) ? kept(id, mood, false) : sameMatchPicks(own, mood).map(withLessons) }, { title: 'Across matches', items: isSaved(own) ? kept(id, mood, true) : acrossMatches(own, mood).map(withLessons) }]) }]
     })
     if (leagues.length < 2) return leagues
-    return [...leagues, { id: 'all', title: 'All leagues together', count: null, sections: both((mood) => [{ title: null, items: acrossMatches(rows, mood).map(withLessons) }]) }]
-  }, [rows, single])
+    return [...leagues, { id: 'all', title: 'All leagues together', count: null, sections: both((mood) => [{ title: null, items: isSaved(rows) ? kept('all', mood, true) : acrossMatches(rows, mood).map(withLessons) }]) }]
+  }, [rows, single, combos])
   return (
     <>
       {blocks.length === 0 && <div className="rounded-2xl border border-line bg-surface px-5 py-14 text-center font-medium">Every match has started, so there is nothing left to suggest.</div>}

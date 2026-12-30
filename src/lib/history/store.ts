@@ -26,5 +26,6 @@ export const pickDates = () => dates('picks')
 export const readPicks = (date: string) => read<SavedDay>('picks', date)
 export const readResults = (date: string) => read<ResultsDay>('results', date)
 export const readConfirmed = (date: string) => read<ConfirmedDay>('scores', date)
-export const writePicks = (day: SavedDay) => write('picks', day.date, `[\n${day.matches.map((m) => JSON.stringify(m)).join(',\n')}\n]`)
+export const writePicks = (day: SavedDay) =>
+  write('picks', day.date, `[\n${day.matches.map((m) => JSON.stringify(m)).join(',\n')}\n]`, day.combos ? `"combos": [\n${day.combos.map((c) => JSON.stringify(c)).join(',\n')}\n], ` : '')
 export const writeResults = (day: ResultsDay) => write('results', day.date, `{\n${Object.entries(day.matches).map(([id, r]) => `${JSON.stringify(id)}: ${JSON.stringify(r)}`).join(',\n')}\n}`, day.postponed?.length ? `"postponed": ${JSON.stringify(day.postponed)}, ` : '')
