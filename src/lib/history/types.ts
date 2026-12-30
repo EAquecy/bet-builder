@@ -12,6 +12,10 @@ export interface SavedMatch {
   away: string
   kickoff: string
   savedAt: string
+  /** The elevens these picks are built on. Missing when none was known, and on picks saved before 31 December 2026. */
+  basis?: 'likely' | 'real'
+  /** The picks as they were before the real lineups came out, when they were worked out again. */
+  first?: { savedAt: string; card: CardPick[] }
   card: CardPick[]
   scores: LikelyScores
   /** Home win, draw, away win. */

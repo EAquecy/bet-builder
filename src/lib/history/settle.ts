@@ -18,6 +18,7 @@ export function savePrediction(match: Match, now: Date): SavedMatch {
   const score = <T extends { p: number }>(s: T) => ({ ...s, p: round(s.p) })
   return {
     id: match.id, league: match.league, home: match.home.short, away: match.away.short, kickoff: match.kickoff, savedAt: now.toISOString(),
+    ...(match.lineups ? { basis: 'real' as const } : match.likely ? { basis: 'likely' as const } : {}),
     card: a.card.map(({ id, label, p, raw, note, odds, why }) => ({ id, label, p: round(p), ...(raw ? { raw: round(raw) } : {}), ...(note ? { note } : {}), ...(why ? { why } : {}), ...(odds ? { odds } : {}) })),
     scores: { favorite: a.scores.favorite, wins: a.scores.wins.map(score), draw: score(a.scores.draw), top: a.scores.top?.map(score) },
     chances: a.outcomes.map((o) => round(o.model)) as [number, number, number],
@@ -25,6 +26,12 @@ export function savePrediction(match: Match, now: Date): SavedMatch {
     stats: Object.fromEntries(Object.entries(match.stats ?? {}).map(([k, f]) => [k, { home: round(f.home), away: round(f.away), spread: round(f.spread), average: { home: round(f.average.home), away: round(f.average.away) } }])),
     newsChecked: match.teamNews.checked,
   }
+}
+
+/** The saved match with its picks worked out again from the announced lineups. Null when there is nothing new, or the match has kicked off. */
+export function fromLineups(saved: SavedMatch, match: Match, now: Date): SavedMatch | null {
+  if (!match.lineups || saved.basis === 'real' || Math.min(Date.parse(match.kickoff), Date.parse(saved.kickoff)) <= now.getTime()) return null
+  return { ...savePrediction(match, now), first: { savedAt: saved.savedAt, card: saved.card } }
 }
 
 export interface FinalRow extends Omit<FinalScore, 'yellows'> {

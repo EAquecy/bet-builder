@@ -13,6 +13,7 @@ import { onSportyBet } from '@/lib/sportybet'
 import { Badge, Chance, Modal, Tip, cx } from '../ui'
 import { Shirt } from '../kit'
 import { LineupsView, notStarting } from './lineups'
+import type { SavedCard } from './use-slate'
 
 const STATUS = { scheduled: null, started: 'In play', finished: 'Finished', postponed: 'Postponed' } as const
 
@@ -52,6 +53,13 @@ function Where({ id, label, why, match }: { id: string; label: string; why?: str
 function benched(match: Match, id: string): boolean {
   const [kind, team, name] = id.split(':')
   return kind === 'player' && notStarting(match, team!, name!)
+}
+
+/** Says when the picks were worked out again from the real lineups, or that they are about to be. */
+function Basis({ match, saved, tz }: { match: Match; saved?: SavedCard; tz: string }) {
+  const text = saved?.basis === 'real' ? <>Picks updated from the real lineups at <span className="num">{kickoffTime(saved.savedAt, tz)}</span></>
+    : saved && match.lineups && match.status === 'scheduled' ? 'Lineups are out. New picks are on the way.' : null
+  return text && <p className="border-b border-line bg-pos/10 px-4 py-1.5 text-xs font-medium text-ink">{text}</p>
 }
 
 function Picks({ match, analysis, ticked, onTick }: { match: Match; analysis: Analysis; ticked: string[]; onTick: (ids: string[]) => void }) {
@@ -136,12 +144,13 @@ function Slip({ analysis, ticked, onTick, children }: { analysis: Analysis; tick
 function LineupsRow({ match }: { match: Match }) {
   const [open, setOpen] = useState(false)
   const out = match.lineups !== undefined
+  const likely = match.status === 'scheduled' && match.likely?.home && match.likely.away
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label={`Lineups for ${match.home.short} vs ${match.away.short}, ${out ? 'out now' : 'not out yet'}`} className="mt-auto flex min-h-10 items-center gap-2.5 border-t border-line px-4 text-left text-sm hover:bg-canvas">
+      <button type="button" onClick={() => setOpen(true)} aria-label={`Lineups for ${match.home.short} vs ${match.away.short}, ${out ? 'out now' : likely ? 'likely ones' : 'not out yet'}`} className="mt-auto flex min-h-10 items-center gap-2.5 border-t border-line px-4 text-left text-sm hover:bg-canvas">
         <Users size={16} className="shrink-0 text-pos" aria-hidden />
         <span className="font-semibold">Lineups</span>
-        <span className={cx('ml-auto text-xs', out ? 'rounded bg-sun px-1.5 py-0.5 font-semibold text-night' : 'text-mute')}>{out ? 'Out now' : match.league !== 'cymru' && match.status === 'scheduled' ? 'Not out yet' : 'Not available'}</span>
+        <span className={cx('ml-auto text-xs', out ? 'rounded bg-sun px-1.5 py-0.5 font-semibold text-night' : 'text-mute')}>{out ? 'Out now' : likely ? 'Likely ones' : match.league !== 'cymru' && match.status === 'scheduled' ? 'Not out yet' : 'Not available'}</span>
         <ChevronRight size={16} className="shrink-0 text-pos" aria-hidden />
       </button>
       {open && <Modal title={`${match.home.short} vs ${match.away.short}`} onClose={() => setOpen(false)}><LineupsView match={match} /></Modal>}
@@ -152,6 +161,7 @@ function LineupsRow({ match }: { match: Match }) {
 interface Props {
   match: Match
   analysis: Analysis
+  saved?: SavedCard
   tz: string
   onOpen: () => void
   /** Ids of the ticked picks. */
@@ -159,7 +169,7 @@ interface Props {
   onTick: (ids: string[]) => void
 }
 
-export function MatchCard({ match, analysis, tz, onOpen, ticked, onTick }: Props) {
+export function MatchCard({ match, analysis, saved, tz, onOpen, ticked, onTick }: Props) {
   const { scores } = analysis
   const shown = scores.top ?? [...scores.wins.slice(0, 2), scores.draw]
   const clearest = shown.reduce((a, s) => (timesUsual(s) > timesUsual(a) ? s : a))
@@ -199,6 +209,7 @@ export function MatchCard({ match, analysis, tz, onOpen, ticked, onTick }: Props
           </Tip>
         </span>
       </div>
+      <Basis match={match} saved={saved} tz={tz} />
       <Picks match={match} analysis={analysis} ticked={ticked} onTick={onTick} />
       <LineupsRow match={match} />
       <Slip analysis={analysis} ticked={ticked} onTick={onTick}>

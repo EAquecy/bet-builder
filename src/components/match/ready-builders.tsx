@@ -8,8 +8,9 @@ import type { Band } from '@/lib/bands'
 import { LEAGUES } from '@/lib/data/types'
 import { pct } from '@/lib/format'
 import { meaning } from '@/lib/model/meaning'
+import type { CardPick } from '@/lib/model/analyse'
 import { priceCard, type Price, type Total } from '@/lib/model/price-card'
-import { singlePick, slipStays, slipTotal, type SinglePick } from '@/lib/model/ready'
+import { singlePick, slipCard, slipStays, slipTotal, type SinglePick } from '@/lib/model/ready'
 import { repositories, type SlipMarks } from '@/lib/storage'
 import { useApp } from '../app-state'
 import { Badge, Button, Chance, Notice, Segmented, bandFill, cx } from '../ui'
@@ -39,7 +40,7 @@ function Builders({ saved }: { saved: SavedCard[] }) {
   return (
     <>
       <h1 className="text-3xl font-extrabold">Bet Builder — {slateTitle(shiftDate(today, tomorrow ? 1 : 0))}</h1>
-      <p className="mt-1 mb-4 max-w-prose text-sm text-mute">One slip per league and color, with the single likeliest pick of that color from each game’s card. A slip stays here until all the league’s games have been played. Untick any you don’t want: the more you keep, the less likely they are to all land. Odds with ~ are our estimates, not SportyBet’s prices.</p>
+      <p className="mt-1 mb-4 max-w-prose text-sm text-mute">One slip per league and color, with the single likeliest pick of that color from each game’s card. A slip stays here until all the league’s games have been played. Picks can change when the real lineups come out, but not after the league’s first kickoff. Untick any you don’t want: the more you keep, the less likely they are to all land. Odds with ~ are our estimates, not SportyBet’s prices.</p>
       <div className="mb-5"><Segmented label="Day" value={when} onChange={setWhen} options={[{ value: 'today', label: 'Today' }, { value: 'tomorrow', label: 'Tomorrow' }]} /></div>
       <div className="mb-5">
         <Segmented label="Color" value={color} onChange={setColor} options={COLORS.map((c) => ({ value: c.value, label: <>{c.value !== 'any' && <span className={cx('size-3 shrink-0 rounded-[3px] ring-1 ring-white/60', bandFill[c.value])} aria-hidden />}{c.name}</> }))} />
@@ -63,11 +64,14 @@ function League({ choice, slipId, name, rows, tz }: { choice: Choice; slipId: st
   const before = rows.filter((r) => !onSlip.includes(r))
   const show = slipStays(onSlip.map((r) => r.match.status))
   const games = useMemo(() => onSlip.flatMap((row): Game[] => {
-    const { match, analysis } = row
-    const pick = singlePick(analysis.card, match.home.short, match.away.short, choice.value === 'any' ? null : choice.value)
+    const { match, analysis, saved } = row
+    const best = (card: readonly CardPick[]) => singlePick(card, match.home.short, match.away.short, choice.value === 'any' ? null : choice.value)
+    const card = slipCard(analysis.card, saved, Math.min(...onSlip.map((r) => Date.parse(r.match.kickoff))))
+    const pick = best(card)
     if (!pick) return []
+    const isNew = saved?.first !== undefined && card !== saved.first.card && best(saved.first.card)?.id !== pick.id
     const { prices, total } = priceCard(analysis, [pick])
-    return [{ row, pick, price: prices[0]!, total: total([pick.id]), key: `${match.id}|${pick.id}` }]
+    return [{ row, pick, price: prices[0]!, total: total([pick.id]), key: `${match.id}|${pick.id}`, isNew }]
   }), [onSlip, choice])
   const without = onSlip.filter((r) => !games.some((g) => g.row === r))
   return (
@@ -89,7 +93,7 @@ const SPORTYBET = 'https://www.sportybet.com/gh/'
 const toggled = (off: string[], id: string) => (off.includes(id) ? off.filter((x) => x !== id) : [...off, id])
 const pickLine = (row: SlateRow, x: SinglePick) => `${vs(row)}\n${x.label}: ${x.path.join(' › ')}`
 
-interface Game { row: SlateRow; pick: SinglePick; price: Price; total: Total | null; key: string }
+interface Game { row: SlateRow; pick: SinglePick; price: Price; total: Total | null; key: string; isNew: boolean }
 
 /** One long slip for a league. It stays whole until every game has been played. */
 function Slip({ id, title, games, tz }: { id: string; title: string; games: Game[]; tz: string }) {
@@ -129,7 +133,7 @@ function Slip({ id, title, games, tz }: { id: string; title: string; games: Game
       <ul className="divide-y divide-line border-b border-line px-1.5">
         {adding
           ? steps.map((g) => <StepRow key={g.key} pick={g.pick} row={g.row} tz={tz} done={added.includes(g.key)} toggle={() => change({ off, added: toggled(added, g.key) })} />)
-          : games.map((g) => <PickRow key={g.key} pick={g.pick} row={g.row} tz={tz} price={g.price} on={!off.includes(g.key)} toggle={() => change({ off: toggled(off, g.key), added: added.filter((y) => y !== g.key) })} />)}
+          : games.map((g) => <PickRow key={g.key} pick={g.pick} row={g.row} tz={tz} price={g.price} isNew={g.isNew} on={!off.includes(g.key)} toggle={() => change({ off: toggled(off, g.key), added: added.filter((y) => y !== g.key) })} />)}
       </ul>
       <div className="flex min-h-14 items-center gap-3 bg-canvas px-4 py-2 text-sm">
         <p aria-live="polite" className="min-w-0 flex-1">
@@ -156,7 +160,7 @@ const GameLine = ({ row, tz }: { row: SlateRow; tz: string }) => <>{vs(row)}, {k
 /** Long slips go below 1%, where rounding would say 0%. */
 const chance = (p: number) => (p < 0.01 ? 'under 1%' : pct(p, 0))
 
-function PickRow({ pick: x, row, tz, price, on, toggle }: { pick: SinglePick; row: SlateRow; tz: string; price: Price; on: boolean; toggle: () => void }) {
+function PickRow({ pick: x, row, tz, price, isNew, on, toggle }: { pick: SinglePick; row: SlateRow; tz: string; price: Price; isNew: boolean; on: boolean; toggle: () => void }) {
   const means = meaning(x.id, x.label)
   return (
     <li className="py-0.5">
@@ -166,6 +170,7 @@ function PickRow({ pick: x, row, tz, price, on, toggle }: { pick: SinglePick; ro
           <span className="mb-0.5 block text-xs text-mute"><GameLine row={row} tz={tz} /></span>
           <span className="block font-medium">{x.label}</span>
           {means && <span className="mt-0.5 block text-xs text-mute">{means}</span>}
+          {isNew && <span className="mt-0.5 block text-xs font-semibold text-pos">New since the real lineups came out</span>}
         </span>
         <Chance p={x.p} />
         <Odds price={price} className="w-12 text-right font-semibold" />

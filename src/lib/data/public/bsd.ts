@@ -3,7 +3,7 @@
  * Its licence allows showing the data in our own app and forbids passing the raw data on, so never commit its files.
  */
 import { findPlayer, sameName } from '../names'
-import type { Absence, LeagueId, LineupPlayer, Lineups, LiveScore, Standings, TeamLineup } from '../types'
+import type { Absence, LeagueId, LineupPlayer, Lineups, LiveScore, Match, Standings, TeamLineup } from '../types'
 import { clubName } from './clubs'
 import type { PlayerRow } from './players'
 import { seasonOf, type MatchRecord } from './records'
@@ -101,6 +101,8 @@ interface RawLineups {
 export interface TeamSheet {
   /** Null until the teams are announced. A forecast lineup does not count. */
   lineups: Lineups | null
+  /** The forecast, until then. */
+  likely: NonNullable<Match['likely']> | null
   missing: Record<Side, Pick<Absence, 'player' | 'status' | 'reason'>[]>
 }
 
@@ -115,8 +117,11 @@ export function teamSheet(raw: RawLineups): TeamSheet {
   const player = (p: RawPlayer): LineupPlayer => ({ name: p.name, short: p.short_name || p.name, number: p.jersey_number ?? null, position: p.position ?? null, ...(p.captain ? { captain: true } : {}) })
   const team = (side: Side): TeamLineup => ({ formation: lineups![side].formation ?? null, starters: lineups![side].players.map(player), substitutes: (lineups![side].substitutes ?? []).map(player) })
   const known = raw.lineup_status === 'confirmed' && lineups && SIDES.every((s) => lineups[s]?.players?.length === 11)
+  // The forecast sometimes lists two goalkeepers, which leaves out someone who should be there.
+  const whole = (side: Side) => { const eleven = lineups?.[side]?.players ?? []; return eleven.length === 11 && eleven.filter((p) => p.position === 'G').length === 1 }
+  const likely = raw.lineup_status === 'predicted' && SIDES.some(whole) ? { home: whole('home') ? team('home') : null, away: whole('away') ? team('away') : null } : null
   const away = (side: Side) => (missing?.[side] ?? []).map((p) => ({ player: p.name, status: p.status === 'doubtful' ? ('doubtful' as const) : ('out' as const), reason: plain(p.reason, p.status) }))
-  return { lineups: known ? { home: team('home'), away: team('away') } : null, missing: { home: away('home'), away: away('away') } }
+  return { lineups: known ? { home: team('home'), away: team('away') } : null, likely, missing: { home: away('home'), away: away('away') } }
 }
 
 /**

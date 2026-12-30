@@ -12,12 +12,13 @@ import { useLineups } from '../use-lineups'
 import { useLive } from '../use-live'
 import { useNow } from '../use-now'
 
-/** The picks saved this morning. Cards show these all day, so the history marks exactly what was on screen. */
-export type SavedCard = Pick<SavedMatch, 'id' | 'kickoff' | 'card' | 'scores' | 'goals'>
+/** The saved picks: from the morning, then from the real lineups. Cards show these, so the history marks exactly what was on screen. */
+export type SavedCard = Pick<SavedMatch, 'id' | 'kickoff' | 'card' | 'scores' | 'goals' | 'savedAt' | 'basis' | 'first'>
 
 export interface SlateRow {
   match: Match
   analysis: Analysis
+  saved?: SavedCard
 }
 
 const NONE: Match[] = []
@@ -43,7 +44,7 @@ export function useSlate(saved: readonly SavedCard[], tomorrow = false) {
   const loaded = useMemo(() => matches.map((match): SlateRow => {
     const analysis = analyse(match)
     const kept = saved.find((s) => s.id === match.id && s.kickoff.slice(0, 10) === match.kickoff.slice(0, 10))
-    return { match, analysis: kept ? { ...analysis, card: kept.card, scores: { ...kept.scores, goals: kept.goals } } : analysis }
+    return { match, ...(kept ? { saved: kept } : {}), analysis: kept ? { ...analysis, card: kept.card, scores: { ...kept.scores, goals: kept.goals } } : analysis }
   }), [matches, saved])
   const scores = useLive(useMemo(() => loaded.map((r) => r.match.kickoff), [loaded]), now)
   const rows = useMemo(() => loaded.map((row): SlateRow => {

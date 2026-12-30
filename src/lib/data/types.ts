@@ -188,6 +188,8 @@ export interface Match {
   venue: string | null
   lineupsConfirmed: boolean
   lineups?: Lineups
+  /** The elevens our source expects, until the real ones are out. A side is null when it expects no clear eleven. */
+  likely?: Record<'home' | 'away', TeamLineup | null>
   /** Set while a source reports on the match. */
   live?: LiveScore
   /** Whether injuries and suspensions were checked. If not, an empty list means unknown, not fully fit. */

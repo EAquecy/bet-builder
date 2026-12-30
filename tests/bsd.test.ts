@@ -26,6 +26,15 @@ describe('Bzzoiro data', () => {
     expect(teamSheet(lineups).lineups!.home.substitutes[0]).toMatchObject({ name: 'Søren Bank', number: null })
     expect(teamSheet(lineups).missing.home[1]!.reason).toBe('Suspended after a red card')
   })
+  it('keeps a forecast apart, and only for a side with one clear eleven', () => {
+    const { home, away } = lineups.lineups
+    const keeper = (side: typeof home) => ({ ...side, players: side.players.map((p, i) => ({ ...p, position: i ? 'D' : 'G' })) })
+    const two = { ...away, players: away.players.map((p, i) => ({ ...p, position: i < 2 ? 'G' : 'D' })) }
+    const { likely } = teamSheet({ ...lineups, lineup_status: 'predicted', lineups: { home: keeper(home), away: two } })
+    expect(likely!.home!.starters).toHaveLength(11)
+    expect(likely!.away).toBeNull()
+    expect(teamSheet(lineups).likely).toBeNull()
+  })
   it('adds players the briefing left out, and lets only regular starters move the chances', () => {
     const reported = [{ player: 'E. Matazo', position: 'CM', status: 'out' as const, reason: 'Knee', severity: 'Starter' as const }]
     expect(addMissing(reported, teamSheet(lineups).missing.home, [])).toMatchObject([{ player: 'E. Matazo', position: 'CM' }, { player: 'Jean Star', shownOnly: true }])

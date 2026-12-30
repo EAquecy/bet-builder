@@ -30,7 +30,7 @@ export async function load(url: string, headers?: Record<string, string>): Promi
 }
 
 /** Raise the number when the parsed shape or the league list changes, because the host keeps this cache between releases. */
-const CACHE = 'pitchquant-public-8'
+const CACHE = 'pitchquant-public-9'
 const cached = <T>(key: string[], seconds: number, get: () => Promise<T>) =>
   // The daily script runs outside Next.js, where this cache does not exist.
   process.env.PITCHQUANT_SCRIPT === '1' ? get() : unstable_cache(get, [CACHE, ...key], { revalidate: seconds })()
@@ -158,6 +158,7 @@ async function addSheets(matches: readonly Match[], events: readonly BsdEvent[],
       m.lineupsConfirmed = true
     }
     if (left <= 0) return
+    if (!found.lineups && found.likely) m.likely = found.likely
     for (const side of ['home', 'away'] as const) m[side].absences = addMissing(m[side].absences, found.missing[side], (m[side].players ?? []).map((p) => p.name))
     m.teamNews = { checked: true, at: found.at, sources: [...(m.teamNews.sources ?? []), 'https://sports.bzzoiro.com'] }
     m.gaps = m.gaps.filter((g) => g !== NO_NEWS)

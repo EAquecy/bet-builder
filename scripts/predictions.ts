@@ -2,15 +2,16 @@
  * Marks earlier predictions against the results, learns from the marks, then saves today's predictions before kickoff.
  * Run with `npm run predictions`, then commit data/picks, data/results and data/learned.json. Safe to run again: saved predictions stay as they are.
  * After a change to the app, `npm run predictions -- --renew` saves today's matches again in each league whose first game is still well before kickoff.
+ * `npm run predictions -- --lineups` works a match's saved picks out again once its lineups are announced, until it kicks off. A match is only updated once. With SLATE_URL it reads the matches from the live app, which needs no key.
  * `npm run predictions -- --results` only marks results and learns (from data/scores too, where scores confirmed in two news reports can be entered before the feeds have them), so that today's predictions can wait for the morning's team news.
  */
-import { LEAGUES, type LeagueId } from '../src/lib/data/types'
+import { LEAGUES, type LeagueId, type SlateResponse } from '../src/lib/data/types'
 import { csvSeasons } from '../src/lib/data/public/build'
 import { CSV, FOLDERS, MATCHDAY, bsdDays, bsdMatch, findEvent, load, publicSlate } from '../src/lib/data/public/client'
 import { bsdFinal, bsdPlayers, type BsdEvent } from '../src/lib/data/public/bsd'
 import { DIVISION_CODES, matchdayPlayers } from '../src/lib/data/public/records'
 import { shiftDate } from '../src/lib/data/dates'
-import { bsdRow, confirmedRows, finalRows, findFinal, pickedPlayers, savePrediction, settle } from '../src/lib/history/settle'
+import { bsdRow, confirmedRows, finalRows, findFinal, fromLineups, pickedPlayers, savePrediction, settle } from '../src/lib/history/settle'
 import type { SavedMatch } from '../src/lib/history/types'
 import { learn, setLessons } from '../src/lib/model/learn'
 import { markedPicks, readPractice, writeLearned } from '../src/lib/history/lessons'
@@ -38,6 +39,28 @@ async function save() {
   if (fresh.length) writePicks({ date: today, matches: [...kept, ...fresh].sort((a, b) => a.kickoff.localeCompare(b.kickoff)) })
   const late = slate.matches.filter((m) => !known.has(m.id) && Date.parse(m.kickoff) <= now.getTime()).length
   console.log(`${today}: saved ${fresh.length} matches, ${known.size} were already saved, ${late} had kicked off and were left out.`)
+}
+
+/** Picks from the real lineups. Those of matches in play stay as they are. */
+async function update() {
+  const day = readPicks(today)
+  if (!day) return console.log('No picks are saved for today.')
+  const url = process.env.SLATE_URL
+  const slate = url ? ((await (await fetch(url, { signal: AbortSignal.timeout(60_000) })).json()) as SlateResponse) : await publicSlate('UTC', now)
+  if (slate.mode !== 'public') throw new Error('Only real matches are saved.')
+  // Reading the matches takes a while, so the clock is read again. The last two minutes are left for publishing.
+  const at = new Date()
+  const changed: string[] = []
+  const matches = day.matches.map((m) => {
+    const match = slate.matches.find((x) => x.id === m.id)
+    const next = match && Date.parse(m.kickoff) - at.getTime() > 120_000 && fromLineups(m, match, at)
+    if (!next) return m
+    const swaps = next.card.filter((c) => !m.card.some((x) => x.id === c.id)).map((c) => c.label)
+    changed.push(`${m.home} v ${m.away}: ${swaps.length ? `new ${swaps.join(', ')}` : 'same picks'}`)
+    return next
+  })
+  if (changed.length) writePicks({ ...day, matches })
+  console.log(changed.length ? changed.join('\n') : 'No new lineups.')
 }
 
 async function text(url: string) {
@@ -110,4 +133,4 @@ async function study() {
 }
 
 // One part failing must not stop the others.
-for (const step of process.argv.includes('--results') ? [mark, study] : [mark, study, save]) await step().catch((error: unknown) => { console.error(error); process.exitCode = 1 })
+for (const step of process.argv.includes('--lineups') ? [update] : process.argv.includes('--results') ? [mark, study] : [mark, study, save]) await step().catch((error: unknown) => { console.error(error); process.exitCode = 1 })

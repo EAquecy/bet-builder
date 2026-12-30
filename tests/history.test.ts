@@ -3,9 +3,10 @@ import learned from '../data/learned.json'
 import { sampleDay } from '@/lib/data/sample'
 import { SCORER, byEvent, report } from '@/lib/history/analytics'
 import { markedPicks, readPractice } from '@/lib/history/lessons'
+import { missingPlayers } from '@/lib/model/analyse'
 import { adjust, eventOf, kindOf, learn, lessonFrom } from '@/lib/model/learn'
 import { reviewDay, reviewMatch, tally } from '@/lib/history/review'
-import { finalRows, findFinal, legsFor, savePrediction, settle } from '@/lib/history/settle'
+import { finalRows, findFinal, fromLineups, legsFor, savePrediction, settle } from '@/lib/history/settle'
 import { pickDates, readPicks, readResults } from '@/lib/history/store'
 import type { FinalScore, SavedMatch } from '@/lib/history/types'
 
@@ -21,6 +22,27 @@ const saved: SavedMatch = {
 }
 const final: FinalScore = { ft: [0, 1], ht: null, xg: null, reds: null, stats: {} }
 const row = { date: '2026-12-26', team: home, name: 'A Striker', position: 'F', starter: true, minutes: 90, goals: 1, assists: 0, shots: 3, onTarget: 2, fouls: 1, cards: 0 }
+
+describe('picks from the real lineups', () => {
+  const match = sampleDay('2026-12-26')[0]!
+  const eleven = (names: string[]) => ({ formation: null, substitutes: [], starters: names.map((name) => ({ name, short: name, number: null, position: null })) })
+  const regular = (match.home.players ?? [])[0]
+  const known = { ...match, lineups: { home: eleven(['Nobody Known']), away: eleven(['Nobody Else']) } }
+  const before = new Date(Date.parse(match.kickoff) - 3_600_000)
+  it('replaces the morning picks once, before kickoff, and keeps the first ones', () => {
+    const next = fromLineups(base, known, before)!
+    expect(next).toMatchObject({ basis: 'real', savedAt: before.toISOString(), first: { savedAt: base.savedAt, card: base.card } })
+    expect(fromLineups(next, known, before)).toBeNull()
+    expect(fromLineups(base, match, before)).toBeNull()
+    expect(fromLineups(base, known, new Date(match.kickoff))).toBeNull()
+  })
+  it('counts a regular who is left out as missing, and one who starts as fit', () => {
+    const home = { ...match.home, absences: [{ player: 'Doubt Ful', position: null, status: 'doubtful' as const, reason: 'Knee', severity: 'Starter' as const }], players: [{ ...(regular ?? { goals: 0, appearances: 0, starts: 0, scoredInLastFive: 0, goalRate: 0.2, rates: { shots: 1, onTarget: 1, assists: 0, fouls: 1, cards: 0 }, usual: { shots: 1, onTarget: 1, assists: 0, fouls: 1, cards: 0 } }), name: 'Left Out' }] }
+    expect(missingPlayers({ ...known, home }, 'home').map((a) => [a.player, a.status])).toEqual([['Doubt Ful', 'out'], ['Left Out', 'out']])
+    expect(missingPlayers({ ...known, home, lineups: { ...known.lineups, home: eleven(['Doubt Ful', 'Left Out']) } }, 'home')).toEqual([])
+    expect(missingPlayers({ ...match, home, likely: { home: eleven(['Someone']), away: null } }, 'home').map((a) => a.status)).toEqual(['doubtful', 'doubtful'])
+  })
+})
 
 describe('marking', () => {
   it('knows how to decide every pick the app can save', () => {

@@ -46,7 +46,9 @@ function Half({ team, kit, below }: { team: TeamLineup; kit: Kit; below?: boolea
 export function LineupsView({ match }: { match: Match }) {
   const { timezone } = useApp()
   const now = useNow()
-  const { lineups, home, away } = match
+  const { home, away } = match
+  const likely = match.status === 'scheduled' && match.likely?.home && match.likely.away ? { home: match.likely.home, away: match.likely.away } : undefined
+  const lineups = match.lineups ?? likely
   if (!lineups) {
     const expected = Date.parse(match.kickoff) - HOUR
     return (
@@ -61,6 +63,7 @@ export function LineupsView({ match }: { match: Match }) {
   const sides = [{ name: home.short, team: lineups.home }, { name: away.short, team: lineups.away }]
   return (
     <div>
+      {!match.lineups && <div className="mb-4"><Notice tone="warn" title="Likely lineups">These are a forecast. The real ones usually come about an hour before kickoff, and the picks are then worked out again.</Notice></div>}
       <div className="mx-auto max-w-lg overflow-hidden rounded-2xl">
         <TeamName name={home.short} team={lineups.home} />
         <div className="relative flex flex-col bg-[repeating-linear-gradient(#14572d_0_3.5rem,#104a26_3.5rem_7rem)]">

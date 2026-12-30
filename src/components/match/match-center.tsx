@@ -143,8 +143,8 @@ function Slate({ saved }: { saved: SavedCard[] }) {
         <Suggestions rows={shown} />
       ) : view === 'cards' ? (
         <div className="grid items-start gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,21.5rem),1fr))]">
-          {shown.map(({ match, analysis }) => (
-            <MatchCard key={match.id} match={match} analysis={analysis} tz={timezone} onOpen={() => setOpenId(match.id)} ticked={ticked[match.id] ?? NONE} onTick={(ids) => tick(match.id, ids)} />
+          {shown.map(({ match, analysis, saved: kept }) => (
+            <MatchCard key={match.id} match={match} analysis={analysis} saved={kept} tz={timezone} onOpen={() => setOpenId(match.id)} ticked={ticked[match.id] ?? NONE} onTick={(ids) => tick(match.id, ids)} />
           ))}
         </div>
       ) : (

@@ -125,6 +125,23 @@ function absenceImpact(absences: readonly Absence[]): number {
 }
 
 
+/** The names a side is expected to start with: the announced eleven, or the likely one until then. */
+const elevenOf = ({ lineups, likely }: Match, side: 'home' | 'away') => (lineups?.[side] ?? likely?.[side])?.starters.map((p) => p.name)
+
+/**
+ * Who a side has to do without. Regular starters left out of the announced eleven count as missing, whatever the reason, and anyone in it counts as fit.
+ * A likely eleven is only a forecast, so leaving someone out there counts as a doubt.
+ */
+export function missingPlayers(match: Match, side: 'home' | 'away'): Absence[] {
+  const team = match[side]
+  const eleven = elevenOf(match, side)
+  if (!eleven) return team.absences
+  const real = match.lineups !== undefined
+  const listed = real ? team.absences.filter((a) => starts(a.player, eleven) !== true).map((a): Absence => ({ ...a, status: 'out' })) : team.absences
+  const left = (team.players ?? []).filter((p) => starts(p.name, eleven) === false && !listed.some((a) => sameName(a.player, p.name)))
+  return [...listed, ...left.map((p): Absence => ({ player: p.name, position: null, status: real ? 'out' : 'doubtful', reason: real ? 'Not in the starting lineup' : 'Not in the likely lineup', severity: 'Starter' }))]
+}
+
 function h2hAssessment(match: Match): { reliability: number | null; verdict: string; tilt: number } {
   const { home, away, h2h } = match
   if (!h2h.length) return { reliability: null, verdict: 'No meetings on record for the last three seasons.', tilt: 0 }
@@ -155,10 +172,10 @@ function between(own: number, listed: number): number {
 }
 
 /** Regular starters who are not on the injury list, with their chances today. `firstGoal` is the chance per expected goal of scoring the first one. */
-function playerPicks(team: TeamContext, expected: number, leagueGoals: { home: number; away: number }, firstGoal: number, offer: Offer | undefined, eleven?: readonly string[]): PlayerPick[] {
+function playerPicks(team: TeamContext, expected: number, leagueGoals: { home: number; away: number }, firstGoal: number, offer: Offer | undefined, absences: readonly Absence[], eleven?: readonly string[]): PlayerPick[] {
   const scale = expected / ((team.attack * (leagueGoals.home + leagueGoals.away)) / 2)
   return (team.players ?? [])
-    .filter((p) => !team.absences.some((a) => sameName(a.player, p.name)) && !(eleven && starts(p.name, eleven) === false))
+    .filter((p) => !absences.some((a) => sameName(a.player, p.name)) && !(eleven && starts(p.name, eleven) === false))
     .flatMap((form) => {
       const listed = offer?.players[`${team.short}:${form.name}`]
       if (offer && !listed) return []
@@ -292,13 +309,14 @@ export function analyse(match: Match): Analysis {
   const worst = highestRisk(rotation.home.risk, rotation.away.risk)
   const history = h2hAssessment(match)
 
+  const missing = { home: missingPlayers(match, 'home'), away: missingPlayers(match, 'away') }
   const tilt = (tactics.score ?? 0) * 0.012
-  const [homeOut, awayOut] = [absenceImpact(home.absences), absenceImpact(away.absences)]
+  const [homeOut, awayOut] = [absenceImpact(missing.home), absenceImpact(missing.away)]
   const factors: Factor[] = [
     { label: 'Team strength and home advantage', home: home.attack * away.defence, away: away.attack * home.defence },
     { label: 'Tactical matchup', home: Math.exp(tilt), away: Math.exp(-tilt) },
     // Missing players weaken a side's attack and, to a lesser degree, its defence.
-    { label: 'Injuries and suspensions', home: (1 - homeOut) * (1 + awayOut * 0.6), away: (1 - awayOut) * (1 + homeOut * 0.6) },
+    { label: 'Missing players', home: (1 - homeOut) * (1 + awayOut * 0.6), away: (1 - awayOut) * (1 + homeOut * 0.6) },
     { label: 'Head to head', home: 1 + history.tilt, away: 1 - history.tilt },
   ]
   const raw = factors.reduce((a, f) => ({ home: a.home * f.home, away: a.away * f.away }), match.leagueGoals)
@@ -352,7 +370,7 @@ export function analyse(match: Match): Analysis {
   })
   const best = odds ? priced.reduce((a, x) => (x.gap! > a.gap! ? x : a)) : null
 
-  const doubtful = [...home.absences, ...away.absences].filter((x) => x.status === 'doubtful' && (x.severity === 'Critical Spine' || x.severity === 'Starter')).length
+  const doubtful = match.lineups ? 0 : [...home.absences, ...away.absences].filter((x) => x.status === 'doubtful' && (x.severity === 'Critical Spine' || x.severity === 'Starter')).length
   const errorBand =
     0.02 +
     (worst === 'High' ? 0.01 : worst === 'Medium' ? 0.005 : 0) +
@@ -367,7 +385,7 @@ export function analyse(match: Match): Analysis {
   // SportyBet counts saves for one named goalkeeper, who is not known until the lineup is out, so saves are never suggested. Earlier saved picks can still be marked.
   const legs = buildLegs({ home: home.short, away: away.short, states, market: marketStates, counts, marketCorners, odds }).filter((l) => l.group !== 'saves' && (!offered || offered.has(l.id)))
   const firstGoal = (1 - grid[0]![0]!) / (goals.home + goals.away)
-  const players = [...playerPicks(home, goals.home, match.leagueGoals, firstGoal, match.offer, match.lineups?.home.starters.map((p) => p.name)), ...playerPicks(away, goals.away, match.leagueGoals, firstGoal, match.offer, match.lineups?.away.starters.map((p) => p.name))].sort((a, b) => b.score - a.score)
+  const players = [...playerPicks(home, goals.home, match.leagueGoals, firstGoal, match.offer, missing.home, elevenOf(match, 'home')), ...playerPicks(away, goals.away, match.leagueGoals, firstGoal, match.offer, missing.away, elevenOf(match, 'away'))].sort((a, b) => b.score - a.score)
   const ranked = grid.flatMap((row, h) => row.map((p, a): Score => ({ h, a, p }))).sort((x, y) => y.p - x.p)
   const homeFavored = probs[0] >= probs[2]
   const scores = { favorite: homeFavored ? home.short : away.short, wins: ranked.filter((s) => (homeFavored ? s.h > s.a : s.h < s.a)).slice(0, 3), draw: ranked.find((s) => s.h === s.a)!, top: tellingScores(grid), goals: [goals.home, goals.away] as const }

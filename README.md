@@ -48,11 +48,19 @@ SofaScore and LiveScore are not used: neither offers a public data feed.
 
 `npm run predictions` does three things, once a day after the briefing:
 
-- Saves today's twelve picks per match to `data/picks/<date>.json`, with the expected goals, chances and odds behind them. Only matches that have not kicked off are saved, and a saved match stays as it is. The one exception is `npm run predictions -- --renew`, for use after a change to the app: it saves matches again if they are at least ten minutes from kickoff. Git keeps the earlier version. The commit time shows when it was saved.
+- Saves today's twelve picks per match to `data/picks/<date>.json`, with the expected goals, chances and odds behind them. Only matches that have not kicked off are saved, and a saved match stays as it is until its lineups are announced (see below). The other exception is `npm run predictions -- --renew`, for use after a change to the app: it saves matches again if they are at least ten minutes from kickoff. Git keeps the earlier version. The commit time shows when it was saved.
 - Learns from the marks (see below).
 - Marks earlier picks in `data/results/<date>.json`, using football-data.co.uk and open-matchday. A mark is kept once given. It keeps looking for a missing result for 14 days.
 
 Cards show the saved picks until the match is over, so the history marks what was on screen. A match then moves to the history: when a feed has its result, or 2 hours and 15 minutes after kickoff, because no free source says when a match ends. Its picks wait there for the daily run to mark them, since the free results come out once a day at most. A score, and the half-time score, can be entered sooner in `data/scores` when two news reports agree on it. That decides the picks that depend on the score, and the feeds decide the rest later. A player who did not play counts as neither right nor wrong. A kind of pick is judged only after 50 matches. The formulas behind the chances never change by themselves, but the chances on the cards do, as described next.
+
+### Likely and real lineups
+
+The morning's picks are built on the likely lineups from Bzzoiro Sports Data. `.github/workflows/lineups.yml` asks the live app for announced lineups every five minutes or so from 9:00 to 22:00 UTC (GitHub can start it late) and runs `npm run predictions -- --lineups` when there are new ones. Each match is worked out again once, up to two minutes before kickoff, and published. `first` in `data/picks` keeps the morning's picks, and the history marks the latest ones. The Cymru Premier has no lineups, so its picks stay as they were in the morning.
+
+A regular starter (three of the last five league matches) who is left out counts as missing, and an announced starter as fit. Players left out get no picks of their own. The effect on the other chances is small, usually under one point, and tests say it should be: on 902 matches of 2026-27, `scripts/backtest-lineups.ts` found that sides scored about 1.5% less per missing regular than the bookmakers' odds expected, a gain too small to tell from luck. The app moves goals by about 0.5% each, because the odds count for 85%.
+
+A slip follows the update until its league's first game kicks off. Later games then keep the picks the slip had.
 
 ### Bzzoiro Sports Data
 

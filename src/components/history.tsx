@@ -65,6 +65,7 @@ function MatchReview({ match, now, tz, live }: { match: ReviewedMatch; now: numb
         <span className="text-balance">{saved.home} vs {saved.away}</span>
         {score && <span className="num shrink-0">{score[0]}:{score[1]}</span>}
       </h3>
+      {saved.basis === 'real' && <p className="mb-1 text-xs text-mute">Picks from the real lineups, saved at <span className="num">{kickoffTime(saved.savedAt, tz)}</span></p>}
       <ul className="divide-y divide-line">{picks.map((p) => <Pick key={p.id} pick={p} />)}</ul>
       {lessons.length > 0 && (
         <details className="mt-3 rounded-xl border border-line bg-canvas px-3 py-2.5 text-sm">
@@ -111,7 +112,7 @@ export function History({ days }: { days: ReviewedDay[] }) {
           </select>
         )}
       >
-        Today’s games and their picks, then every earlier day. Picks are saved before kickoff and never changed. They get a tick or a cross once the result is in, usually the same night. The percentage is the chance we gave a pick.
+        Today’s games and their picks, then every earlier day. Picks are saved in the morning, worked out again when the real lineups come out, and never changed after kickoff. They get a tick or a cross once the result is in, usually the same night. The percentage is the chance we gave a pick.
       </PageTitle>
       {shown.length > 0 ? shown.map((d, i) => <Day key={d.date} day={d} open={i === 0 || i === latest} now={now} tz={timezone} scores={scores} />) : (
         <div className="rounded-2xl border border-line bg-surface px-5 py-14 text-center">
