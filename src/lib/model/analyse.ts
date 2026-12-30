@@ -4,7 +4,6 @@ import { devigPower } from '@/lib/quant/odds'
 import { edgeVerdict, expectedValue, probabilityGap } from '@/lib/quant/edge'
 import { PLAYER_LINES, playerChance, type PlayerForm, type PlayerLineId } from '@/lib/data/public/players'
 import { LIST_WEIGHT, type Offer } from '@/lib/data/public/offered'
-import { onSportyBet } from '@/lib/sportybet'
 import type { StatKey } from '@/lib/data/public/team-stats'
 import { cornerGrid, impliedGoalMeans, outcomes, probability, scoreGrid, type Grid } from './distributions'
 import { legEvidence, agrees, playerEvidence, support, type Evidence } from './evidence'
@@ -365,7 +364,8 @@ export function analyse(match: Match): Analysis {
   const states = matchStates(grid)
   const marketStates = marketGrid && matchStates(marketGrid)
   const offered = match.offer && new Set(match.offer.picks)
-  const legs = buildLegs({ home: home.short, away: away.short, states, market: marketStates, counts, marketCorners, odds }).filter((l) => !offered || offered.has(l.id))
+  // SportyBet counts saves for one named goalkeeper, who is not known until the lineup is out, so saves are never suggested. Earlier saved picks can still be marked.
+  const legs = buildLegs({ home: home.short, away: away.short, states, market: marketStates, counts, marketCorners, odds }).filter((l) => l.group !== 'saves' && (!offered || offered.has(l.id)))
   const firstGoal = (1 - grid[0]![0]!) / (goals.home + goals.away)
   const players = [...playerPicks(home, goals.home, match.leagueGoals, firstGoal, match.offer, match.lineups?.home.starters.map((p) => p.name)), ...playerPicks(away, goals.away, match.leagueGoals, firstGoal, match.offer, match.lineups?.away.starters.map((p) => p.name))].sort((a, b) => b.score - a.score)
   const ranked = grid.flatMap((row, h) => row.map((p, a): Score => ({ h, a, p }))).sort((x, y) => y.p - x.p)
@@ -391,7 +391,7 @@ export function analyse(match: Match): Analysis {
     errorBand,
     action,
     actionReason: reason,
-    card: buildCard(legs.filter((l) => canMark(match, l) && (l.group !== 'saves' || onSportyBet(l.id, home.short, away.short))), states, counts, players, home, away),
+    card: buildCard(legs.filter((l) => canMark(match, l)), states, counts, players, home, away),
     legs,
     handicap: fairHandicap(grid),
   }

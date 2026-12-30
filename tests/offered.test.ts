@@ -21,6 +21,11 @@ describe('what SportyBet offers', () => {
     expect(a.card).toHaveLength(12)
     expect(a.card.filter((c) => without.includes(c.id) || c.id.startsWith('player:'))).toEqual([])
   })
+  it('never suggests goalkeeper saves', () => {
+    const saves = { home: 3, away: 3, spread: 1.5, average: { home: 3, away: 3 } }
+    const { legs, card } = analyse({ ...match, stats: { ...match.stats, saves } })
+    expect([...legs, ...card].filter((x) => x.id.startsWith('saves:'))).toEqual([])
+  })
   it('moves the expected goals toward its prices', () => {
     const { goals } = analyse(withOffer({ ...match, odds: null }, day({})))
     expect(goals.home).toBeLessThan(plain.goals.home)
