@@ -24,7 +24,7 @@ export interface MatchRecord {
 
 const LEAGUE_TZ: Record<LeagueId, string> = {
   epl: 'Europe/London', championship: 'Europe/London', laliga: 'Europe/Madrid', seriea: 'Europe/Rome', bundesliga: 'Europe/Berlin', ligue1: 'Europe/Paris', ligaportugal: 'Europe/Lisbon',
-  scotland: 'Europe/London', cymru: 'Europe/London',
+  superlig: 'Europe/Istanbul', scotland: 'Europe/London', cymru: 'Europe/London',
 }
 
 /** Converts a wall-clock time in a timezone to an ISO instant. */
@@ -63,7 +63,7 @@ export function fromOpenFootball(league: LeagueId, season: number, matches: read
   })
 }
 
-const DIVISIONS: Record<string, LeagueId> = { E0: 'epl', E1: 'championship', SP1: 'laliga', I1: 'seriea', D1: 'bundesliga', F1: 'ligue1', P1: 'ligaportugal', SC0: 'scotland' }
+const DIVISIONS: Record<string, LeagueId> = { E0: 'epl', E1: 'championship', SP1: 'laliga', I1: 'seriea', D1: 'bundesliga', F1: 'ligue1', P1: 'ligaportugal', T1: 'superlig', SC0: 'scotland' }
 export const DIVISION_CODES = Object.fromEntries(Object.entries(DIVISIONS).map(([code, id]) => [id, code])) as Partial<Record<LeagueId, string>>
 
 type Row = Record<string, string>

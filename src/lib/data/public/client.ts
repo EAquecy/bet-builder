@@ -6,7 +6,7 @@ import { dateIn, shiftDate } from '../dates'
 import { LEAGUES, type LeagueId, type LineupsById, type LiveScores, type Match, type SlateResponse } from '../types'
 import { parseBriefing, type Briefing } from './briefing'
 import { NO_NEWS, csvSeasons, leagueSlate, matchId, openFootballSeason } from './build'
-import { addMissing, bsdEvents, leagueNumber, liveDetail, onTime, standingsBefore, teamSheet, withDates, type BsdEvent, type RawMatchFiles, type RawStandings } from './bsd'
+import { BSD_CUPS, bsdCup, addMissing, bsdEvents, leagueNumber, liveDetail, onTime, standingsBefore, teamSheet, withDates, type BsdEvent, type RawMatchFiles, type RawStandings } from './bsd'
 import { CUPS, cupMatches, type CupMatch } from './cups'
 import history from './history.json'
 import { withOffer, type OfferDay } from './offered'
@@ -30,7 +30,7 @@ export async function load(url: string, headers?: Record<string, string>): Promi
 }
 
 /** Raise the number when the parsed shape or the league list changes, because the host keeps this cache between releases. */
-const CACHE = 'pitchquant-public-10'
+const CACHE = 'pitchquant-public-11'
 const cached = <T>(key: string[], seconds: number, get: () => Promise<T>) =>
   // The daily script runs outside Next.js, where this cache does not exist.
   process.env.PITCHQUANT_SCRIPT === '1' ? get() : unstable_cache(get, [CACHE, ...key], { revalidate: seconds })()
@@ -65,7 +65,7 @@ const results = (league: LeagueId, season: string) =>
 
 export const FOLDERS: Record<LeagueId, string> = {
   epl: 'ENG_1_premier-league', championship: 'ENG_2_championship', laliga: 'ESP_1_la-liga', seriea: 'ITA_1_serie-a', bundesliga: 'GER_1_bundesliga', ligue1: 'FRA_1_ligue-1',
-  ligaportugal: 'POR_1_primeira-liga', scotland: 'SCO_1_premiership', cymru: 'WAL_1_cymru-premier',
+  ligaportugal: 'POR_1_primeira-liga', superlig: 'TUR_1_super-lig', scotland: 'SCO_1_premiership', cymru: 'WAL_1_cymru-premier',
 }
 
 /** Regular starters per club. The full player file is far too large to cache, so only the summary is kept. */
@@ -89,7 +89,7 @@ const cymru = (season: string) =>
   })
 
 /** A cup's results and fixtures. Several leagues need the European files, so one request to the app loads each file once. */
-function cupLoader(season: string) {
+function cupLoader(season: string, today: string) {
   const files = new Map<string, Promise<string | null>>()
   const file = (path: string) => {
     const known = files.get(path) ?? source(['cup', path], 12 * HOUR, async () => (await load(`${MATCHDAY}/${path}_${season}.csv`)).text())
@@ -97,8 +97,9 @@ function cupLoader(season: string) {
     return known
   }
   return async (league: LeagueId): Promise<{ matches: CupMatch[]; complete: boolean }> => {
-    const texts = await Promise.all(CUPS[league].flatMap(([folder, tag]) => ['results', 'fixtures'].map(async (kind) => ({ tag, text: await file(`${folder}/${kind}`) }))))
-    return { matches: texts.flatMap(({ tag, text }) => (text === null ? [] : cupMatches(league, tag, text))), complete: texts.length > 0 && texts.every((t) => t.text !== null) }
+    const listed = BSD_CUPS[league]
+    const [more, ...texts] = await Promise.all([listed && bsdEnabled() ? bsdCupDays(league, listed, today) : [], ...CUPS[league].flatMap(([folder, tag]) => ['results', 'fixtures'].map(async (kind) => ({ tag, text: await file(`${folder}/${kind}`) })))])
+    return { matches: texts.flatMap(({ tag, text }) => (text === null ? [] : cupMatches(league, tag, text))).concat(more ?? []), complete: texts.length > 0 && texts.every((t) => t.text !== null) && more !== null && !(listed && !bsdEnabled()) }
   }
 }
 
@@ -209,6 +210,10 @@ const standings = (league: LeagueId, day: string) => {
 export const findEvent = (events: readonly BsdEvent[], m: { league: LeagueId; home: { name: string }; away: { name: string }; kickoff: string }) =>
   events.find((e) => e.league === m.league && e.home === m.home.name && e.away === m.away.name && Math.abs(Date.parse(e.kickoff) - Date.parse(m.kickoff)) < 24 * HOUR * 1000)
 
+/** Only the matches around the day are needed: the last one decides the rest days and the next one may matter. */
+const bsdCupDays = (league: LeagueId, number: number, day: string) =>
+  source(['bsd', 'cup', league, day], 12 * HOUR, async () => bsdCup(await bsd<Parameters<typeof bsdCup>[0]>(`/events/?league_id=${number}&date_from=${shiftDate(day, -30)}&date_to=${shiftDate(day, 30)}&limit=200`), league))
+
 const upcoming = () => source(['csv', 'fixtures'], 6 * HOUR, async () => fromCsv(await (await load(`${CSV}/fixtures.csv`)).text()))
 
 async function briefing(): Promise<Briefing | null> {
@@ -226,14 +231,14 @@ export async function publicSlate(tz: string, now = new Date(), ahead = 0, liste
   const warnings: string[] = []
   // Clubs that were in the Premier League last season start the Championship with a stronger rating.
   const topFlight = new Set(past.filter((r) => r.league === 'epl' && r.season === seasonOf(today) - 1).flatMap((r) => [r.home, r.away]))
-  const cupsOf = cupLoader(csvSeasons(today).at(-1)!)
+  const cupsOf = cupLoader(csvSeasons(today).at(-1)!, day)
   const slates = await Promise.all(
     LEAGUES.map(async ({ id, name }) => {
       const [fixtures, ...csv] = await Promise.all([
         id === 'cymru' ? cymru(csvSeasons(today).at(-1)!) : CODES[id] ? schedule(id, openFootballSeason(today)) : null,
         ...(csvEnabled() && DIVISION_CODES[id] ? csvSeasons(today).map((s) => results(id, s)) : []),
       ])
-      const records = withDates(coming ?? [], id, mergeRecords(past.filter((r) => r.league === id), fixtures ?? [], ...csv.map((c) => c ?? []), (next ?? []).filter((r) => r.league === id))).map((r) => onTime(events ?? [], id, r))
+      const records = withDates([...(events ?? []).filter((e) => e.kickoff.slice(0, 10) === day), ...(coming ?? [])], id, mergeRecords(past.filter((r) => r.league === id), fixtures ?? [], ...csv.map((c) => c ?? []), (next ?? []).filter((r) => r.league === id))).map((r) => onTime(events ?? [], id, r))
       // Neither offsides, saves nor player figures are published for the Cymru Premier.
       const [more, players] = id === 'cymru' ? [null, null] : await Promise.all([extras(id, csvSeasons(today).at(-1)!), regulars(id, csvSeasons(today).at(-1)!)])
       const cups = await cupsOf(id)

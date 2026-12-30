@@ -3,10 +3,10 @@
 import { writeFile } from 'node:fs/promises'
 import { clubName, isKnownClub } from '../src/lib/data/public/clubs.ts'
 
-const LEAGUES = { epl: 'en.1', championship: 'en.2', laliga: 'es.1', seriea: 'it.1', bundesliga: 'de.1', ligue1: 'fr.1', ligaportugal: 'pt.1', scotland: 'sco.1' }
+const LEAGUES = { epl: 'en.1', championship: 'en.2', laliga: 'es.1', seriea: 'it.1', bundesliga: 'de.1', ligue1: 'fr.1', ligaportugal: 'pt.1', superlig: 'tr.1', scotland: 'sco.1' }
 const SEASONS = [2022, 2023, 2024, 2025]
-/** The source has only one complete Scottish season. */
-const ONLY = { scotland: [2024] }
+/** The source has only one complete Scottish and one nearly complete Turkish season. */
+const ONLY = { superlig: [2024], scotland: [2024] }
 const out = {}
 for (const [league, code] of Object.entries(LEAGUES)) {
   out[league] = {}

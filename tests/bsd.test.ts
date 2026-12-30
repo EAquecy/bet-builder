@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { formationRows } from '@/lib/data/lineups'
 import { findPlayer, starts } from '@/lib/data/names'
-import { addMissing, bsdEvents, bsdFinal, bsdPlayers, onTime, withDates, teamSheet } from '@/lib/data/public/bsd'
+import { addMissing, bsdCup, bsdEvents, bsdFinal, bsdPlayers, onTime, withDates, teamSheet } from '@/lib/data/public/bsd'
+import { leagueSlate, matchId } from '@/lib/data/public/build'
 import { liveFor, statusNow } from '@/lib/data/status'
 
 const event = { id: 1, league_id: 1, home_team: 'Hull City', away_team: 'Tottenham Hotspur', event_date: '2026-12-26T15:00:00+00:00', status: 'finished', replaced_by: null, current_minute: null, period: '', home_score: 2, away_score: 1, home_score_ht: 1, away_score_ht: 0 }
@@ -97,5 +98,23 @@ describe('dates of coming matches', () => {
     expect(withDates([event], 'championship', [])).toEqual([{ ...record, kickoff: event.kickoff }])
     expect(withDates([{ ...event, state: 'off' }], 'championship', [record])).toEqual([record])
     expect(withDates([event], 'epl', [])).toEqual([])
+  })
+})
+
+describe('the Süper Lig', () => {
+  const turkish = (over: object) => ({ ...event, league_id: 11, home_team: 'Beşiktaş JK', away_team: 'Kasımpaşa', event_date: '2027-01-12T15:00:00+00:00', ...over })
+  it('reads clubs by one name and gives them plain addresses', () => {
+    expect(bsdEvents({ results: [turkish({})] })[0]).toMatchObject({ league: 'superlig', home: 'Beşiktaş', away: 'Kasımpaşa' })
+    expect(matchId('superlig', 'Beşiktaş', 'Kasımpaşa')).toBe('pb-superlig-besiktas-kasimpasa')
+  })
+  it('takes Turkish Cup matches of its own clubs, played or coming', () => {
+    const raw = { results: [turkish({ league_id: 110 }), turkish({ league_id: 110, status: 'notstarted', home_score: null, away_score: null }), turkish({ league_id: 110, status: 'postponed' }), turkish({ league_id: 110, home_team: 'Sarıyer', away_team: '1461 Trabzon' })] }
+    expect(bsdCup(raw, 'superlig').map((m) => [m.date, m.tag, m.home, m.away, m.ft])).toEqual([['2027-01-12', 'Cup', 'Beşiktaş', 'Kasımpaşa', [2, 1]], ['2027-01-12', 'Cup', 'Beşiktaş', 'Kasımpaşa', null]])
+  })
+  it('does not call results old during the winter break', () => {
+    const row = (date: string, ft: [number, number] | null) => ({ league: 'superlig' as const, season: 2026, date, home: 'Gaziantep', away: 'Galatasaray', kickoff: `${date}T17:00:00.000Z`, ft, ht: null, corners: null, xg: null, odds: null })
+    const slate = (last: string, today: string) => leagueSlate('superlig', 'Süper Lig', [row(last, [0, 2]), row(today, null)], null, 'UTC', new Date(`${today}T08:00:00Z`))
+    expect(slate('2026-12-21', '2027-01-15').warnings).toEqual([])
+    expect(slate('2026-10-21', '2026-11-15').warnings).toHaveLength(1)
   })
 })

@@ -74,6 +74,14 @@ const TEAM_COACHES: Record<LeagueId, Record<string, CoachKey | { name: string }>
       Norwich: 'Ryan Garry', Wolves: 'César Peixoto', Swansea: 'Freyr Alexandersson',
     }).map(([club, name]) => [club, { name }]),
   ),
+  // Çorum let two coaches go before the winter break, so theirs is left open.
+  superlig: Object.fromEntries(
+    Object.entries({
+      Galatasaray: 'Okan Buruk', 'Fenerbahçe': 'Emre Belözoğlu', 'Beşiktaş': 'Vincenzo Italiano', Trabzonspor: 'Thomas Reis', 'Başakşehir': 'Nuri Şahin', Samsunspor: 'Nenad Bjelica',
+      'Göztepe': 'Stanimir Stoilov', Konyaspor: 'İlhan Palut', Alanyaspor: 'Uğur Uçar', Rizespor: 'Recep Uçar', 'Kasımpaşa': 'Alfred Schreuder', Kocaelispor: 'Selçuk İnan',
+      Erzurumspor: 'Serkan Özbalta', Amedspor: 'Besnik Hasi', Gaziantep: 'Volkan Demirel', 'Gençlerbirliği': 'Çağdaş Atan', 'Eyüpspor': 'Mustafa Dalcı',
+    }).map(([club, name]) => [club, { name }]),
+  ),
   scotland: Object.fromEntries(
     Object.entries({
       Celtic: 'Martin O’Neill', Motherwell: 'Alfred Johansson', 'St Mirren': 'Craig McLeish', Kilmarnock: 'David Gray', Rangers: 'Derek McInnes', 'St Johnstone': 'Simo Valakari',

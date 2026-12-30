@@ -53,6 +53,12 @@ const KITS: Record<string, `${Color} ${Color} ${Pattern}`> = {
   'Casa Pia': 'black white plain', Alverca: 'red blue plain', Arouca: 'yellow blue plain', 'Famalicão': 'white blue plain', Porto: 'blue white stripes', Estoril: 'yellow blue plain', 'Gil Vicente': 'red blue plain',
   Moreirense: 'green white plain', 'Rio Ave': 'green white stripes', Benfica: 'red white plain', Braga: 'red white sleeves', Sporting: 'green white hoops', 'Vitória SC': 'white black plain', AVS: 'red white plain',
   Boavista: 'black white hoops', Tondela: 'yellow green plain', Vizela: 'blue white plain', Chaves: 'blue red stripes', 'Paços de Ferreira': 'yellow green plain', Portimonense: 'black white stripes', Farense: 'black white plain',
+  // Süper Lig
+  Alanyaspor: 'orange green plain', Amedspor: 'green red plain', 'Başakşehir': 'orange navy plain', 'Beşiktaş': 'white black plain', 'Çorum': 'red black plain', Erzurumspor: 'blue white plain',
+  'Eyüpspor': 'purple yellow plain', 'Fenerbahçe': 'navy yellow stripes', Galatasaray: 'red gold halves', Gaziantep: 'red black plain', 'Gençlerbirliği': 'red black halves', 'Göztepe': 'yellow red plain',
+  'Kasımpaşa': 'navy white plain', Kocaelispor: 'green black plain', Konyaspor: 'green white plain', Rizespor: 'green blue plain', Samsunspor: 'red white plain', Trabzonspor: 'claret sky stripes',
+  'Adana Demirspor': 'blue sky plain', 'Ankaragücü': 'yellow navy stripes', Antalyaspor: 'red white plain', Bodrum: 'green white plain', Giresunspor: 'green white plain', Hatayspor: 'wine white plain',
+  'İstanbulspor': 'yellow black plain', 'Karagümrük': 'red black plain', Kayserispor: 'yellow red plain', Pendikspor: 'red white plain', Sivasspor: 'red white plain', 'Ümraniyespor': 'red white plain',
   // Scottish Premiership
   Aberdeen: 'red white plain', Celtic: 'green white hoops', Dundee: 'navy white plain', 'Dundee United': 'orange black plain', Falkirk: 'navy white plain', Hearts: 'wine white plain',
   Hibernian: 'green white sleeves', Kilmarnock: 'blue white stripes', Livingston: 'yellow black plain', Motherwell: 'gold wine band', Rangers: 'blue white plain', 'Ross County': 'navy white plain',

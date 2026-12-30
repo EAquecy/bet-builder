@@ -11,11 +11,13 @@ import { STATS, forecastStat, type StatRow } from './team-stats'
 type Played = MatchRecord & { ft: [number, number] }
 const isPlayed = (r: MatchRecord): r is Played => r.ft !== null
 const days = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
-const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ı/g, 'i').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const longDate = (d: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`))
 
 /** A table older than this says little about today, so league positions are hidden. */
 const FRESH_DAYS = 14
+/** Several leagues stop from late December to mid-January, the Süper Lig for 25 days. */
+const WINTER_BREAK_DAYS = 30
 /** Corners need a few matches before an average means anything. */
 const MIN_CORNER_MATCHES = 5
 const MAX_REST_DAYS = 40
@@ -119,7 +121,8 @@ export function leagueSlate(league: LeagueId, leagueLabel: string, records: read
   const played = records.filter(isPlayed).filter((r) => r.date < today).sort((a, b) => a.date.localeCompare(b.date))
   const current = played.filter((r) => r.season === season)
   const latest = current.at(-1)?.date
-  const fresh = latest !== undefined && days(latest, today) <= FRESH_DAYS
+  const onBreak = latest !== undefined && latest.slice(5, 7) === '12' && !records.some((r) => !r.ft && r.date > latest && r.date < today)
+  const fresh = latest !== undefined && days(latest, today) <= (onBreak ? WINTER_BREAK_DAYS : FRESH_DAYS)
   const lastSeason = new Set(played.filter((r) => r.season === season - 1).flatMap((r) => [r.home, r.away]))
   const options = league === 'championship' ? SECOND_TIER_OPTIONS : RATING_OPTIONS
   const starts = startingRatings(new Set([...current, ...fixtures.values()].flatMap((r) => [r.home, r.away])), lastSeason, divisionAbove, options)

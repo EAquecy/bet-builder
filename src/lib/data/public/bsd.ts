@@ -4,13 +4,14 @@
  */
 import { findPlayer, sameName } from '../names'
 import type { Absence, LeagueId, LineupPlayer, Lineups, LiveDetail, LiveScore, Match, Standings, TeamLineup } from '../types'
-import { clubName } from './clubs'
+import { clubName, isKnownClub } from './clubs'
+import type { CupMatch } from './cups'
 import type { PlayerRow } from './players'
 import { seasonOf, type MatchRecord } from './records'
 import type { StatRow } from './team-stats'
 
 /** It has no Cymru Premier. */
-const LEAGUE_IDS: Record<number, LeagueId> = { 1: 'epl', 2: 'ligaportugal', 3: 'laliga', 4: 'seriea', 5: 'bundesliga', 6: 'ligue1', 12: 'championship', 13: 'scotland' }
+const LEAGUE_IDS: Record<number, LeagueId> = { 1: 'epl', 2: 'ligaportugal', 3: 'laliga', 4: 'seriea', 5: 'bundesliga', 6: 'ligue1', 11: 'superlig', 12: 'championship', 13: 'scotland' }
 
 export const leagueNumber = (league: LeagueId) => Object.keys(LEAGUE_IDS).find((id) => LEAGUE_IDS[Number(id)] === league) ?? null
 
@@ -61,6 +62,16 @@ export function bsdEvents(raw: { results: RawEvent[] }): BsdEvent[] {
     }]
   })
 }
+
+/** A domestic cup that open-matchday lacks. Scores can include extra time, as there. */
+export const BSD_CUPS: Partial<Record<LeagueId, number>> = { superlig: 110 }
+
+export const bsdCup = (raw: { results: RawEvent[] }, league: LeagueId): CupMatch[] =>
+  raw.results.flatMap((e): CupMatch[] => {
+    const ft = e.status === 'finished' ? pairOf(e.home_score, e.away_score) : null
+    if (e.replaced_by || CALLED_OFF.has(e.status) || (e.status === 'finished' && !ft) || ![e.home_team, e.away_team].some((t) => isKnownClub(league, t))) return []
+    return [{ date: new Date(e.event_date).toISOString().slice(0, 10), tag: 'Cup', home: clubName(league, e.home_team), away: clubName(league, e.away_team), ft, stats: null }]
+  })
 
 export interface RawStandings {
   season: { stages: { stage: string; rounds: number }[] }
@@ -213,7 +224,7 @@ export function bsdPlayers(raw: Pick<RawMatchFiles, 'players' | 'lineups'>, date
 
 /** Fills in the confirmed dates of coming matches, which the season's fixture files leave out for most leagues, and adds matches those files lack. */
 export function withDates(events: readonly BsdEvent[], league: LeagueId, records: readonly MatchRecord[]): MatchRecord[] {
-  const coming = events.filter((e) => e.league === league && e.state === 'before')
+  const coming = events.filter((e) => e.league === league && e.state !== 'off')
   const isFor = (m: MatchRecord) => (e: BsdEvent) => e.home === m.home && e.away === m.away && Math.abs(Date.parse(e.kickoff) - Date.parse(m.date)) <= 5 * 86_400_000
   const dated = records.map((m) => {
     const event = m.kickoff || m.ft ? undefined : coming.find(isFor(m))

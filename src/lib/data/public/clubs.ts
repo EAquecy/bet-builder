@@ -63,6 +63,14 @@ const CLUBS: Record<LeagueId, string[][]> = {
     ['Vitória SC', 'Vitória Guimarães', 'Vitória de Guimaraes', 'Vitoria Guimaraes', 'Guimaraes'], ['AVS', 'AFS'], ['Boavista', 'Boavista FC'], ['Tondela', 'CD Tondela'], ['Vizela', 'FC Vizela'], ['Chaves', 'GD Chaves'],
     ['Paços de Ferreira', 'Pacos Ferreira'], ['Portimonense', 'Portimonense SC'], ['Farense', 'SC Farense'],
   ],
+  superlig: [
+    ['Alanyaspor'], ['Amedspor', 'Amed SFK'], ['Başakşehir', 'İstanbul Başakşehir', 'Istanbul Basaksehir', 'Başakşehir FK', 'Buyuksehyr'], ['Beşiktaş', 'Beşiktaş JK', 'Besiktas'],
+    ['Çorum', 'Çorum FK', 'Corum'], ['Erzurumspor', 'Erzurumspor FK', 'Erzurum BB'], ['Eyüpspor', 'Eyupspor'], ['Fenerbahçe', 'Fenerbahce'], ['Galatasaray'], ['Gaziantep', 'Gaziantep FK'],
+    ['Gençlerbirliği', 'Gençlerbirligi', 'Genclerbirligi'], ['Göztepe', 'Goztepe', 'Goztep'], ['Kasımpaşa', 'Kasımpaşa SK', 'Kasimpasa'], ['Kocaelispor'], ['Konyaspor'],
+    ['Rizespor', 'Çaykur Rizespor', 'Caykur Rizespor'], ['Samsunspor'], ['Trabzonspor'], ['Adana Demirspor', 'Ad. Demirspor'], ['Ankaragücü', 'Ankaragucu'], ['Antalyaspor'],
+    ['Bodrum', 'Bodrum FK', 'Bodrumspor'], ['Giresunspor'], ['Hatayspor'], ['İstanbulspor', 'Istanbulspor'], ['Karagümrük', 'Fatih Karagümrük', 'Karagumruk'], ['Kayserispor'],
+    ['Pendikspor'], ['Sivasspor'], ['Ümraniyespor', 'Umraniyespor'],
+  ],
   scotland: [
     ['Aberdeen', 'Aberdeen FC'], ['Celtic', 'Celtic FC'], ['Dundee', 'Dundee FC'], ['Dundee United', 'Dundee Utd'], ['Falkirk', 'Falkirk FC'], ['Hearts', 'Heart of Midlothian', 'Heart of Midlothian FC'],
     ['Hibernian', 'Hibernian FC'], ['Kilmarnock', 'Kilmarnock FC'], ['Livingston', 'Livingston FC'], ['Motherwell', 'Motherwell FC'], ['Rangers', 'Rangers FC'],

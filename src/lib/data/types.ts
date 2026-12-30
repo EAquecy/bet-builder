@@ -10,6 +10,7 @@ export const LEAGUES = [
   { id: 'bundesliga', name: 'Bundesliga', short: 'BUN' },
   { id: 'ligue1', name: 'Ligue 1', short: 'LI1' },
   { id: 'ligaportugal', name: 'Liga Portugal', short: 'POR' },
+  { id: 'superlig', name: 'Süper Lig', short: 'TUR' },
   { id: 'scotland', name: 'Scottish Premiership', short: 'SCO' },
   { id: 'cymru', name: 'Cymru Premier', short: 'CYM' },
 ] as const

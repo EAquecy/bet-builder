@@ -18,11 +18,11 @@ type Cup = readonly [folder: string, tag: FixtureTag]
 const EUROPE: readonly Cup[] = [['UEFA_1_champions-league', 'Champions League'], ['UEFA_1_europa-league', 'Europa League'], ['UEFA_1_conference-league', 'Conference League']]
 const ENGLAND: readonly Cup[] = [['ENG_CUP_efl-cup', 'Cup'], ['ENG_CUP_fa-cup', 'Cup']]
 
-/** The feed has no Welsh cup, and no Portuguese league cup. */
+/** The feed has no Welsh cup, and no Portuguese league cup. The Turkish Cup comes from Bzzoiro. */
 export const CUPS: Record<LeagueId, readonly Cup[]> = {
   epl: [...EUROPE, ...ENGLAND], championship: ENGLAND, laliga: [...EUROPE, ['ESP_CUP_copa-del-rey', 'Cup']], seriea: [...EUROPE, ['ITA_CUP_coppa-italia', 'Cup']],
   bundesliga: [...EUROPE, ['GER_CUP_dfb-pokal', 'Cup']], ligue1: [...EUROPE, ['FRA_CUP_coupe-de-france', 'Cup']], ligaportugal: [...EUROPE, ['POR_CUP_taca-de-portugal', 'Cup']],
-  scotland: [...EUROPE, ['SCO_CUP_league-cup', 'Cup'], ['SCO_CUP_scottish-cup', 'Cup']], cymru: [],
+  superlig: EUROPE, scotland: [...EUROPE, ['SCO_CUP_league-cup', 'Cup'], ['SCO_CUP_scottish-cup', 'Cup']], cymru: [],
 }
 
 /** Results and fixtures that involve a club of this league. */
