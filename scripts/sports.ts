@@ -1,6 +1,7 @@
 /**
  * The daily NBA and tennis run: reads the last days' results, marks our picks, learns from the marks, then saves the next picks.
  * `npm run sports` does both sports; `npm run sports -- nba` or `-- tennis` does one. Commit data/nba and data/tennis afterwards.
+ * `npm run sports -- --list` only works saved NBA games out again with SportyBet's list, after `npm run sportybet-nba`, and uses no requests.
  * Safe to run again. Picks of a game that has not started are worked out anew each time, and stay as they are from two minutes before it starts.
  */
 import { lessonFrom, type Counted, type Lessons } from '../src/lib/model/learn'
@@ -9,9 +10,11 @@ import { combosFor } from '../src/lib/sports/combos'
 import { requestsLeft } from '../src/lib/sports/feed'
 import { settle, withGames } from '../src/lib/sports/history'
 import { kindOf } from '../src/lib/sports/markets'
+import { relist, type NbaListed } from '../src/lib/sports/nba/listed'
 import { nbaGames, nbaResults, type Finals } from '../src/lib/sports/nba/run'
-import { readJson, readSlate, readSlateResults, slateDates, writeJson, writeSlate, writeSlateResults } from '../src/lib/sports/store'
+import { readJson, readLearned, readSlate, readSlateResults, slateDates, writeJson, writeSlate, writeSlateResults } from '../src/lib/sports/store'
 import { tennisGames, tennisResults } from '../src/lib/sports/tennis/run'
+import type { NbaState } from '../src/lib/sports/state'
 import type { SavedGame } from '../src/lib/sports/types'
 import { shiftDate } from '../src/lib/data/dates'
 
@@ -71,6 +74,12 @@ async function run(sport: OtherSport) {
 }
 
 const asked = process.argv.slice(2)
+if (asked.includes('--list')) {
+  const list = readJson<NbaListed>('nba', 'sportybet.json')
+  const saved = recent('nba').flatMap((d) => readSlate('nba', d)!.games).filter((g) => Date.parse(g.start) > now.getTime())
+  if (list) save('nba', relist(saved, readJson<NbaState>('nba', 'state.json')!, list, now, readLearned('nba').lessons), new Map())
+  process.exit()
+}
 const unknown = asked.filter((x) => !isOther(x))
 if (unknown.length) throw new Error(`Unknown: ${unknown.join(', ')}. Use nba, tennis or nothing.`)
 // One sport failing must not stop the other.
