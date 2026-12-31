@@ -2,8 +2,11 @@
  * What SportyBet offers on NBA games, worked out from a full list of its bets that the user sent. The list and its prices stay out of this repository.
  * Only our own readings are kept in data/nba/sportybet.json: which of our bets it offers, and what its prices as a whole expect. Written by scripts/sportybet-nba.ts.
  */
-import type { PlayerMeans, PlayerStat } from '../types'
-import { MARKET_WEIGHT, MARGIN_SD, phi, type Market } from './model'
+import type { Lessons } from '../../model/learn'
+import { drawCard } from '../markets'
+import type { NbaState } from '../state'
+import type { PlayerMeans, PlayerStat, SavedGame } from '../types'
+import { blend, expected, MARKET_WEIGHT, MARGIN_SD, phi, type Market } from './model'
 
 export interface ListedGame {
   start: string
@@ -41,5 +44,24 @@ export function playersWith(players: readonly PlayerMeans[], listed: ListedGame)
     const next = { ...p, own: { pts: p.pts, reb: p.reb, ast: p.ast, th: p.th } }
     for (const [key, mean] of Object.entries(seen) as [PlayerStat, number][]) next[key] = Math.round((MARKET_WEIGHT * mean + (1 - MARKET_WEIGHT) * p[key]) * 1000) / 1000
     return next
+  })
+}
+
+/**
+ * Works saved games out again with SportyBet's list, without a request to the feed. The odds and injury news read earlier still count:
+ * what the odds expected is taken back out of the saved points. Games that are not on the list are left out of the answer.
+ */
+export function relist(games: readonly SavedGame[], state: NbaState, list: NbaListed, now: Date, lessons: Lessons): SavedGame[] {
+  return games.flatMap((g) => {
+    const offer = listedGame(list, g.home.id, g.away.id, g.start)
+    if (!offer || g.model.sport !== 'nba') return []
+    const { points, players } = g.model
+    const own = expected(state.ratings, g.home.id, g.away.id, g.facts.nba?.backToBack)
+    const theirs = (mine: number, mixed: number) => (g.market === null ? null : (mixed - (1 - MARKET_WEIGHT) * mine) / MARKET_WEIGHT)
+    const prices = new Map([...g.card, ...g.more].flatMap((x) => (x.odds ? [[x.id, x.odds] as const] : [])))
+    g.best?.forEach((o, i) => prices.set(`win:${i}`, o))
+    const market = withListed({ margin: theirs(own[0] - own[1], points[0] - points[1]), total: theirs(own[0] + own[1], points[0] + points[1]), best: g.best, win: g.market, prices }, offer)
+    const model = { sport: 'nba' as const, points: blend(own, market).map((x) => Math.round(x * 10) / 10) as [number, number], players: playersWith(players.map(({ own: before, ...p }) => ({ ...p, ...before })), offer) }
+    return [{ ...g, savedAt: now.toISOString(), model, market: market.win, ...drawCard(model, [g.home, g.away], prices, lessons, new Set(offer.bets)) }]
   })
 }
