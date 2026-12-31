@@ -35,8 +35,10 @@ function Builders({ sport, days }: { sport: OtherSport; days: OpenDay[] }) {
   const own = dateIn(timezone, now)
   const word = (day: string) => dayWord(sport, day, own)
   const [picked, setWhen] = useState<'today' | 'tomorrow' | null>(null)
-  // The reader's own day comes first. In the early hours that is already the NBA's next night.
-  const when = picked ?? (nextDay(sport, now) === own ? 'tomorrow' : 'today')
+  const [current, next] = [currentDay(sport, now), nextDay(sport, now)]
+  const playsOn = (day: string) => days.some((d) => d.date === day && d.games.length > 0)
+  // The reader's own day comes first. In the early hours that is already the NBA's next night. A day without games gives way to the next one.
+  const when = picked ?? (playsOn(next) && (next === own || !playsOn(current)) ? 'tomorrow' : 'today')
   const { date, rows } = useSportDay(sport, days, when === 'tomorrow')
   const groups = [...Map.groupBy(rows, (r) => r.game.group)]
   const shown = groups.filter(([g]) => group === 'all' || g === group || !groups.some(([x]) => x === group))
@@ -45,7 +47,7 @@ function Builders({ sport, days }: { sport: OtherSport; days: OpenDay[] }) {
       <h1 className="text-3xl font-extrabold">Bet Builder — {slateTitle(date)}</h1>
       <p className="mt-1 mb-4 max-w-prose text-sm text-mute">One slip per color{sport === 'tennis' && ' and tournament'}, with the single likeliest pick of that color from each {words.game}’s card. A slip stays here until all its {words.games} have been played. Untick any you don’t want: the more you keep, the less likely they are to all land. Odds with ~ are our estimates, not SportyBet’s prices.</p>
       <div className="mb-5 flex flex-wrap gap-3">
-        <Segmented label="Day" value={when} onChange={setWhen} options={[{ value: 'today', label: word(currentDay(sport, now)) }, { value: 'tomorrow', label: word(nextDay(sport, now)) }]} />
+        <Segmented label="Day" value={when} onChange={setWhen} options={[{ value: 'today', label: word(current) }, { value: 'tomorrow', label: word(next) }]} />
         {groups.length > 1 && <select aria-label="Tournament" className="field w-52" value={group} onChange={(e) => setGroup(e.target.value)}><option value="all">All tournaments</option>{groups.map(([g]) => <option key={g}>{g}</option>)}</select>}
       </div>
       <div className="mb-5">
@@ -54,7 +56,7 @@ function Builders({ sport, days }: { sport: OtherSport; days: OpenDay[] }) {
       </div>
       {when === 'tomorrow' && rows.length > 0 && <div className="mb-5"><Notice tone="warn" title="Early picks">{sport === 'nba' ? 'Injury news and odds are not final, so these picks can change on the day.' : 'The odds are not final, so these picks can change on the day.'}</Notice></div>}
       {shown.length ? shown.map(([name, own]) => <Group key={`${name}${date}${color}`} sport={sport} choice={choice} slipId={`slip:${sport}:${name}:${date}:${color}`} name={name} rows={own} tz={timezone} />)
-        : <p className="rounded-2xl border border-line bg-surface px-5 py-14 text-center font-medium">{sport === 'nba' ? 'No NBA games' : 'No ATP or WTA matches'} {word(date).toLowerCase()}</p>}
+        : <p className="rounded-2xl border border-line bg-surface px-5 py-14 text-center font-medium">{sport === 'nba' ? 'No NBA games' : 'No ATP or WTA matches'} {word(date).toLowerCase()}{when === 'today' && playsOn(next) && <span className="mt-4 block"><Button onClick={() => setWhen('tomorrow')}>See {slateTitle(next)}</Button></span>}</p>}
     </>
   )
 }
