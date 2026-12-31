@@ -195,7 +195,7 @@ const CARD_SCORER = 0.3
 const CARD_PROPS: PlayerLineId[] = ['shots1', 'shots2', 'shots3', 'onTarget1', 'onTarget2', 'fouls1', 'fouls2']
 
 /** Results for the Cymru Premier come without half-time scores or goal times, so these picks could never be marked. */
-const canMark = (match: Match, leg: Leg) => match.league !== 'cymru' || (!leg.order && sectionOf(leg.group) !== 'Halves')
+export const canMark = (match: Match, leg: Leg) => match.league !== 'cymru' || (!leg.order && sectionOf(leg.group) !== 'Halves')
 
 /** Players on one card besides the scorer. */
 const MAX_PLAYERS = 2
