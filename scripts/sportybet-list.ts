@@ -1,6 +1,6 @@
 /**
  * Reads a full list of SportyBet's bets for a day's matches (a JSON file a user sent) and writes what the app needs from it to data/sportybet.json.
- * Run with `npm run sportybet -- <file> [more files]`. Matches already read for the same day stay in. Keep the file itself, and any price in it, out of the repository.
+ * Run with `npm run sportybet -- <file> [more files]`. A file for several days needs the day too, as `-- 2027-01-02 <file>`. Matches already read for the same day stay in. Keep the file itself, and any price in it, out of the repository.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { LEAGUES } from '../src/lib/data/types'
@@ -17,8 +17,13 @@ import { listedClub, onSportyBet } from '../src/lib/sportybet'
 
 interface Listed { match: string; home: string; away: string; kickoff_utc: string; markets: { group: string; market: string; specifier: string | null; selections: { selection: string; odds: number; available: boolean }[] }[] }
 const OUT = 'data/sportybet.json'
-const lists = process.argv.slice(2).map((file) => JSON.parse(readFileSync(file, 'utf8')) as { date: string; odds_last_changed_utc: string; matches: Listed[] })
-if (new Set(lists.map((l) => l.date)).size !== 1) throw new Error('Give one or more files, all for the same day.')
+const DAY = /^\d{4}-\d\d-\d\d$/
+const asked = process.argv.slice(2)
+const files = asked.filter((x) => !DAY.test(x)).map((file) => JSON.parse(readFileSync(file, 'utf8')) as { date: string; odds_last_changed_utc: string; matches: Listed[] })
+const date = asked.find((x) => DAY.test(x)) ?? files[0]?.date ?? ''
+if (!DAY.test(date) || (!asked.includes(date) && files.some((l) => l.date !== date))) throw new Error('Give one or more files, all for the same day, or the day first and then the files.')
+const lists = files.map((l) => ({ ...l, matches: l.matches.filter((m) => m.kickoff_utc.startsWith(date)) })).filter((l) => l.matches.length)
+if (!lists.length) throw new Error(`No matches on ${date} in these files.`)
 
 const logit = (p: number) => Math.log(p / (1 - p))
 const round = (x: number) => Math.round(x * 1000) / 1000
@@ -106,7 +111,6 @@ function playerPower(markets: Markets): number {
 }
 
 const before = JSON.parse(readFileSync(OUT, 'utf8')) as OfferDay
-const { date } = lists[0]!
 // A list can arrive the evening before.
 const slate = (await publicSlate('UTC', new Date(), Math.round((Date.parse(date) - Date.parse(new Date().toISOString().slice(0, 10))) / 86_400_000), false)).matches
 const day: OfferDay = { date, checkedAt: lists.map((l) => l.odds_last_changed_utc).sort().at(-1)!, matches: before.date === date ? before.matches : {} }
