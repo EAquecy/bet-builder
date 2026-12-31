@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { bandOf, type Band } from '@/lib/bands'
-import { kickoffTime, slateTitle } from '@/lib/data/dates'
+import { dateIn, kickoffTime, slateTitle } from '@/lib/data/dates'
 import { pct } from '@/lib/format'
 import { WORDS, type OtherSport } from '@/lib/sports/config'
 import { colorSlips, scoreOf, scoreText, stateOf, type ReviewedGame, type ReviewedSlate, type ReviewedSlip } from '@/lib/sports/history'
@@ -111,9 +111,12 @@ function SlipSection({ section, days, tz }: { section: 'colors' | 'risk'; days: 
   )
 }
 
-export function SportHistory({ sport, days }: { sport: OtherSport; days: ReviewedSlate[] }) {
+export function SportHistory({ sport, days: saved }: { sport: OtherSport; days: ReviewedSlate[] }) {
   const { ready, timezone } = useApp()
   const now = useNow()
+  const today = dateIn(timezone, new Date(now))
+  // Picks for a later day are saved early, but stay hidden until the reader's midnight, as on the other pages.
+  const days = useMemo(() => saved.filter((d) => d.date <= today), [saved, today])
   const words = WORDS[sport]
   const [section, setSection] = useState<'games' | 'colors' | 'risk'>('games')
   const [group, setGroup] = useState('all')
