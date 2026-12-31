@@ -17,3 +17,18 @@ export function Ball({ sport, className }: { sport: Sport; className?: string })
     </svg>
   )
 }
+
+const FLAT: Record<Sport, [ball: string, seams: string]> = { football: ['#ffffff', '#0c3a22'], nba: ['#ff8a2a', '#1b1420'], tennis: ['#d9f22e', '#0b2148'] }
+
+/** The same ball in the banner of its sport: flat, in the sport's own colors. The dark edge keeps it apart from the crowd. Goes inside the banner's drawing, centered on `x` and `y`. */
+export function BannerBall({ sport, x, y, r }: { sport: Sport; x: number; y: number; r: number }) {
+  const id = useId()
+  const [ball, seams] = FLAT[sport]
+  return (
+    <g transform={`translate(${x} ${y}) scale(${r / 48}) translate(-50 -50)`}>
+      <clipPath id={id}><circle cx="50" cy="50" r="48" /></clipPath>
+      <circle cx="50" cy="50" r="54.5" fill={seams} />
+      <g clipPath={`url(#${id})`}><path d="M0 0h100v100H0z" fill={ball} /><path d={SEAMS[sport]} fill="none" stroke={seams} strokeWidth="6.5" strokeLinejoin="round" /></g>
+    </g>
+  )
+}
