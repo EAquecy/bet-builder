@@ -43,8 +43,8 @@ function Court() {
         <pattern id="ct-net" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 0h10v10" fill="none" stroke="#0b2148" strokeWidth="1.300" opacity="0.7" /></pattern>
       </defs>
       <rect width="1200" height="120" fill="url(#ct-sky)" />
-      {/* The sun comes up behind the stand, away from the ball. */}
-      <g transform="translate(1090 50)"><circle r="90" fill="url(#ct-glow)" /><path d="M-23.5 -0.0L-29.0 -0.0M-22.1 -8.0L-31.0 -11.3M-18.0 -15.1L-22.2 -18.6M-11.7 -20.4L-16.5 -28.6M-4.1 -23.1L-5.0 -28.6M4.1 -23.1L5.7 -32.5M11.8 -20.4L14.5 -25.1M18.0 -15.1L25.3 -21.2M22.1 -8.0L27.3 -9.9M23.5 0.0L33.0 0.0" stroke="#ffa51f" strokeWidth="4" strokeLinecap="round" /><circle r="18" fill="#ffbe2e" /></g>
+      {/* The sun comes up behind the stand, away from the ball and smaller than it, rays included. */}
+      <g transform="translate(1090 46)"><circle r="60" fill="url(#ct-glow)" /><path d="M-13.6 5.0L-17.9 6.5M-14.5 -0.0L-17.0 -0.0M-13.6 -5.0L-17.9 -6.5M-11.1 -9.3L-13.0 -10.9M-7.2 -12.6L-9.5 -16.5M-2.5 -14.3L-3.0 -16.7M2.5 -14.3L3.3 -18.7M7.3 -12.6L8.5 -14.7M11.1 -9.3L14.6 -12.2M13.6 -5.0L16.0 -5.8M14.5 0.0L19.0 0.0M13.6 5.0L16.0 5.8" stroke="#ffa51f" strokeWidth="2.600" strokeLinecap="round" /><circle r="11" fill="#ffbe2e" /></g>
       <path d="M0 52h1200v62H0z" fill="#dfe8f3" />
       {spread(4, 14, 62).flatMap((y, row) => spread(86, 14, (row % 2) * 7).map((x, i) => <circle key={`${row}-${i}`} cx={x} cy={y} r="4.200" fill={['#ffffff', '#f2c14e', '#e4574c', '#3f8fe0', '#f7d9bd', '#7f5539'][(i * 7 + row * 5) % 6]} />))}
       <path d="M0 110h1200v22H0z" fill="#0b2148" /><path d="M250 110h120v22H250zM650 110h120v22H650zM1050 110h90v22h-90z" fill="#d9f22e" />
