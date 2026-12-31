@@ -13,7 +13,7 @@ import { blend, expected, MARGIN_SD, newSeason, phi, rate, readMarket, seasonOf,
 
 const HOUR = 3_600_000
 /** Left over for the live scores on the site. */
-const RESERVE = 32
+const RESERVE = 26
 /** Two games in two nights. */
 const tired = (last: string | undefined, start: string) => last !== undefined && Date.parse(start) - Date.parse(last) < 30 * HOUR
 /** Form shown on the Analysis. */
@@ -95,7 +95,7 @@ export async function nbaResults(now: Date, open: ReadonlySet<number>): Promise<
 
 interface RawStandings { standings: { team: { id: number }; position: number; wins: number; losses: number }[] }
 
-export async function nbaGames({ state, listed }: NbaDay, now: Date, lessons: Lessons): Promise<SavedGame[]> {
+export async function nbaGames({ state, listed }: NbaDay, now: Date, lessons: Lessons, saved: ReadonlyMap<number, SavedGame>): Promise<SavedGame[]> {
   const days = [currentDay('nba', now), nextDay('nba', now)]
   const games = listed.filter((g) => g.status === 'scheduled' && days.includes(dayOf('nba', g.event_date)) && Date.parse(g.event_date) - now.getTime() > 120_000)
   if (!games.length) return []
@@ -107,6 +107,8 @@ export async function nbaGames({ state, listed }: NbaDay, now: Date, lessons: Le
     const day = dayOf('nba', g.event_date)
     const odds = requestsLeft('nba') > RESERVE ? await feed<RawOdds>('nba', `/events/${g.id}/odds/`).catch(() => null) : null
     const market = readMarket(odds)
+    // Picks made with odds are better than new ones without, so they stay when the odds cannot be read again.
+    if (!odds && saved.get(g.id)?.market != null) continue
     const sides = [g.home_team, g.away_team].map((t): Side => ({ id: t.id, name: t.name, short: t.short_name })) as [Side, Side]
     // A second night in a row can come from a game that is still to be played.
     const before = (id: number) => listed.filter((x) => (x.home_team.id === id || x.away_team.id === id) && x.event_date < g.event_date && !['cancelled', 'postponed'].includes(x.status)).at(-1)?.event_date ?? state.teams[id]?.last
