@@ -4,10 +4,10 @@ import { dateIn, shiftDate, slateTitle } from '../data/dates'
 export type OtherSport = 'nba' | 'tennis'
 export type Sport = 'football' | OtherSport
 
-export const SPORTS: readonly { id: Sport; name: string; emoji: string; path: string }[] = [
-  { id: 'football', name: 'Football', emoji: '⚽', path: '' },
-  { id: 'nba', name: 'NBA', emoji: '🏀', path: '/nba' },
-  { id: 'tennis', name: 'Tennis', emoji: '🎾', path: '/tennis' },
+export const SPORTS: readonly { id: Sport; name: string; path: string }[] = [
+  { id: 'football', name: 'Football', path: '' },
+  { id: 'nba', name: 'NBA', path: '/nba' },
+  { id: 'tennis', name: 'Tennis', path: '/tennis' },
 ]
 export const OTHER_SPORTS: readonly OtherSport[] = ['nba', 'tennis']
 export const isOther = (x: string | undefined): x is OtherSport => x === 'nba' || x === 'tennis'

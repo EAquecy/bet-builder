@@ -7,6 +7,7 @@ import type { GameState } from '@/lib/sports/history'
 import { meaningOf } from '@/lib/sports/meaning'
 import { NBA_KITS } from '@/lib/sports/nba/kits'
 import type { SavedGame, Side, SportPick } from '@/lib/sports/types'
+import { Ball } from '../ball'
 import { Badge, Tip, type Tone } from '../ui'
 
 export const vs = (g: Pick<SavedGame, 'home' | 'away'>) => `${g.home.short} vs ${g.away.short}`
@@ -27,12 +28,13 @@ export function Vest({ team, className }: { team: string; className?: string }) 
   )
 }
 
-/** The flag letters of a two-letter country code. Systems without flags show the letters. */
-const flag = (code: string | undefined) => (code && /^[A-Z]{2}$/.test(code) ? String.fromCodePoint(...[...code].map((c) => 0x1f1a5 + c.charCodeAt(0))) : '🎾')
+/** The flag of a two-letter country code. Systems without flags show the letters. Players without a country get a ball. */
+const Flag = ({ code }: { code: string | undefined }) =>
+  code && /^[A-Z]{2}$/.test(code) ? <span className="text-3xl leading-none" aria-hidden>{String.fromCodePoint(...[...code].map((c) => 0x1f1a5 + c.charCodeAt(0)))}</span> : <Ball sport="tennis" className="size-8" />
 
 /** What stands for a side: a vest in the NBA, a flag in tennis. */
 export const Emblem = ({ sport, side, className }: { sport: OtherSport; side: Side; className?: string }) =>
-  sport === 'nba' ? <Vest team={side.short} className={className} /> : <span className="text-3xl leading-none" aria-hidden>{flag(side.country)}</span>
+  sport === 'nba' ? <Vest team={side.short} className={className} /> : <Flag code={side.country} />
 
 /** What a pick means, its usual name with bookmakers, and what it rests on. */
 export function PickInfo({ pick, game }: { pick: SportPick; game: SavedGame }) {

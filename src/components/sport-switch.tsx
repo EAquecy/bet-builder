@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { SPORTS, sportOf } from '@/lib/sports/config'
+import { Ball } from './ball'
 import { cx } from './ui'
 
 /** The same tab in another sport. A single match has no twin there, so it leads to that sport's first page. */
@@ -16,8 +17,8 @@ export function SportSwitch({ path, row, compact }: { path: string; row?: boolea
     <nav aria-label="Sport" className={cx('flex rounded-lg border border-line bg-canvas p-0.5', row ? 'gap-0.5' : 'mt-auto mb-2 flex-col gap-0.5')}>
       {SPORTS.map((s) => (
         <Link key={s.id} href={twin(path, s.path)} aria-label={s.name} aria-current={s.id === now ? 'true' : undefined} title={s.name}
-          className={cx('flex items-center rounded-md text-sm', row ? 'h-8 w-9 justify-center text-lg' : cx('h-10 gap-3', compact ? 'justify-center' : 'px-3'), s.id === now ? 'bg-sun font-semibold text-night' : 'text-mute hover:bg-white/10 hover:text-ink')}>
-          <span className={cx('leading-none', !row && 'text-lg')} aria-hidden>{s.emoji}</span>
+          className={cx('flex items-center rounded-md text-sm', row ? 'h-8 w-9 justify-center' : cx('h-10 gap-3', compact ? 'justify-center' : 'px-3'), s.id === now ? 'bg-sun font-semibold text-night' : 'text-mute hover:bg-white/10 hover:text-ink')}>
+          <Ball sport={s.id} className="size-6 shrink-0" />
           {!row && !compact && s.name}
         </Link>
       ))}
