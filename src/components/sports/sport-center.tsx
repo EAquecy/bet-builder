@@ -58,7 +58,7 @@ function Slate({ sport, days }: { sport: OtherSport; days: OpenDay[] }) {
   const [rest, setRest] = useState<'all' | 'tired' | 'rested'>('all')
   const [ticked, setTicked] = useState<Record<string, string[]>>({})
   const [openId, setOpenId] = useState<number | null>(null)
-  const { date, day, rows: all, later } = useSportDay(sport, days, false, true)
+  const { date, day, rows: all, later } = useSportDay(sport, days, { ahead: true })
   // Finished games move to Prediction History, with their picks.
   const now = useNow()
   const rows = all.filter((r) => r.state !== 'done' && r.state !== 'waiting')
@@ -98,7 +98,7 @@ function Slate({ sport, days }: { sport: OtherSport; days: OpenDay[] }) {
         <div className="rounded-2xl border border-line bg-surface px-5 py-14 text-center">
           <p className="font-medium">{rows.length ? (valueOnly ? 'No good value here right now' : `No ${words.games} fit these filters`) : moved ? `All ${words.games} have finished` : sport === 'nba' ? 'No picks for tonight' : 'No picks for today'}</p>
           {rows.length > 0 ? <Button className="mt-4" onClick={() => { setEdge('all'); setGroup('all'); setRest('all') }}>Clear filters</Button>
-            : later && <p className="mt-1 text-sm text-mute">Next up: {later.games.length} {later.games.length === 1 ? words.game : words.games} on {slateTitle(later.date)}. See them in <Link href={`/${sport}/bet-builder`} className="font-semibold text-ink underline">Bet Builder</Link>.</p>}
+            : later && <p className="mt-1 text-sm text-mute">Next up: {later.games.length} {later.games.length === 1 ? words.game : words.games} on {slateTitle(later.date)}.</p>}
         </div>
       ) : view === 'risk' ? <RiskSections sport={sport} games={shown.filter((r) => r.state === 'before').map((r) => r.game)} combos={day!.combos} />
         : view === 'cards' ? (

@@ -3,7 +3,7 @@ import { bandOf, type Band } from '../bands'
 import type { Mark } from '../history/types'
 import { outcome, type Outcome as SlipOutcome } from '../history/slips'
 import { record, type EventRecord, type Fault } from '../history/analytics'
-import { dayOf, LASTS, WORDS, type OtherSport } from './config'
+import { currentDay, dayOf, LASTS, WORDS, type OtherSport } from './config'
 import { mark, STAT_WORDS } from './markets'
 import type { GameResult, Outcome, PlayerStat, SavedGame, SavedSlate, SlateResults, SportCombo, SportPick } from './types'
 
@@ -57,6 +57,13 @@ export function stateOf(sport: OtherSport, g: SavedGame, now: number, result: Ga
   if (result) return 'done'
   const start = Date.parse(g.start)
   return live ? 'live' : now < start ? 'before' : now < start + LASTS[sport] ? 'live' : 'waiting'
+}
+
+/** The one day the Bet Builder shows: the reader's own, once the games that run past their midnight are over. */
+export function slipDay(sport: OtherSport, days: readonly { date: string; games: SavedGame[]; results: SlateResults | null }[], now: number, own: string): string {
+  const current = currentDay(sport, new Date(now))
+  const going = days.some((d) => d.date === current && d.games.some((g) => { const s = stateOf(sport, g, now, d.results?.games[g.id] ?? null, d.results?.off.includes(g.id) ?? false, false); return s === 'before' || s === 'live' }))
+  return going || own < current ? current : own
 }
 
 export interface ReviewedPick extends SportPick { mark: Mark; actual: string | null }
