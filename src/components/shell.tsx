@@ -95,7 +95,7 @@ export function Shell({ children }: { children: ReactNode }) {
           {(path === '/' || path === '/bet-builder') && (
             <select aria-label="League" className="field order-last w-full sm:order-none sm:w-60" value={league} onChange={(e) => setLeague(e.target.value as LeagueFilter)}>
               <option value="all">All leagues</option>
-              {LEAGUES.map((l) => <option key={l.id} value={l.id}>{l.name}{playing.split(' ').includes(l.id) ? ' ✅' : ''}</option>)}
+              {LEAGUES.map((l) => <option key={l.id} value={l.id}>{l.name}{playing.split(' ').includes(l.id) ? ' ✓' : ''}</option>)}
             </select>
           )}
           <div className="ml-auto flex min-w-0 items-center gap-2">
