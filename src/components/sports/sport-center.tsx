@@ -4,12 +4,13 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { BANDS } from '@/lib/bands'
 import { slateTitle } from '@/lib/data/dates'
-import { WORDS, type OtherSport } from '@/lib/sports/config'
+import { currentDay, TESTING, WORDS, type OtherSport } from '@/lib/sports/config'
 import type { OpenDay } from '@/lib/sports/pages'
 import { totalOf } from '@/lib/sports/price'
 import { useApp } from '../app-state'
 import { Skeleton } from '../match/match-center'
 import { FloatingTotal, type TickedGroup } from '../match/total-circle'
+import { useNow } from '../use-now'
 import { Button, Modal, Notice, Segmented, bandChip, cx } from '../ui'
 import { GameAnalysis } from './analysis'
 import { GameCard } from './game-card'
@@ -56,8 +57,9 @@ function Slate({ sport, days }: { sport: OtherSport; days: OpenDay[] }) {
   const [rest, setRest] = useState<'all' | 'tired' | 'rested'>('all')
   const [ticked, setTicked] = useState<Record<string, string[]>>({})
   const [openId, setOpenId] = useState<number | null>(null)
-  const { date, day, rows: all, later } = useSportDay(sport, days)
+  const { date, day, rows: all, later } = useSportDay(sport, days, false, true)
   // Finished games move to Prediction History, with their picks.
+  const ahead = date > currentDay(sport, new Date(useNow()))
   const rows = all.filter((r) => r.state !== 'done' && r.state !== 'waiting')
   const moved = all.length - rows.length
   const groups = [...new Set(rows.map((r) => r.game.group))]
@@ -73,8 +75,9 @@ function Slate({ sport, days }: { sport: OtherSport; days: OpenDay[] }) {
     <>
       <div className="relative -mx-4 -mt-6 mb-5 flex h-36 items-end overflow-hidden sm:-mx-6 sm:h-44">
         <Scene sport={sport} />
-        <h1 className="relative m-4 max-w-[calc(100%-2rem)] rounded-xl bg-night px-4 py-2 text-2xl font-extrabold text-balance text-white sm:mx-6 sm:text-4xl">{words.today}’s {sport === 'nba' ? 'Games' : 'Slate'} — {slateTitle(date)}</h1>
+        <h1 className="relative m-4 max-w-[calc(100%-2rem)] rounded-xl bg-night px-4 py-2 text-2xl font-extrabold text-balance text-white sm:mx-6 sm:text-4xl">{ahead ? words.tomorrow : words.today}’s {sport === 'nba' ? 'Games' : 'Slate'} — {slateTitle(date)}</h1>
       </div>
+      {TESTING && <div className="mb-5"><Notice tone="warn" title="Still being tested">These are test picks. They can change a lot before {words.start}, so don’t rely on them yet.</Notice></div>}
       {noOdds && <div className="mb-5"><Notice tone="warn" title="No bookmaker odds yet">These picks rest on our own ratings alone, so trust them less. They are worked out again once the odds are in.</Notice></div>}
       {rows.length > 0 && (
         <div className="mb-5 flex flex-wrap items-center gap-3">

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { currentDay, LASTS, nextDay, type OtherSport } from '@/lib/sports/config'
+import { currentDay, LASTS, nextDay, TESTING, type OtherSport } from '@/lib/sports/config'
 import { stateOf, type GameState } from '@/lib/sports/history'
 import type { OpenDay, OpenGame } from '@/lib/sports/pages'
 import type { GameResult, LiveGame, LiveGames, SavedGame } from '@/lib/sports/types'
@@ -26,10 +26,12 @@ export function useSportLive(sport: OtherSport, games: readonly Pick<SavedGame, 
 }
 
 /** The games of the day the sport is on now, or of the next one. */
-export function useSportDay(sport: OtherSport, days: readonly OpenDay[], tomorrow = false) {
+export function useSportDay(sport: OtherSport, days: readonly OpenDay[], tomorrow = false, ahead = false) {
   const now = useNow()
   const today = currentDay(sport, new Date(now))
-  const date = tomorrow ? nextDay(sport, new Date(now)) : today
+  const early = TESTING && ahead && !days.some((d) => d.date === today && d.games.length)
+  const next = nextDay(sport, new Date(now))
+  const date = tomorrow || (early && days.some((d) => d.date === next)) ? next : today
   const day = days.find((d) => d.date === date)
   const scores = useSportLive(sport, useMemo(() => day?.games ?? [], [day]), now)
   const rows = useMemo(() => (day?.games ?? []).map((game): SportRow => {

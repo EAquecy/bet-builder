@@ -15,6 +15,9 @@ export const isOther = (x: string | undefined): x is OtherSport => x === 'nba' |
 /** The sport a page belongs to, from its address. */
 export const sportOf = (path: string): Sport => { const first = path.split('/')[1]; return isOther(first) ? first : 'football' }
 
+/** While the NBA and tennis are being tested, their pages say so, and show the next day's picks when today has none. Turn off once the picks count. */
+export const TESTING = true
+
 /** The words that differ between the screens. */
 export const WORDS: Record<OtherSport, { game: string; games: string; today: string; tomorrow: string; group: string; start: string }> = {
   nba: { game: 'game', games: 'games', today: 'Tonight', tomorrow: 'Tomorrow night', group: 'NBA', start: 'tip-off' },

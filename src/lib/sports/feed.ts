@@ -49,7 +49,8 @@ export function quarters(raw: RawTeamStats): Pair[] | null {
   return out.every((x) => x !== null) ? out : null
 }
 
-export interface RawPlayer { id: number; name: string; short_name: string; country_code: string; current_ranking: { position: number } | null }
+/** Gender X marks a country, as in the United Cup's ties between nations. */
+export interface RawPlayer { id: number; name: string; short_name: string; country_code: string; gender?: 'M' | 'F' | 'X'; current_ranking: { position: number } | null }
 export interface RawMatch {
   id: number; tournament: { id: number; name: string; circuit: 'ATP' | 'WTA'; category: string; surface: string } | null
   player1: RawPlayer | null; player2: RawPlayer | null; is_doubles: boolean; match_date: string; status: string; round_name: string

@@ -37,7 +37,7 @@ export async function tennisResults(now: Date, open: ReadonlySet<number>): Promi
   const state = readJson<TennisMemory>('tennis', 'state.json')!
   const tournaments = readJson<Tournaments>('tennis', 'tournaments.json')!
   const today = currentDay('tennis', now)
-  const listed = (await pages<RawMatch>('tennis', `/matches/?date_from=${shiftDate(today, -3)}&date_to=${shiftDate(today, 2)}`)).filter((m) => !m.is_doubles && m.tournament && m.player1 && m.player2).toSorted((a, b) => a.match_date.localeCompare(b.match_date))
+  const listed = (await pages<RawMatch>('tennis', `/matches/?date_from=${shiftDate(today, -3)}&date_to=${shiftDate(today, 2)}`)).filter((m) => !m.is_doubles && m.tournament && m.player1 && m.player2 && m.player1.gender !== 'X').toSorted((a, b) => a.match_date.localeCompare(b.match_date))
   const results: Finals = { finals: new Map(), off: [], moved: new Map() }
   for (const m of listed) {
     if (open.has(m.id)) {
@@ -80,13 +80,11 @@ export async function tennisGames({ state, listed, tournaments }: TennisDay, now
     const t = tournaments[m.tournament!.id]!
     const surface = m.tournament!.surface || t.surface || 'hard'
     const [a, b] = [state.players[m.player1!.id], state.players[m.player2!.id]]
-    // The United Cup also lists its country ties, such as Croatia v Kazakhstan. Those are not matches between two players.
-    if (!a && !b && !m.player1!.current_ranking && !m.player2!.current_ranking) continue
     const priced = m.odds_player1 && m.odds_player2 && m.odds_player1 > 1 && m.odds_player2 > 1 ? ([m.odds_player1, m.odds_player2] as [number, number]) : null
     if (!priced && Math.min(a?.n ?? 0, b?.n ?? 0) < KNOWN) continue
     const own = eloChance(rating(a, surface), rating(b, surface))
     const market = priced && devigPower(priced).p[0]!
-    const tour = m.player1!.name && t.name === 'United Cup' ? ((m.player1 as RawPlayer & { gender?: string }).gender === 'F' ? 'WTA' : 'ATP') : t.tour
+    const tour = m.player1!.name && t.name === 'United Cup' ? (m.player1!.gender === 'F' ? 'WTA' : 'ATP') : t.tour
     const [base, best] = [holdBase(tour, surface), bestOf(tour, t.level, m.round_name)]
     // On 5,491 matches our own ratings added nothing to the odds, so they only count where there are none.
     const model = { sport: 'tennis' as const, base, gap: Math.round(gapFor(market ?? own, base, best) * 1e4) / 1e4, bestOf: best }
