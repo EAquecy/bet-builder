@@ -84,7 +84,9 @@ describe('the stored briefing', () => {
     for (const m of briefing!.matches) for (const club of [m.home, m.away]) expect(isKnownClub(m.league, club), club).toBe(true)
   })
   it('is rejected when an entry is malformed', () => {
-    const [first] = briefingFile.matches
+    // A made-up match, because the stored file is empty on days without games.
+    const first = { league: 'epl', home: 'Fulham', away: 'Arsenal', kickoff: '2026-12-30T19:30:00Z', teamNews: null, sources: ['https://example.com/preview'] }
+    expect(parseBriefing({ ...briefingFile, matches: [first] })).not.toBeNull()
     expect(parseBriefing({ ...briefingFile, matches: [{ ...first, sources: [] }] })).toBeNull()
     expect(parseBriefing({ ...briefingFile, matches: [{ ...first, kickoff: '15:00' }] })).toBeNull()
   })
