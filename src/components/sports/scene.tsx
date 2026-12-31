@@ -1,4 +1,5 @@
 import type { OtherSport } from '@/lib/sports/config'
+import { BannerBall } from '../ball'
 
 const spread = (n: number, step: number, wave = 0) => Array.from({ length: n }, (_, i) => i * step + wave)
 
@@ -26,7 +27,7 @@ function Arena() {
       <rect x="1050" y="30" width="16" height="92" rx="2" fill="#fff" /><path d="M1058 58v38" stroke="#e2452f" strokeWidth="4" />
       <path d="M986 100h58l-10 44h-38z" fill="url(#ar-net)" /><path d="M982 99h68" stroke="#ff5b2e" strokeWidth="7" strokeLinecap="round" />
       <path d="M690 204Q850 8 994 60" fill="none" stroke="#fff" strokeWidth="3" strokeDasharray="2 11" strokeLinecap="round" />
-      <g transform="translate(1012 66)"><circle r="20" fill="#ee7a1c" stroke="#121118" strokeWidth="2" /><path d="M0-20v40M-20 0h40M-14-14c8 8 8 20 0 28M14-14c-8 8-8 20 0 28" fill="none" stroke="#121118" strokeWidth="2" /></g>
+      <BannerBall sport="nba" x={1012} y={64} r={22} />
       </g>
     </svg>
   )
@@ -50,7 +51,7 @@ function Court() {
       <path d="M210 144h860l170 116M210 144L40 260M318 144L176 260M962 144l142 116M286 172h708M640 172v44" fill="none" stroke="#fff" strokeWidth="4" />
       <path d="M96 172h1088v46H96z" fill="url(#ct-net)" /><path d="M96 170h1088" stroke="#fff" strokeWidth="7" /><path d="M96 166v56M1184 166v56" stroke="#0b2148" strokeWidth="7" /><path d="M640 170v48" stroke="#fff" strokeWidth="5" />
       <path d="M560 40Q790 60 930 148" fill="none" stroke="#fff" strokeWidth="3" strokeDasharray="2 11" strokeLinecap="round" />
-      <g transform="translate(948 142)"><circle r="17" fill="#d9f22e" stroke="#7d8f0c" strokeWidth="1.500" /><path d="M-15-8c9 2 11 18 4 24M15 8c-9-2-11-18-4-24" fill="none" stroke="#fff" strokeWidth="3" /></g>
+      <BannerBall sport="tennis" x={948} y={142} r={22} />
     </svg>
   )
 }

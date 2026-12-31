@@ -1,3 +1,5 @@
+import { BannerBall } from './ball'
+
 /** The scene behind the page title: a full stand, the goal and the ball on its way in. */
 const CROWD = ['#ffd21f', '#ffffff', '#e23b3b', '#3f8fe0', '#ffffff', '#ff9a3d', '#8fd0f5']
 
@@ -40,10 +42,7 @@ export function Stadium() {
       <path d="M900 174V78h240v96" fill="none" stroke="#fff" strokeWidth="7" strokeLinejoin="round" />
       {/* Ball and its flight */}
       <path d="M700 236Q800 100 912 118" fill="none" stroke="#fff" strokeWidth="3" strokeDasharray="2 11" strokeLinecap="round" />
-      <g transform="translate(938 118)">
-        <circle r="17" fill="#fff" stroke="#10271a" strokeWidth="2" />
-        <path d="M0-7l6.6 4.8-2.5 7.8h-8.2l-2.5-7.8zM0-17v10M16-5l-9.4 2.8M10 14l-5.9-8.4M-10 14l5.9-8.4M-16-5l9.4 2.8" fill="#10271a" stroke="#10271a" strokeWidth="1.6" />
-      </g>
+      <BannerBall sport="football" x={938} y={118} r={22} />
     </svg>
   )
 }
