@@ -1,0 +1,17 @@
+{ "practice": 887, "own": 0, "lessons": {
+"1st Set - Total Games: Over": {"picks":332,"right":228,"expected":226.24489999999997,"shift":0.010218418101525144},
+"1st Set - Total Games: Under": {"picks":555,"right":381,"expected":395.3666,"shift":-0.06712194876650372},
+"1st Set - Winner": {"picks":887,"right":570,"expected":577.7023000000003,"shift":-0.026363750983325714},
+"2nd Set - Winner": {"picks":732,"right":487,"expected":494.3477000000001,"shift":-0.028885114403858714},
+"Game Handicap": {"picks":1083,"right":851,"expected":859.8077999999999,"shift":-0.0319955942024225},
+"Player Total Games Over/Under: Over": {"picks":708,"right":596,"expected":594.8218000000002,"shift":0.006096274060033837},
+"Player Total Games Over/Under: Under": {"picks":1090,"right":906,"expected":908.1162000000003,"shift":-0.008468706357239527},
+"Set Handicap": {"picks":887,"right":710,"expected":710.4871999999999,"shift":-0.0020495782223516204},
+"Tie-Break in Match": {"picks":840,"right":573,"expected":577.1551,"shift":-0.015144936587766826},
+"Total Games Over/Under: Over": {"picks":725,"right":540,"expected":548.0927999999999,"shift":-0.035738189246224725},
+"Total Games Over/Under: Under": {"picks":718,"right":460,"expected":486.7608000000001,"shift":-0.104074137777411},
+"Total Sets Over/Under: Under": {"picks":887,"right":565,"expected":586.2417000000002,"shift":-0.07162425411633844},
+"Winner": {"picks":887,"right":602,"expected":606.4163,"shift":-0.015835540249198244},
+"Winner & Total Games: Over": {"picks":4,"right":2,"expected":2.2504,"shift":-0.0024796022831988806},
+"Winner & Total Games: Under": {"picks":309,"right":204,"expected":208.748,"shift":-0.028615647007903616}
+} }

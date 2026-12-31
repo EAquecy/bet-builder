@@ -4,11 +4,14 @@ import { useState } from 'react'
 import type { BetResult } from '@/lib/quant/clv'
 import { parseOdds } from '@/lib/quant/odds'
 import type { JournalEntry } from '@/lib/storage'
+import type { Sport } from '@/lib/sports/config'
 import { useApp } from './app-state'
 import { Button, Field, Modal, Term } from './ui'
 
 type Initial = Partial<JournalEntry>
 const text = (n: number | null | undefined) => (n ? String(n) : '')
+
+const EXAMPLE: Record<Sport, [match: string, market: string]> = { football: ['Chelsea vs Arsenal', 'Arsenal win + over 2.5'], nba: ['Lakers vs Celtics', 'Celtics win + over 220.5 points'], tennis: ['C. Alcaraz vs J. Sinner', 'J. Sinner wins + over 22.5 games'] }
 
 export function PositionDialog({ initial, onClose }: { initial: Initial; onClose: () => void }) {
   const { saveEntry, settings } = useApp()
@@ -31,7 +34,7 @@ export function PositionDialog({ initial, onClose }: { initial: Initial; onClose
     try {
       await saveEntry({
         id: initial.id ?? crypto.randomUUID(), date: form.date, match: form.match.trim(), market: form.market.trim(),
-        stake, entryOdds, closeOdds, result: form.result,
+        stake, entryOdds, closeOdds, result: form.result, ...(initial.sport && { sport: initial.sport }),
       })
       onClose()
     } catch {
@@ -44,9 +47,9 @@ export function PositionDialog({ initial, onClose }: { initial: Initial; onClose
       <form onSubmit={submit} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Date">{(id) => <input id={id} type="date" className="field" value={form.date} onChange={(e) => set({ date: e.target.value })} />}</Field>
-          <Field label="Match">{(id) => <input id={id} className="field" value={form.match} placeholder="Chelsea vs Arsenal" onChange={(e) => set({ match: e.target.value })} />}</Field>
+          <Field label="Match">{(id) => <input id={id} className="field" value={form.match} placeholder={EXAMPLE[initial.sport ?? 'football'][0]} onChange={(e) => set({ match: e.target.value })} />}</Field>
           <div className="sm:col-span-2">
-            <Field label="Market or bet builder legs">{(id) => <input id={id} className="field" value={form.market} placeholder="Arsenal win + over 2.5" onChange={(e) => set({ market: e.target.value })} />}</Field>
+            <Field label="Market or bet builder legs">{(id) => <input id={id} className="field" value={form.market} placeholder={EXAMPLE[initial.sport ?? 'football'][1]} onChange={(e) => set({ market: e.target.value })} />}</Field>
           </div>
           <Field label={`Stake (${settings.currency.trim()})`}>{(id) => <input id={id} inputMode="decimal" className="field num" value={form.stake} onChange={(e) => set({ stake: e.target.value })} />}</Field>
           <Field label="Entry odds (decimal)">{(id) => <input id={id} inputMode="decimal" className="field num" value={form.entry} onChange={(e) => set({ entry: e.target.value })} />}</Field>

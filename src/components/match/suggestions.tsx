@@ -15,7 +15,7 @@ import { PositionDialog } from '../position-dialog'
 import { Button, Chance, Term, cx } from '../ui'
 import { useSavedCombos } from './saved-combos'
 
-const MOODS = {
+export const MOODS = {
   safe: { title: 'Safe', note: 'Likelier picks, smaller odds. Safe means more likely, not guaranteed.', icon: Shield, head: 'bg-[#1462c4]' },
   daring: { title: 'Daring', note: 'Long shots with bigger odds. Expect most of these to lose.', icon: Flame, head: 'bg-[#c42525]' },
 } as const

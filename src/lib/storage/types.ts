@@ -1,4 +1,5 @@
 import type { BetResult } from '@/lib/quant/clv'
+import type { Sport } from '@/lib/sports/config'
 
 export interface JournalEntry {
   id: string
@@ -10,6 +11,8 @@ export interface JournalEntry {
   /** Margin-free closing odds from the sharp reference book. */
   closeOdds: number | null
   result: BetResult
+  /** Missing on football positions, which came first. */
+  sport?: Sport
 }
 
 /** A place between the header and the bottom menu: shares of the free width and height, and the pixels those two bars take. */
