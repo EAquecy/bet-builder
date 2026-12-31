@@ -103,8 +103,10 @@ export function blend(own: Pair, market: Pick<Market, 'margin' | 'total'>): Pair
 /** Shares of the points by quarter. */
 const QUARTERS = [0.254, 0.252, 0.25, 0.244]
 /** How much a player's figures scatter around their average: spread beyond pure chance, by figure, and swings in minutes that move all of them. */
-export const SPREAD: Record<PlayerStat, number> = { pts: 2.1, reb: 1.25, ast: 1.2, th: 1.15 }
-export const MINUTES_SWING = 0.2
+export const SPREAD: Record<PlayerStat, number> = { pts: 2.7, reb: 1.22, ast: 1.17, th: 1.2 }
+export const MINUTES_SWING = 0.19
+/** Players picked for a big part lately fall back a little on average. All three were measured on 334 player games of December 2026. */
+export const FALL_BACK: Record<PlayerStat, number> = { pts: 0.97, reb: 0.99, ast: 0.98, th: 0.95 }
 
 const count = (r: Random, mean: number, spread: number) => (mean <= 0 ? 0 : r.poisson(r.gamma(mean / (spread - 1)) * (spread - 1)))
 
@@ -120,7 +122,8 @@ export function simulateNba(model: Extract<GameModel, { sport: 'nba' }>, r: Rand
   const players: Outcome['players'] = {}
   for (const p of model.players) {
     const swing = Math.max(0.3, 1 + MINUTES_SWING * r.normal())
-    players[p.id] = { min: p.min * swing, pts: count(r, p.pts * swing, SPREAD.pts), reb: count(r, p.reb * swing, SPREAD.reb), ast: count(r, p.ast * swing, SPREAD.ast), th: count(r, p.th * swing, SPREAD.th) }
+    const figure = (k: PlayerStat) => count(r, p[k] * swing * FALL_BACK[k], SPREAD[k])
+    players[p.id] = { min: p.min * swing, pts: figure('pts'), reb: figure('reb'), ast: figure('ast'), th: figure('th') }
   }
   return { score, parts, players }
 }

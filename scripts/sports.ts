@@ -56,15 +56,15 @@ function save(sport: OtherSport, fresh: readonly SavedGame[], moved: ReadonlyMap
 }
 
 async function run(sport: OtherSport) {
+  const saved = new Map(recent(sport).flatMap((d) => readSlate(sport, d)!.games.map((g) => [g.id, g] as const)))
   const open = openGames(sport)
   if (sport === 'nba') {
     const day = await nbaResults(now, open)
     markAll(sport, day.results)
-    save(sport, await nbaGames(day, now, study(sport)), day.results.moved)
+    save(sport, await nbaGames(day, now, study(sport), saved), day.results.moved)
   } else {
     const day = await tennisResults(now, open)
     markAll(sport, day.results)
-    const saved = new Map(recent(sport).flatMap((d) => readSlate(sport, d)!.games.map((g) => [g.id, g] as const)))
     save(sport, await tennisGames(day, now, study(sport), saved), day.results.moved)
   }
   console.log(`${sport}: ${requestsLeft(sport)} requests left today.`)
