@@ -5,7 +5,7 @@ import { useId } from 'react'
 import { slateTitle } from '@/lib/data/dates'
 import { dayWord, WORDS, type OtherSport } from '@/lib/sports/config'
 import type { GameState } from '@/lib/sports/history'
-import { meaningOf } from '@/lib/sports/meaning'
+import { eventName, meaningOf } from '@/lib/sports/meaning'
 import { NBA_KITS } from '@/lib/sports/nba/kits'
 import type { SavedGame, Side, SportPick } from '@/lib/sports/types'
 import { Ball } from '../ball'
@@ -40,13 +40,15 @@ export const Emblem = ({ sport, side, className }: { sport: OtherSport; side: Si
 /** What a pick means, its usual name with bookmakers, and what it rests on. */
 export function PickInfo({ pick, game }: { pick: SportPick; game: SavedGame }) {
   const means = meaningOf(pick.id, game)
+  const nba = game.model.sport === 'nba'
+  const title = nba ? 'On SportyBet' : 'Its usual name'
   return (
-    <Tip title={means ? 'What it means' : 'Its usual name'} label={`About ${pick.label}`} className="grid w-6 shrink-0 cursor-help place-items-center text-faint hover:text-accent" text={
+    <Tip title={means ? 'What it means' : title} label={`About ${pick.label}`} className="grid w-6 shrink-0 cursor-help place-items-center text-faint hover:text-accent" text={
       <>
         {means}
-        {means && <span className="mt-1.5 mb-0.5 block border-t border-edge pt-1.5 font-semibold text-ink">Its usual name</span>}
-        <span className="block">{pick.event}</span><span className="block font-semibold text-ink">{pick.option}</span>
-        <span className="mt-1 block">We have not checked this name on SportyBet yet.</span>
+        {means && <span className="mt-1.5 mb-0.5 block border-t border-edge pt-1.5 font-semibold text-ink">{title}</span>}
+        <span className="block">{eventName(pick.event, game)}</span><span className="block font-semibold text-ink">{pick.option}</span>
+        {!nba && <span className="mt-1 block">We have not checked this name on SportyBet yet.</span>}
         {pick.why && <span className="mt-1.5 block border-t border-edge pt-1.5">{pick.why}</span>}
       </>
     }><Info size={14} aria-hidden /></Tip>

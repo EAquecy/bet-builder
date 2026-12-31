@@ -1,6 +1,6 @@
 /** NBA team ratings, the bookmakers' view, and a simulation of the game and its players. */
 import { devigPower } from '../../quant/odds'
-import type { Random } from '../random'
+import { random, type Random } from '../random'
 import type { GameModel, Outcome, Pair, PlayerMeans, PlayerStat } from '../types'
 
 export interface TeamRating { off: number; def: number }
@@ -47,7 +47,7 @@ export function phi(z: number): number {
   const d = 0.3989423 * Math.exp((-z * z) / 2) * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))))
   return z > 0 ? 1 - d : d
 }
-function probit(p: number): number {
+export function probit(p: number): number {
   let [lo, hi] = [-6, 6]
   for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (phi(m) < p) lo = m; else hi = m }
   return (lo + hi) / 2
@@ -110,6 +110,17 @@ export const FALL_BACK: Record<PlayerStat, number> = { pts: 0.97, reb: 0.99, ast
 
 const count = (r: Random, mean: number, spread: number) => (mean <= 0 ? 0 : r.poisson(r.gamma(mean / (spread - 1)) * (spread - 1)))
 
+const figure = (r: Random, k: PlayerStat, mean: number, swing: number) => count(r, mean * swing * FALL_BACK[k], SPREAD[k])
+const swingOf = (r: Random) => Math.max(0.3, 1 + MINUTES_SWING * r.normal())
+
+/** The average at which our simulation goes over a line as often as the odds say. */
+export function meanFor(k: PlayerStat, line: number, p: number): number {
+  const over = (mean: number) => { const r = random(7); let n = 0; for (let i = 0; i < 4000; i++) if (figure(r, k, mean, swingOf(r)) > line) n++; return n / 4000 }
+  let [lo, hi] = [0.05, line * 2 + 4]
+  for (let i = 0; i < 11; i++) { const m = (lo + hi) / 2; if (over(m) < p) lo = m; else hi = m }
+  return Math.round(((lo + hi) / 2) * 100) / 100
+}
+
 export function simulateNba(model: Extract<GameModel, { sport: 'nba' }>, r: Random): Outcome {
   const [margin, total] = [model.points[0] - model.points[1], model.points[0] + model.points[1]]
   const parts = QUARTERS.map((share): Pair => {
@@ -121,9 +132,9 @@ export function simulateNba(model: Extract<GameModel, { sport: 'nba' }>, r: Rand
   while (score[0] === score[1]) { score[0] += Math.max(0, Math.round(11 + margin / 16 + 3.5 * r.normal())); score[1] += Math.max(0, Math.round(11 - margin / 16 + 3.5 * r.normal())) }
   const players: Outcome['players'] = {}
   for (const p of model.players) {
-    const swing = Math.max(0.3, 1 + MINUTES_SWING * r.normal())
-    const figure = (k: PlayerStat) => count(r, p[k] * swing * FALL_BACK[k], SPREAD[k])
-    players[p.id] = { min: p.min * swing, pts: figure('pts'), reb: figure('reb'), ast: figure('ast'), th: figure('th') }
+    const swing = swingOf(r)
+    const did = (k: PlayerStat) => figure(r, k, p[k], swing)
+    players[p.id] = { min: p.min * swing, pts: did('pts'), reb: did('reb'), ast: did('ast'), th: did('th') }
   }
   return { score, parts, players }
 }

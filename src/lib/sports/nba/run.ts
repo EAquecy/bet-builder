@@ -3,6 +3,7 @@ import 'server-only'
 import { currentDay, dayOf, nextDay } from '../config'
 import { feed, NBA, pages, quarters, requestsLeft, type RawBox, type RawGame, type RawOdds, type RawTeamStats } from '../feed'
 import { drawCard } from '../markets'
+import { listedGame, playersWith, withListed, type NbaListed } from './listed'
 import { writeNba } from '../save'
 import type { NbaNews, NbaState } from '../state'
 import { readJson } from '../store'
@@ -102,13 +103,15 @@ export async function nbaGames({ state, listed }: NbaDay, now: Date, lessons: Le
   const table = await feed<RawStandings>('nba', `/standings/?league=${NBA}`).catch(() => ({ standings: [] }))
   const place = (id: number) => table.standings.find((x) => x.team.id === id)
   const news = readJson<NbaNews>('nba', 'news.json')
+  const list = readJson<NbaListed>('nba', 'sportybet.json')
   const out: SavedGame[] = []
   for (const g of games) {
     const day = dayOf('nba', g.event_date)
     const odds = requestsLeft('nba') > RESERVE ? await feed<RawOdds>('nba', `/events/${g.id}/odds/`).catch(() => null) : null
-    const market = readMarket(odds)
+    const offer = listedGame(list, g.home_team.id, g.away_team.id, g.event_date)
+    const market = offer ? withListed(readMarket(odds), offer) : readMarket(odds)
     // Picks made with odds are better than new ones without, so they stay when the odds cannot be read again.
-    if (!odds && saved.get(g.id)?.market != null) continue
+    if (!odds && !offer && saved.get(g.id)?.market != null) continue
     const sides = [g.home_team, g.away_team].map((t): Side => ({ id: t.id, name: t.name, short: t.short_name })) as [Side, Side]
     // A second night in a row can come from a game that is still to be played.
     const before = (id: number) => listed.filter((x) => (x.home_team.id === id || x.away_team.id === id) && x.event_date < g.event_date && !['cancelled', 'postponed'].includes(x.status)).at(-1)?.event_date ?? state.teams[id]?.last
@@ -118,10 +121,11 @@ export async function nbaGames({ state, listed }: NbaDay, now: Date, lessons: Le
     const today = news?.date === day ? news : null
     const absent = sides.map((s) => today?.teams[s.short] ?? []) as NonNullable<SavedGame['facts']['nba']>['absent']
     const squads = sides.map((s, i) => squad(state, s.id, i as 0 | 1, absent[i]!.map((x) => x.player)))
-    const model = { sport: 'nba' as const, points: points.map((x) => Math.round(x * 10) / 10) as [number, number], players: squads.flatMap((s) => s.filter((p) => p.min >= PART).map(plainPlayer)) }
+    const regulars = squads.flatMap((s) => s.filter((p) => p.min >= PART).map(plainPlayer))
+    const model = { sport: 'nba' as const, points: points.map((x) => Math.round(x * 10) / 10) as [number, number], players: offer ? playersWith(regulars, offer) : regulars }
     out.push({
       id: g.id, group: 'NBA', home: sides[0], away: sides[1], start: g.event_date, savedAt: now.toISOString(), model,
-      market: market.win, own: phi((own[0] - own[1]) / MARGIN_SD), best: market.best, ...drawCard(model, sides, market.prices, lessons),
+      market: market.win, own: phi((own[0] - own[1]) / MARGIN_SD), best: market.best, ...drawCard(model, sides, market.prices, lessons, offer ? new Set(offer.bets) : null),
       facts: {
         nba: {
           record: sides.map((s) => [place(s.id)?.wins ?? 0, place(s.id)?.losses ?? 0]) as [[number, number], [number, number]], position: [place(sides[0].id)?.position ?? null, place(sides[1].id)?.position ?? null],

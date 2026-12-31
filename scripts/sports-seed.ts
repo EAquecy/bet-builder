@@ -63,7 +63,7 @@ if (what === 'nba') {
       const best = bestOf(t.circuit, t.category, m.round_name)
       const model = { sport: 'tennis', base, gap: gapFor(devigPower([m.odds_player1!, m.odds_player2!]).p[0]!, base, best), bestOf: best } as const
       const side = (p: typeof m.player1) => ({ id: p!.id, name: p!.name, short: p!.short_name })
-      const { card } = drawCard(model, [side(m.player1), side(m.player2)], new Map(), {}, 2500)
+      const { card } = drawCard(model, [side(m.player1), side(m.player2)], new Map(), {}, null, 2500)
       for (const c of card) {
         const right = lands(c.id, finalOf(m)!)
         if (right === null) continue

@@ -12,8 +12,8 @@ export interface Side {
   country?: string
 }
 
-/** One player's usual figures, and what a simulation or a box score gives. */
-export interface PlayerMeans { id: number; name: string; side: 0 | 1; min: number; pts: number; reb: number; ast: number; th: number }
+/** One player's usual figures, and what a simulation or a box score gives. `own` is our average, when a bookmaker's lines moved the figures. */
+export interface PlayerMeans { id: number; name: string; side: 0 | 1; min: number; pts: number; reb: number; ast: number; th: number; own?: Record<PlayerStat, number> }
 export type PlayerStat = 'pts' | 'reb' | 'ast' | 'th'
 
 /** What the simulation needs to play the game again, so that any set of picks can be priced together in the browser. */

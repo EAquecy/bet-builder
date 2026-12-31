@@ -70,9 +70,11 @@ interface Bet { id: string; event: string; option: string; label: string; group:
 interface Priced extends Bet { p: number; raw: number; usual: number }
 
 export const STAT_WORDS: Record<PlayerStat, [event: string, one: string, many: string]> = {
-  pts: ['Player Points', 'point', 'points'], reb: ['Player Rebounds', 'rebound', 'rebounds'], ast: ['Player Assists', 'assist', 'assists'], th: ['Player 3-Pointers Made', '3-pointer', '3-pointers'],
+  pts: ['Player points (incl. overtime)', 'point', 'points'], reb: ['Player rebounds (incl. overtime)', 'rebound', 'rebounds'], ast: ['Player assists (incl. Overtime)', 'assist', 'assists'], th: ['Player 3-point field goals (incl. overtime)', '3-pointer', '3-pointers'],
 }
 const signed = (x: number) => (x > 0 ? `+${x}` : `−${Math.abs(x)}`)
+/** As SportyBet writes it, such as "Home (-5.5)". */
+const spread = (side: 0 | 1, x: number) => `${side ? 'Away' : 'Home'} (${x > 0 ? '+' : ''}${x})`
 const lines = (from: number, to: number, step = 1) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step)
 const near = (x: number) => Math.floor(x) + 0.5
 const ou = (id: string, group: string, event: string, at: number, name: (side: 'Over' | 'Under', at: number) => string, why?: string): Bet[] =>
@@ -87,18 +89,18 @@ function nbaBets(model: Extract<GameModel, { sport: 'nba' }>, sides: readonly [S
   const both = [0, 1] as const
   return [
     ...both.map((i) => ({ id: `win:${i}`, group: 'win', event: 'Winner (incl. overtime)', option: i ? 'Away' : 'Home', label: `${sides[i].short} win` })),
-    ...both.flatMap((i) => lines(-24.5, 24.5).filter((x) => Math.abs(x) > 1).map((x) => ({ id: `hcp:${i}:${x}`, group: 'hcp', event: 'Handicap (incl. overtime)', option: signed(x), label: `${sides[i].short} ${signed(x)}` }))),
+    ...both.flatMap((i) => lines(-24.5, 24.5).filter((x) => Math.abs(x) > 1).map((x) => ({ id: `hcp:${i}:${x}`, group: 'hcp', event: 'Handicap (incl. overtime)', option: spread(i, x), label: `${sides[i].short} ${signed(x)}` }))),
     ...lines(total - 16, total + 16).flatMap((x) => ou('total:', 'total', 'Over/Under (incl. overtime)', x, (s, at) => `${s} ${at} points`)),
     ...both.flatMap((i) => lines(near(model.points[i]) - 12, near(model.points[i]) + 12).flatMap((x) => ou(`team:${i}:`, `team${i}`, `${i ? 'Away' : 'Home'} Team Over/Under (incl. overtime)`, x, (s, at) => `${sides[i].short} ${s.toLowerCase()} ${at} points`))),
     ...lines(near((h + a) / 2) - 10, near((h + a) / 2) + 10).flatMap((x) => ou('half:', 'half', '1st Half - Over/Under', x, (s, at) => `1st half ${s.toLowerCase()} ${at} points`)),
-    ...both.flatMap((i) => lines(-12.5, 12.5).filter((x) => Math.abs(x) >= 0.5).map((x) => ({ id: `halfhcp:${i}:${x}`, group: 'halfhcp', event: '1st Half - Handicap', option: signed(x), label: `${sides[i].short} ${signed(x)} in the 1st half` }))),
-    ...lines(near((h + a) / 4) - 8, near((h + a) / 4) + 8).flatMap((x) => ou('quarter:', 'quarter', '1st Quarter - Over/Under', x, (s, at) => `1st quarter ${s.toLowerCase()} ${at} points`)),
-    ...both.flatMap((i) => lines(-6.5, 6.5).map((x) => ({ id: `quarterhcp:${i}:${x}`, group: 'quarterhcp', event: '1st Quarter - Handicap', option: signed(x), label: `${sides[i].short} ${signed(x)} in the 1st quarter` }))),
+    ...both.flatMap((i) => lines(-12.5, 12.5).filter((x) => Math.abs(x) >= 0.5).map((x) => ({ id: `halfhcp:${i}:${x}`, group: 'halfhcp', event: '1st Half - Asian Handicap', option: spread(i, x), label: `${sides[i].short} ${signed(x)} in the 1st half` }))),
+    ...lines(near((h + a) / 4) - 8, near((h + a) / 4) + 8).flatMap((x) => ou('quarter:', 'quarter', '1st quarter - Over/Under', x, (s, at) => `1st quarter ${s.toLowerCase()} ${at} points`)),
+    ...both.flatMap((i) => lines(-6.5, 6.5).map((x) => ({ id: `quarterhcp:${i}:${x}`, group: 'quarterhcp', event: '1st quarter - handicap', option: spread(i, x), label: `${sides[i].short} ${signed(x)} in the 1st quarter` }))),
     ...model.players.flatMap((p) => (Object.keys(FLOOR) as PlayerStat[]).filter((k) => p[k] >= FLOOR[k]).flatMap((k) => {
       const [event, , many] = STAT_WORDS[k]
-      const why = `${p.name} averages ${p[k].toFixed(1)} ${many} in ${p.min.toFixed(0)} minutes, recent games counting most.`
+      const why = `${p.name} averages ${(p.own ?? p)[k].toFixed(1)} ${many} in ${p.min.toFixed(0)} minutes, recent games counting most.${p.own ? ' What SportyBet expects tonight counts more in our chance.' : ''}`
       // Player lines are only sold as overs in most builders.
-      return lines(Math.max(0.5, near(p[k] * 0.45)), near(p[k])).map((x): Bet => ({ id: `player:${p.id}:${k}:o${x}`, group: `${k}:${p.id}`, event, option: `Over ${x}`, label: `${p.name} ${Math.ceil(x)}+ ${Math.ceil(x) === 1 ? STAT_WORDS[k][1] : many}`, why }))
+      return lines(Math.max(0.5, near(p[k] * 0.45)), near(Math.max(p[k], p.own?.[k] ?? 0))).map((x): Bet => ({ id: `player:${p.id}:${k}:o${x}`, group: `${k}:${p.id}`, event, option: `${p.name} ${Math.ceil(x)}+`, label: `${p.name} ${Math.ceil(x)}+ ${Math.ceil(x) === 1 ? STAT_WORDS[k][1] : many}`, why }))
     })),
   ]
 }
@@ -154,11 +156,12 @@ const TOP = 0.95
 
 export interface Drawn { card: SportPick[]; more: SportPick[] }
 
-/** Works out every bet for a game and picks the card. */
-export function drawCard(model: GameModel, sides: readonly [Side, Side], prices: ReadonlyMap<string, number>, lessons: Lessons, count = PLAYS): Drawn {
+/** Works out every bet for a game and picks the card. With `offered`, only bets on that list are used, unless it has nothing on the winner or is too short for a card. */
+export function drawCard(model: GameModel, sides: readonly [Side, Side], prices: ReadonlyMap<string, number>, lessons: Lessons, offered: ReadonlySet<string> | null = null, count = PLAYS): Drawn {
   const games = play(model, count)
   const usual = usualGames(model)
-  const all = (model.sport === 'nba' ? nbaBets(model, sides) : tennisBets(model, sides)).map((b): Priced => {
+  const every = model.sport === 'nba' ? nbaBets(model, sides) : tennisBets(model, sides)
+  const all = every.filter((b) => !offered || offered.has(b.id)).map((b): Priced => {
     const raw = share(b.id, games)
     return { ...b, raw, p: raw > 0 && raw < 1 ? adjust(raw, kindOf(b), lessons) : raw, usual: b.id.startsWith('player') ? 0.5 : share(b.id, usual) }
   })
@@ -197,6 +200,7 @@ export function drawCard(model: GameModel, sides: readonly [Side, Side], prices:
   for (const { b } of rest) put(b)
   // Short of twelve, a second line of a kind already there fills up, far enough from the first to say something else.
   for (const g of groups.keys()) for (const t of [0.9, 0.62]) if (card.length < CARD && !g.startsWith('win')) put(nearest(g, t, (x) => x.p >= 0.55 && !card.some((c) => c.group === g && (Math.abs(c.p - x.p) < 0.12))))
+  if (offered && (card.length < CARD || card[0]!.group !== 'win')) return drawCard(model, sides, prices, lessons, null, count)
   const out = ({ id, event, option, label, p, raw, why }: Priced): SportPick => ({
     id, event, option, label, p: Math.round(p * 1e4) / 1e4, ...(Math.abs(p - raw) > 5e-5 && { raw: Math.round(raw * 1e4) / 1e4 }), ...(prices.has(id) && { odds: prices.get(id)! }), ...(why && { why }),
   })
