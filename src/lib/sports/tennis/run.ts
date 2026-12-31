@@ -61,11 +61,12 @@ export async function tennisResults(now: Date, open: ReadonlySet<number>): Promi
 
 const side = (p: RawPlayer): Side => ({ id: p.id, name: p.name, short: p.short_name, rank: p.current_ranking?.position ?? null, country: p.country_code })
 
-interface RawMeetings { player1: { id: number }; h2h: { player1_wins: number; player2_wins: number } }
+interface RawMeetings { player1: { id: number }; h2h: { player1_wins: number; player2_wins: number } | null }
 
-/** Earlier meetings won by each. */
+/** Earlier meetings won by each. The answer has none when the two never met. */
 async function meetings(m: RawMatch): Promise<Pair> {
   const { player1, h2h } = await feed<RawMeetings>('tennis', `/matches/${m.id}/h2h/`)
+  if (!h2h) return [0, 0]
   return player1.id === m.player1!.id ? [h2h.player1_wins, h2h.player2_wins] : [h2h.player2_wins, h2h.player1_wins]
 }
 
