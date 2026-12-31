@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
-import { kickoffTime, shiftDate, slateTitle } from '@/lib/data/dates'
+import { kickoffTime, slateTitle } from '@/lib/data/dates'
 import { LEAGUES } from '@/lib/data/types'
 import { meaning } from '@/lib/model/meaning'
 import type { CardPick } from '@/lib/model/analyse'
@@ -24,29 +24,25 @@ export function ReadyBuilders({ saved }: { saved: SavedCard[] }) {
 
 function Builders({ saved }: { saved: SavedCard[] }) {
   const { timezone, league } = useApp()
-  const [when, setWhen] = useState<'today' | 'tomorrow'>('today')
-  const tomorrow = when === 'tomorrow'
   const [color, setColor] = useState<Choice['value']>('green')
   const choice = COLORS.find((c) => c.value === color)!
-  const { today, rows, data, error, retry } = useSlate(saved, tomorrow)
+  const { today, rows, data, error, retry } = useSlate(saved)
   usePlaying(rows)
   // Only leagues with a match that day get a heading.
   const groups = LEAGUES.filter(({ id }) => league === 'all' || league === id).map(({ id, name }) => ({ id, name, rows: rows.filter((r) => r.match.league === id) })).filter((g) => g.rows.length)
   return (
     <>
-      <h1 className="text-3xl font-extrabold">Bet Builder — {slateTitle(shiftDate(today, tomorrow ? 1 : 0))}</h1>
+      <h1 className="text-3xl font-extrabold">Bet Builder — {slateTitle(today)}</h1>
       <p className="mt-1 mb-4 max-w-prose text-sm text-mute">One slip per league and color, with the single likeliest pick of that color from each game’s card. A slip stays here until all the league’s games have been played. A game’s pick can change when its real lineups come out, but not after it kicks off. Untick any you don’t want: the more you keep, the less likely they are to all land. Odds with ~ are our estimates, not SportyBet’s prices.</p>
-      <div className="mb-5"><Segmented label="Day" value={when} onChange={setWhen} options={[{ value: 'today', label: 'Today' }, { value: 'tomorrow', label: 'Tomorrow' }]} /></div>
       <div className="mb-5">
         <Segmented label="Color" value={color} onChange={setColor} options={COLORS.map((c) => ({ value: c.value, label: <><span className={cx('size-3 shrink-0 rounded-[3px] ring-1 ring-white/60', bandFill[c.value])} aria-hidden />{c.name}</> }))} />
         <p className="mt-1.5 text-sm text-mute">Picks with a chance of {choice.range}. Player picks are left out, because they only count if the player starts.</p>
       </div>
-      {tomorrow && rows.length > 0 && <div className="mb-5"><Notice tone="warn" title="Early picks">Tomorrow’s injuries, lineups and odds are not final, so these picks can change in the morning.</Notice></div>}
       {data?.mode === 'sample' && <div className="mb-5"><Notice tone="warn" title="Sample data">These matches and prices are invented. Do not use them to bet.</Notice></div>}
       {error ? (
         <Notice tone="neg" title="The matches could not be loaded"><p>{error}</p><Button className="mt-3" onClick={retry}>Try again</Button></Notice>
-      ) : !data ? <Skeleton /> : groups.length ? groups.map((g) => <League key={`${g.id}${when}${color}`} choice={choice} slipId={`slip:${g.id}:${shiftDate(today, tomorrow ? 1 : 0)}:${color}`} name={g.name} rows={g.rows} tz={timezone} />) : (
-        <p className="rounded-2xl border border-line bg-surface px-5 py-14 text-center font-medium">{league === 'all' ? `No matches ${when} in the leagues we cover` : `No matches ${when} in this league`}</p>
+      ) : !data ? <Skeleton /> : groups.length ? groups.map((g) => <League key={`${g.id}${color}`} choice={choice} slipId={`slip:${g.id}:${today}:${color}`} name={g.name} rows={g.rows} tz={timezone} />) : (
+        <p className="rounded-2xl border border-line bg-surface px-5 py-14 text-center font-medium">{league === 'all' ? 'No matches today in the leagues we cover' : 'No matches today in this league'}</p>
       )}
     </>
   )

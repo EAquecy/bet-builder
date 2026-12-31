@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { currentDay, dayOf, sportOf } from '@/lib/sports/config'
 import { combosFor } from '@/lib/sports/combos'
-import { colorSlips, reviewSlate, settle, sportReports, stateOf, withGames } from '@/lib/sports/history'
+import { colorSlips, reviewSlate, settle, slipDay, sportReports, stateOf, withGames } from '@/lib/sports/history'
 import { CARD, drawCard, lands, mark } from '@/lib/sports/markets'
 import { meaningOf } from '@/lib/sports/meaning'
 import { together, totalOf } from '@/lib/sports/price'
@@ -56,6 +56,21 @@ describe('days', () => {
     const g = make(1, NBA, '2026-12-31T20:00:00Z')
     const at = (t: string, live = false) => stateOf('nba', g, Date.parse(t), null, false, live)
     expect([at('2026-12-31T19:00:00Z'), at('2026-12-31T21:00:00Z'), at('2027-01-01T01:00:00Z'), at('2027-01-01T01:00:00Z', true)]).toEqual(['before', 'live', 'waiting', 'live'])
+  })
+})
+
+describe('the day on the Bet Builder', () => {
+  const day = (date: string, start: string) => ({ date, games: [make(1, NBA, start)], results: null })
+  const days = [day('2026-12-30', '2026-12-31T03:00:00Z'), day('2026-12-31', '2027-01-01T01:00:00Z')]
+  const at = (t: string, own: string, saved = days) => slipDay('nba', saved, Date.parse(t), own)
+  it('keeps an NBA night past midnight until its last game is over, then shows the new day', () => {
+    expect(at('2026-12-31T00:30:00Z', '2026-12-31')).toBe('2026-12-30')
+    expect(at('2026-12-31T06:00:00Z', '2026-12-31')).toBe('2026-12-30')
+    expect(at('2026-12-31T06:30:00Z', '2026-12-31')).toBe('2026-12-31')
+    expect(at('2026-12-31T00:30:00Z', '2026-12-31', days.slice(1))).toBe('2026-12-31')
+  })
+  it('never shows the next day', () => {
+    expect(slipDay('tennis', [{ date: '2027-01-01', games: [make(1, TENNIS, '2027-01-01T09:00:00Z')], results: null }], Date.parse('2026-12-31T12:00:00Z'), '2026-12-31')).toBe('2026-12-31')
   })
 })
 

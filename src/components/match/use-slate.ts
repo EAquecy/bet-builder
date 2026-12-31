@@ -33,13 +33,13 @@ export function usePlaying(rows: readonly SlateRow[]) {
   }, [leagues, setPlaying])
 }
 
-/** Today's matches with their picks, or tomorrow's. The status is checked again every minute, so a match that kicks off stops being offered. */
-export function useSlate(saved: readonly SavedCard[], tomorrow = false) {
+/** Today's matches with their picks. The status is checked again every minute, so a match that kicks off stops being offered. */
+export function useSlate(saved: readonly SavedCard[]) {
   const { timezone } = useApp()
   const now = useNow()
   const today = siteDay(timezone, new Date(now))
   // The date is part of the URL only so that a new day triggers a new request. The server ignores it.
-  const { data, error, retry } = useJson<SlateResponse>(`/api/slate?tz=${encodeURIComponent(timezone)}&day=${today}${tomorrow ? '&tomorrow=1' : ''}`)
+  const { data, error, retry } = useJson<SlateResponse>(`/api/slate?tz=${encodeURIComponent(timezone)}&day=${today}`)
   const matches = useLineups(data?.matches ?? NONE, now)
   const loaded = useMemo(() => matches.map((match): SlateRow => {
     const analysis = analyse(match)

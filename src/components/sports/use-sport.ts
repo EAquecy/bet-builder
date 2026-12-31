@@ -25,13 +25,13 @@ export function useSportLive(sport: OtherSport, games: readonly Pick<SavedGame, 
   return useMemo(() => (watching ? scores : {}), [watching, scores])
 }
 
-/** The games of the day the sport is on now, or of the next one. */
-export function useSportDay(sport: OtherSport, days: readonly OpenDay[], tomorrow = false, ahead = false) {
+/** The games of the day the sport is on now, or of the day `on`. `ahead` allows the next day while testing. */
+export function useSportDay(sport: OtherSport, days: readonly OpenDay[], { ahead = false, on }: { ahead?: boolean; on?: string } = {}) {
   const now = useNow()
   const today = currentDay(sport, new Date(now))
   const early = TESTING && ahead && !days.some((d) => d.date === today && d.games.length)
   const next = nextDay(sport, new Date(now))
-  const date = tomorrow || (early && days.some((d) => d.date === next)) ? next : today
+  const date = on ?? (early && days.some((d) => d.date === next) ? next : today)
   const day = days.find((d) => d.date === date)
   const scores = useSportLive(sport, useMemo(() => day?.games ?? [], [day]), now)
   const rows = useMemo(() => (day?.games ?? []).map((game): SportRow => {

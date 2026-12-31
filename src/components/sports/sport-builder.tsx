@@ -4,8 +4,8 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { dateIn, kickoffTime, slateTitle } from '@/lib/data/dates'
 import { slipTotal } from '@/lib/model/ready'
-import { currentDay, dayWord, nextDay, WORDS, type OtherSport } from '@/lib/sports/config'
-import { slipPick } from '@/lib/sports/history'
+import { dayWord, WORDS, type OtherSport } from '@/lib/sports/config'
+import { slipDay, slipPick } from '@/lib/sports/history'
 import { meaningOf } from '@/lib/sports/meaning'
 import type { OpenDay } from '@/lib/sports/pages'
 import { priceOf } from '@/lib/sports/price'
@@ -15,7 +15,7 @@ import { useApp } from '../app-state'
 import { Skeleton } from '../match/match-center'
 import { Odds, box } from '../odds'
 import { Code, COLORS, CopyButton, chance, SPORTYBET, toggled, type Choice } from '../slip-parts'
-import { Button, Chance, Notice, Segmented, bandFill, cx } from '../ui'
+import { Button, Chance, Segmented, bandFill, cx } from '../ui'
 import { StateBadge, vs } from './parts'
 import { useNow } from '../use-now'
 import { useSportDay, type SportRow } from './use-sport'
@@ -33,30 +33,20 @@ function Builders({ sport, days }: { sport: OtherSport; days: OpenDay[] }) {
   const choice = COLORS.find((c) => c.value === color)!
   const now = new Date(useNow())
   const own = dateIn(timezone, now)
-  const word = (day: string) => dayWord(sport, day, own)
-  const [picked, setWhen] = useState<'today' | 'tomorrow' | null>(null)
-  const [current, next] = [currentDay(sport, now), nextDay(sport, now)]
-  const playsOn = (day: string) => days.some((d) => d.date === day && d.games.length > 0)
-  // The reader's own day comes first. In the early hours that is already the NBA's next night. A day without games gives way to the next one.
-  const when = picked ?? (playsOn(next) && (next === own || !playsOn(current)) ? 'tomorrow' : 'today')
-  const { date, rows } = useSportDay(sport, days, when === 'tomorrow')
+  const { date, rows, later } = useSportDay(sport, days, { on: slipDay(sport, days, now.getTime(), own) })
   const groups = [...Map.groupBy(rows, (r) => r.game.group)]
   const shown = groups.filter(([g]) => group === 'all' || g === group || !groups.some(([x]) => x === group))
   return (
     <>
       <h1 className="text-3xl font-extrabold">Bet Builder — {slateTitle(date)}</h1>
       <p className="mt-1 mb-4 max-w-prose text-sm text-mute">One slip per color{sport === 'tennis' && ' and tournament'}, with the single likeliest pick of that color from each {words.game}’s card. A slip stays here until all its {words.games} have been played. Untick any you don’t want: the more you keep, the less likely they are to all land. Odds with ~ are our estimates, not SportyBet’s prices.</p>
-      <div className="mb-5 flex flex-wrap gap-3">
-        <Segmented label="Day" value={when} onChange={setWhen} options={[{ value: 'today', label: word(current) }, { value: 'tomorrow', label: word(next) }]} />
-        {groups.length > 1 && <select aria-label="Tournament" className="field w-52" value={group} onChange={(e) => setGroup(e.target.value)}><option value="all">All tournaments</option>{groups.map(([g]) => <option key={g}>{g}</option>)}</select>}
-      </div>
+      {groups.length > 1 && <div className="mb-5"><select aria-label="Tournament" className="field w-52" value={group} onChange={(e) => setGroup(e.target.value)}><option value="all">All tournaments</option>{groups.map(([g]) => <option key={g}>{g}</option>)}</select></div>}
       <div className="mb-5">
         <Segmented label="Color" value={color} onChange={setColor} options={COLORS.map((c) => ({ value: c.value, label: <><span className={cx('size-3 shrink-0 rounded-[3px] ring-1 ring-white/60', bandFill[c.value])} aria-hidden />{c.name}</> }))} />
         <p className="mt-1.5 text-sm text-mute">Picks with a chance of {choice.range}.{sport === 'nba' && ' Player picks are left out, because they only count if the player plays.'}</p>
       </div>
-      {when === 'tomorrow' && rows.length > 0 && <div className="mb-5"><Notice tone="warn" title="Early picks">{sport === 'nba' ? 'Injury news and odds are not final, so these picks can change on the day.' : 'The odds are not final, so these picks can change on the day.'}</Notice></div>}
       {shown.length ? shown.map(([name, own]) => <Group key={`${name}${date}${color}`} sport={sport} choice={choice} slipId={`slip:${sport}:${name}:${date}:${color}`} name={name} rows={own} tz={timezone} />)
-        : <p className="rounded-2xl border border-line bg-surface px-5 py-14 text-center font-medium">{sport === 'nba' ? 'No NBA games' : 'No ATP or WTA matches'} {word(date).toLowerCase()}{when === 'today' && playsOn(next) && <span className="mt-4 block"><Button onClick={() => setWhen('tomorrow')}>See {slateTitle(next)}</Button></span>}</p>}
+        : <p className="rounded-2xl border border-line bg-surface px-5 py-14 text-center font-medium">{sport === 'nba' ? 'No NBA games' : 'No ATP or WTA matches'} {dayWord(sport, date, own).toLowerCase()}{later && <span className="mt-1 block text-sm font-normal text-mute">Next {words.games}: {slateTitle(later.date)}</span>}</p>}
     </>
   )
 }
