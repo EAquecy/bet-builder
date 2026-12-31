@@ -21,6 +21,11 @@ describe('what SportyBet offers', () => {
     expect(a.card).toHaveLength(12)
     expect(a.card.filter((c) => without.includes(c.id) || c.id.startsWith('player:'))).toEqual([])
   })
+  it('keeps the usual picks when nothing on the winner is offered', () => {
+    const a = analyse(withOffer(match, day({ picks: ['goals:o4.5', 'goals:u4.5'] })))
+    expect(a.card).toHaveLength(12)
+    expect(a.card[0]!.id).toMatch(/^result:/)
+  })
   it('never suggests goalkeeper saves', () => {
     const saves = { home: 3, away: 3, spread: 1.5, average: { home: 3, away: 3 } }
     const { legs, card } = analyse({ ...match, stats: { ...match.stats, saves } })

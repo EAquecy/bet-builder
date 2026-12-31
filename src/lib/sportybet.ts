@@ -24,6 +24,7 @@ const CLUBS: Record<string, string> = {
   Coventry: 'Coventry City', Ipswich: 'Ipswich Town', 'Man United': 'Man Utd', 'Nottingham Forest': 'Nottingham', Sunderland: 'Sunderland AFC',
   Dundee: 'Dundee FC', Falkirk: 'Falkirk FC', Hearts: 'Heart of Midlothian FC', Hibernian: 'Hibernian FC', Kilmarnock: 'Kilmarnock FC', Motherwell: 'Motherwell FC',
   'St Johnstone': 'St. Johnstone FC', 'St Mirren': 'St Mirren FC', Alverca: 'FC Alverca SAD', Estoril: 'Estoril Praia',
+  'Airbus UK': 'Airbus UK Broughton', 'Barry Town': 'Barry Town United FC', 'Cardiff Met': 'Cardiff Metropolitan University FC', 'Connah’s Quay': 'Connah\'s Quay Nomads FC', Holywell: 'Holywell Town', 'The New Saints': 'The New Saints FC', Trefelin: 'Trefelin BGC',
 }
 
 /** What it takes to pass each line, in cards. */

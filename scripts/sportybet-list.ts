@@ -63,6 +63,15 @@ function twoWay(markets: Markets, name: string, value: (h: number, a: number) =>
     return under && over.available && under.available ? [[(h, a) => value(h, a) > Number(line), devigPower([over.odds, under.odds]).p[0]!]] : []
   })
 }
+/** Half-goal handicaps, which say who is stronger when a one-sided match has no bet on the winner. */
+function handicaps(markets: Markets): Target[] {
+  const at = markets.get('Asian Handicap')
+  return [...(at ?? [])].flatMap(([option, home]): Target[] => {
+    const by = /^Home \(([+-]\d+\.5)\)$/.exec(option)?.[1]
+    const away = by && at!.get(`Away (${by.startsWith('-') ? '+' : '-'}${by.slice(1)})`)
+    return away && home.available && away.available ? [[(h, a) => h - a + Number(by) > 0, devigPower([home.odds, away.odds]).p[0]!]] : []
+  })
+}
 function several(markets: Markets, name: string, options: [string, Event][]): Target[] {
   const quotes = options.map(([o]) => markets.get(name)?.get(o))
   if (!quotes.every((q) => q?.available)) return []
@@ -106,7 +115,7 @@ for (const m of lists.flatMap((l) => l.matches)) {
   if (!match) { console.warn('Not found among that day’s matches:', m.match); continue }
   const markets = index(m)
   const goals = fit([
-    ...several(markets, '1X2', SIDES), ...twoWay(markets, 'Over/Under', both), ...twoWay(markets, `${listedClub(match.home.short)} Over/Under`, (h) => h), ...twoWay(markets, `${listedClub(match.away.short)} Over/Under`, (_, a) => a),
+    ...several(markets, '1X2', SIDES), ...(markets.has('1X2') ? [] : handicaps(markets)), ...twoWay(markets, 'Over/Under', both), ...twoWay(markets, `${listedClub(match.home.short)} Over/Under`, (h) => h), ...twoWay(markets, `${listedClub(match.away.short)} Over/Under`, (_, a) => a),
     ...several(markets, 'GG/NG', [['Yes', (h, a) => h > 0 && a > 0], ['No', (h, a) => h === 0 || a === 0]]),
   ], scoreGrid, [1.4, 1.2])
   const report = [`goals ${goals.home.toFixed(2)} ${goals.away.toFixed(2)} (off by ${goals.error.toFixed(2)})`]
