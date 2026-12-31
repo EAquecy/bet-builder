@@ -3,16 +3,17 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { kickoffTime, slateTitle } from '@/lib/data/dates'
+import { slipPicks } from '@/lib/bands'
 import { LEAGUES } from '@/lib/data/types'
 import { meaning } from '@/lib/model/meaning'
 import type { CardPick } from '@/lib/model/analyse'
-import { priceCard, type Price, type Total } from '@/lib/model/price-card'
-import { singlePick, slipStays, slipTotal, type SinglePick } from '@/lib/model/ready'
+import { priceCard, type CardPrices, type Price } from '@/lib/model/price-card'
+import { singles, slipStays, slipTotal, type SinglePick } from '@/lib/model/ready'
 import { repositories, type SlipMarks } from '@/lib/storage'
 import { useApp } from '../app-state'
-import { Badge, Button, Chance, Notice, Segmented, bandFill, cx } from '../ui'
+import { Badge, Button, Chance, Notice, cx } from '../ui'
 import { Odds, box } from '../odds'
-import { Code, COLORS, CopyButton, chance, SPORTYBET, toggled, type Choice } from '../slip-parts'
+import { Code, ColorChoice, COLORS, CopyButton, chance, SEVERAL, SPORTYBET, toggled, Without, type Choice } from '../slip-parts'
 import { Skeleton } from './match-center'
 import { StandingLine } from './standing'
 import { usePlaying, useSlate, type SavedCard, type SlateRow } from './use-slate'
@@ -33,10 +34,10 @@ function Builders({ saved }: { saved: SavedCard[] }) {
   return (
     <>
       <h1 className="text-3xl font-extrabold">Bet Builder — {slateTitle(today)}</h1>
-      <p className="mt-1 mb-4 max-w-prose text-sm text-mute">One slip per league and color, with the single likeliest pick of that color from each game’s card. A slip stays here until all the league’s games have been played. A game’s pick can change when its real lineups come out, but not after it kicks off. Untick any you don’t want: the more you keep, the less likely they are to all land. Odds with ~ are our estimates, not SportyBet’s prices.</p>
+      <p className="mt-1 mb-4 max-w-prose text-sm text-mute">One slip per league and color, with the single likeliest pick of that color from each game’s card. Mix takes the strongest picks of every game. A slip stays here until all the league’s games have been played. A game’s pick can change when its real lineups come out, but not after it kicks off. Untick any you don’t want: the more you keep, the less likely they are to all land. Odds with ~ are our estimates, not SportyBet’s prices.</p>
       <div className="mb-5">
-        <Segmented label="Color" value={color} onChange={setColor} options={COLORS.map((c) => ({ value: c.value, label: <><span className={cx('size-3 shrink-0 rounded-[3px] ring-1 ring-white/60', bandFill[c.value])} aria-hidden />{c.name}</> }))} />
-        <p className="mt-1.5 text-sm text-mute">Picks with a chance of {choice.range}. Player picks are left out, because they only count if the player starts.</p>
+        <ColorChoice value={color} onChange={setColor} />
+        <p className="mt-1.5 max-w-prose text-sm text-mute">{choice.note} Player picks are left out, because they only count if the player starts.</p>
       </div>
       {data?.mode === 'sample' && <div className="mb-5"><Notice tone="warn" title="Sample data">These matches and prices are invented. Do not use them to bet.</Notice></div>}
       {error ? (
@@ -56,20 +57,20 @@ function League({ choice, slipId, name, rows, tz }: { choice: Choice; slipId: st
   const show = slipStays(onSlip.map((r) => r.match.status))
   const games = useMemo(() => onSlip.flatMap((row): Game[] => {
     const { match, analysis, saved } = row
-    const best = (card: readonly CardPick[]) => singlePick(card, match.home.short, match.away.short, choice.value)
+    const best = (card: readonly CardPick[]) => slipPicks(singles(card, match.home.short, match.away.short), choice.value)
     // The card follows the real lineups and is fixed at the game's own kickoff, so the slip is too.
-    const pick = best(analysis.card)
-    if (!pick) return []
-    const isNew = saved?.first !== undefined && best(saved.first.card)?.id !== pick.id
-    const { prices, total } = priceCard(analysis, [pick])
-    return [{ row, pick, price: prices[0]!, total: total([pick.id]), key: `${match.id}|${pick.id}`, isNew }]
+    const picks = best(analysis.card)
+    if (!picks.length) return []
+    const before = saved?.first && best(saved.first.card).map((x) => x.id)
+    const { prices, total } = priceCard(analysis, picks)
+    return picks.map((pick, i) => ({ row, pick, price: prices[i]!, total, key: `${match.id}|${pick.id}`, isNew: before !== undefined && !before.includes(pick.id) }))
   }), [onSlip, choice])
   const without = onSlip.filter((r) => !games.some((g) => g.row === r))
   return (
     <section className="mb-8">
       <h2 className="mb-3 text-2xl font-bold">{name}</h2>
       {show ? games.length > 0 && <Slip key={slipId} id={slipId} title={`${name} bet slip, ${choice.name.toLowerCase()}`} games={games} tz={tz} /> : <p className="text-sm text-mute">All games have been played. Their picks are in <Link href="/history" className="font-semibold text-ink underline">Prediction History</Link>.</p>}
-      {show && without.length > 0 && <p className={cx('max-w-2xl text-sm text-mute', games.length > 0 && 'mt-3')}>{games.length ? `No ${choice.name.toLowerCase()} pick in: ${without.map(vs).join(', ')}.` : `No game here has ${choice.value === 'amber' ? 'an' : 'a'} ${choice.name.toLowerCase()} pick.`}</p>}
+      {show && <Without choice={choice} games={without.map(vs)} some={games.length > 0} word="game" />}
       {show && before.length > 0 && <p className="mt-3 text-sm text-mute">Kicked off before this slip was made: {before.map(vs).join(', ')}.</p>}
     </section>
   )
@@ -80,7 +81,7 @@ const FIRST_SLIPS = Date.parse('2026-12-26T13:03:00Z')
 
 const pickLine = (row: SlateRow, x: SinglePick) => `${vs(row)}\n${x.label}: ${x.path.join(' › ')}`
 
-interface Game { row: SlateRow; pick: SinglePick; price: Price; total: Total | null; key: string; isNew: boolean }
+interface Game { row: SlateRow; pick: SinglePick; price: Price; total: CardPrices['total']; key: string; isNew: boolean }
 
 /** One long slip for a league. It stays whole until every game has been played. */
 function Slip({ id, title, games, tz }: { id: string; title: string; games: Game[]; tz: string }) {
@@ -98,11 +99,13 @@ function Slip({ id, title, games, tz }: { id: string; title: string; games: Game
     repositories.slips.save(id, next).catch(console.error)
   }
   const kept = games.filter((g) => !off.includes(g.key))
-  const totals = kept.map((g) => g.total)
+  // Picks from one game move together, so each game's are priced as a set.
+  const totals = [...Map.groupBy(kept, (g) => g.row.match.id).values()].map((own) => own[0]!.total(own.map((g) => g.pick.id)))
   const total = totals.includes(null) ? null : slipTotal(totals.flatMap((t) => t ?? []))
   // A game that has kicked off can no longer be added, so the step list only keeps those already ticked.
   const steps = kept.filter((g) => g.row.match.status === 'scheduled' || added.includes(g.key))
-  const begun = kept.length - steps.length
+  const begun = new Set(kept.filter((g) => !steps.includes(g)).map((g) => g.row.match.id)).size
+  const several = new Set(steps.map((g) => g.row.match.id)).size < steps.length
   const done = kept.filter((g) => added.includes(g.key)).length
   return (
     <article aria-labelledby={id} className="w-full max-w-2xl overflow-hidden rounded-2xl bg-surface shadow-[0_3px_0_rgb(5_34_18/0.4)]">
@@ -113,14 +116,14 @@ function Slip({ id, title, games, tz }: { id: string; title: string; games: Game
       {adding && (
         <div className="border-b border-line bg-canvas px-4 py-2.5 text-sm">
           <p className="flex items-center gap-3"><span className="min-w-0 flex-1 font-semibold" aria-live="polite">{done === steps.length ? 'All added. Now get your code in SportyBet.' : `${done} of ${steps.length} added`}</span>{done > 0 && <button type="button" onClick={() => change({ off, added: [] })} className="font-semibold text-pos hover:underline">Start again</button>}</p>
-          <p className="mt-0.5 text-mute">Open each game on SportyBet and tap the pick, not in the Bet Builder. Tick it here once you’ve added it. <a href={SPORTYBET} target="_blank" rel="noreferrer" className="font-semibold whitespace-nowrap text-pos underline">Open SportyBet</a></p>
+          <p className="mt-0.5 text-mute">Open each game on SportyBet and tap the pick{!several && ', not in the Bet Builder'}. Tick it here once you’ve added it.{several && SEVERAL} <a href={SPORTYBET} target="_blank" rel="noreferrer" className="font-semibold whitespace-nowrap text-pos underline">Open SportyBet</a></p>
           {begun > 0 && <p className="mt-0.5 text-mute">{begun} {begun === 1 ? 'game has' : 'games have'} kicked off, so {begun === 1 ? 'it is' : 'they are'} left out here.</p>}
         </div>
       )}
       <ul className="divide-y divide-line border-b border-line px-1.5">
         {adding
-          ? steps.map((g) => <StepRow key={g.key} pick={g.pick} row={g.row} tz={tz} done={added.includes(g.key)} toggle={() => change({ off, added: toggled(added, g.key) })} />)
-          : games.map((g) => <PickRow key={g.key} pick={g.pick} row={g.row} tz={tz} price={g.price} isNew={g.isNew} on={!off.includes(g.key)} toggle={() => change({ off: toggled(off, g.key), added: added.filter((y) => y !== g.key) })} />)}
+          ? steps.map((g, i) => <StepRow key={g.key} first={steps[i - 1]?.row !== g.row} pick={g.pick} row={g.row} tz={tz} done={added.includes(g.key)} toggle={() => change({ off, added: toggled(added, g.key) })} />)
+          : games.map((g, i) => <PickRow key={g.key} first={games[i - 1]?.row !== g.row} pick={g.pick} row={g.row} tz={tz} price={g.price} isNew={g.isNew} on={!off.includes(g.key)} toggle={() => change({ off: toggled(off, g.key), added: added.filter((y) => y !== g.key) })} />)}
       </ul>
       <div className="flex min-h-14 items-center gap-3 bg-canvas px-4 py-2 text-sm">
         <p aria-live="polite" className="min-w-0 flex-1">
@@ -144,14 +147,14 @@ function State({ row }: { row: SlateRow }) {
 
 const GameLine = ({ row, tz }: { row: SlateRow; tz: string }) => <>{vs(row)}, {kickoffTime(row.match.kickoff, tz)} <State row={row} /></>
 
-function PickRow({ pick: x, row, tz, price, isNew, on, toggle }: { pick: SinglePick; row: SlateRow; tz: string; price: Price; isNew: boolean; on: boolean; toggle: () => void }) {
+function PickRow({ first, pick: x, row, tz, price, isNew, on, toggle }: { first: boolean; pick: SinglePick; row: SlateRow; tz: string; price: Price; isNew: boolean; on: boolean; toggle: () => void }) {
   const means = meaning(x.id, x.label)
   return (
     <li className="py-0.5">
       <label className={cx('flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm leading-tight hover:bg-canvas', !on && 'opacity-60')}>
         <input type="checkbox" className={box} checked={on} onChange={toggle} />
         <span className="min-w-0 flex-1">
-          <span className="mb-0.5 block text-xs text-mute"><GameLine row={row} tz={tz} /></span>
+          <span className={first ? 'mb-0.5 block text-xs text-mute' : 'sr-only'}><GameLine row={row} tz={tz} /></span>
           <span className="block font-medium">{x.label}</span>
           {means && <span className="mt-0.5 block text-xs text-mute">{means}</span>}
           <StandingLine match={row.match} id={x.id} />
@@ -165,13 +168,13 @@ function PickRow({ pick: x, row, tz, price, isNew, on, toggle }: { pick: SingleP
 }
 
 /** One pick while the slip is being added in SportyBet: the market and the option to tap, in that order. */
-function StepRow({ pick: x, row, tz, done, toggle }: { pick: SinglePick; row: SlateRow; tz: string; done: boolean; toggle: () => void }) {
+function StepRow({ first, pick: x, row, tz, done, toggle }: { first: boolean; pick: SinglePick; row: SlateRow; tz: string; done: boolean; toggle: () => void }) {
   return (
     <li className="py-0.5">
       <label className={cx('flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm leading-snug hover:bg-canvas', done && 'opacity-60')}>
         <input type="checkbox" className={cx(box, 'size-5')} checked={done} onChange={toggle} aria-label={`${x.label} added`} />
         <span className={cx('min-w-0 flex-1', done && 'line-through')}>
-          <span className="block font-semibold"><GameLine row={row} tz={tz} /></span>
+          <span className={first ? 'block font-semibold' : 'sr-only'}><GameLine row={row} tz={tz} /></span>
           <span className="block text-mute">{x.path.slice(0, -1).join(' › ')}</span>
           <span className="block text-base font-semibold">{x.path.at(-1)}</span>
         </span>

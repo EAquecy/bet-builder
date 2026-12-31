@@ -11,3 +11,13 @@ export const BANDS: readonly { band: Band; name: string; from: number; range: st
 
 /** Judged on the percentage as it is shown, so the number and its color never disagree. */
 export const bandOf = (p: number): Band => BANDS.find((b) => Number((p * 100).toFixed(0)) >= b.from)?.band ?? 'red'
+
+export type SlipKind = Extract<Band, 'green' | 'light' | 'amber'> | 'mix'
+
+/** What one game adds to a slip: its likeliest pick of the color, or for the mix every deep green one. Without any, the mix takes up to three light green ones of 80% and up. */
+export function slipPicks<T extends { p: number }>(picks: readonly T[], kind: SlipKind): T[] {
+  const ofBand = (band: Band) => picks.filter((x) => bandOf(x.p) === band).toSorted((a, b) => b.p - a.p)
+  if (kind !== 'mix') return ofBand(kind).slice(0, 1)
+  const green = ofBand('green')
+  return green.length ? green : ofBand('light').filter((x) => Number((x.p * 100).toFixed(0)) >= 80).slice(0, 3)
+}
