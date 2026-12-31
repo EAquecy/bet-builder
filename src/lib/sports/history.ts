@@ -3,7 +3,7 @@ import { bandOf, type Band } from '../bands'
 import type { Mark } from '../history/types'
 import { outcome, type Outcome as SlipOutcome } from '../history/slips'
 import { record, type EventRecord, type Fault } from '../history/analytics'
-import { currentDay, dayOf, LASTS, WORDS, type OtherSport } from './config'
+import { dayOf, LASTS, WORDS, type OtherSport } from './config'
 import { mark, STAT_WORDS } from './markets'
 import type { GameResult, Outcome, PlayerStat, SavedGame, SavedSlate, SlateResults, SportCombo, SportPick } from './types'
 
@@ -59,12 +59,12 @@ export function stateOf(sport: OtherSport, g: SavedGame, now: number, result: Ga
   return live ? 'live' : now < start ? 'before' : now < start + LASTS[sport] ? 'live' : 'waiting'
 }
 
-/** The one day the Bet Builder shows: the reader's own, once the games that run past their midnight are over. */
-export function slipDay(sport: OtherSport, days: readonly { date: string; games: SavedGame[]; results: SlateResults | null }[], now: number, own: string): string {
-  const current = currentDay(sport, new Date(now))
-  const going = days.some((d) => d.date === current && d.games.some((g) => { const s = stateOf(sport, g, now, d.results?.games[g.id] ?? null, d.results?.off.includes(g.id) ?? false, false); return s === 'before' || s === 'live' }))
-  return going || own < current ? current : own
-}
+type Day = { date: string; games: SavedGame[]; results: SlateResults | null }
+const stateIn = (sport: OtherSport, d: Day, g: SavedGame, now: number, live = false) => stateOf(sport, g, now, d.results?.games[g.id] ?? null, d.results?.off.includes(g.id) ?? false, live)
+
+/** The days on screen: the reader's own, from their midnight on, after any earlier day whose games are not over yet. Never a later one. */
+export const shownDays = (sport: OtherSport, days: readonly Day[], now: number, own: string): string[] =>
+  [...days.filter((d) => d.date < own && d.games.some((g) => ['before', 'live'].includes(stateIn(sport, d, g, now)))).map((d) => d.date), own]
 
 export interface ReviewedPick extends SportPick { mark: Mark; actual: string | null }
 export interface ReviewedGame { game: SavedGame; result: GameResult | null; off: boolean; picks: ReviewedPick[]; lessons: string[] }

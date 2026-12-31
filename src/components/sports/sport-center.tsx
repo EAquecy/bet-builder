@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { BANDS } from '@/lib/bands'
-import { dateIn, slateTitle } from '@/lib/data/dates'
+import { slateTitle } from '@/lib/data/dates'
 import { TESTING, WORDS, type OtherSport } from '@/lib/sports/config'
 import type { OpenDay } from '@/lib/sports/pages'
 import { totalOf } from '@/lib/sports/price'
@@ -11,15 +11,14 @@ import { useApp } from '../app-state'
 import { Banner } from '../banner'
 import { Skeleton } from '../match/match-center'
 import { FloatingTotal, type TickedGroup } from '../match/total-circle'
-import { useNow } from '../use-now'
 import { Button, Modal, Notice, Segmented, bandChip, cx } from '../ui'
 import { GameAnalysis } from './analysis'
 import { GameCard } from './game-card'
-import { vs } from './parts'
+import { DayHeading, NoGames, vs } from './parts'
 import { RiskSections } from './risk'
 import { Scene } from './scene'
 import { SportScanner, valueOf } from './scanner'
-import { useSportDay } from './use-sport'
+import { useSportDays } from './use-sport'
 
 const NONE: string[] = []
 
@@ -58,11 +57,10 @@ function Slate({ sport, days }: { sport: OtherSport; days: OpenDay[] }) {
   const [rest, setRest] = useState<'all' | 'tired' | 'rested'>('all')
   const [ticked, setTicked] = useState<Record<string, string[]>>({})
   const [openId, setOpenId] = useState<number | null>(null)
-  const { date, day, rows: all, later } = useSportDay(sport, days, { ahead: true })
+  const { today, rows: all, later } = useSportDays(sport, days)
   // Finished games move to Prediction History, with their picks.
-  const now = useNow()
   const rows = all.filter((r) => r.state !== 'done' && r.state !== 'waiting')
-  const moved = all.length - rows.length
+  const moved = all.filter((r) => r.date === today && !rows.includes(r)).length
   const groups = [...new Set(rows.map((r) => r.game.group))]
   const valueOnly = edge === 'ev' && view !== 'risk'
   const shown = rows.filter((r) => (group === 'all' || r.game.group === group) && (!valueOnly || valueOf(r)?.good) && (rest === 'all' || (r.game.facts.nba?.backToBack.some(Boolean) ?? false) === (rest === 'tired')))
@@ -71,13 +69,14 @@ function Slate({ sport, days }: { sport: OtherSport; days: OpenDay[] }) {
     const picks = game.card.filter((c) => ticked[game.id]?.includes(c.id))
     return picks.length ? [{ key: String(game.id), title: vs(game), picks, total: picks.length === game.card.length ? game.all : totalOf(game, picks) }] : []
   })
+  const combosOf = (date: string) => days.find((d) => d.date === date)?.combos ?? []
   const noOdds = rows.length > 0 && rows.every((r) => !r.game.best)
   return (
     <>
-      <Banner title={`${words[date > dateIn(timezone, new Date(now)) ? 'tomorrow' : 'today']}’s ${sport === 'nba' ? 'Games' : 'Slate'}`} date={slateTitle(date)}>
+      <Banner title={`${words.today}’s ${sport === 'nba' ? 'Games' : 'Slate'}`} date={slateTitle(today)}>
         <Scene sport={sport} />
       </Banner>
-      {TESTING && <div className="mb-5"><Notice tone="warn" title="Still being tested">These are test picks. They can change a lot before {words.start}, so don’t rely on them yet.</Notice></div>}
+      {TESTING && rows.length > 0 && <div className="mb-5"><Notice tone="warn" title="Still being tested">These are test picks. They can change a lot before {words.start}, so don’t rely on them yet.</Notice></div>}
       {noOdds && <div className="mb-5"><Notice tone="warn" title="No bookmaker odds yet">These picks rest on our own ratings alone, so trust them less. They are worked out again once the odds are in.</Notice></div>}
       {rows.length > 0 && (
         <div className="mb-5 flex flex-wrap items-center gap-3">
@@ -94,20 +93,26 @@ function Slate({ sport, days }: { sport: OtherSport; days: OpenDay[] }) {
       )}
       {moved > 0 && <p className="mb-4 text-sm text-mute">{moved} finished {moved === 1 ? `${words.game} has` : `${words.games} have`} moved to <Link href={`/${sport}/history`} className="font-semibold text-ink underline">Prediction History</Link>.</p>}
       {shown.length > 0 && view === 'cards' && <HowTo sport={sport} />}
-      {shown.length === 0 ? (
+      {[...Map.groupBy(shown, (r) => r.date)].map(([date, own]) => (
+        <section key={date} className="mb-8">
+          {rows.some((r) => r.date !== today) && <DayHeading sport={sport} date={date} today={today} />}
+          {view === 'risk' ? <RiskSections sport={sport} games={own.filter((r) => r.state === 'before').map((r) => r.game)} combos={combosOf(date)} />
+            : view === 'cards' ? (
+              <div className="grid items-start gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,21.5rem),1fr))]">
+                {own.map((row) => <GameCard key={row.game.id} sport={sport} row={row} tz={timezone} ticked={ticked[row.game.id] ?? NONE} onTick={(ids) => setTicked((t) => ({ ...t, [row.game.id]: ids }))} onOpen={() => setOpenId(row.game.id)} />)}
+              </div>
+            ) : <SportScanner rows={own} tz={timezone} onOpen={setOpenId} />}
+        </section>
+      ))}
+      {!all.some((r) => r.date === today) ? <NoGames sport={sport} later={later} /> : shown.length === 0 && (
         <div className="rounded-2xl border border-line bg-surface px-5 py-14 text-center">
-          <p className="font-medium">{rows.length ? (valueOnly ? 'No good value here right now' : `No ${words.games} fit these filters`) : moved ? `All ${words.games} have finished` : sport === 'nba' ? 'No picks for tonight' : 'No picks for today'}</p>
+          <p className="font-medium">{!rows.length ? `All ${words.games} have finished` : valueOnly ? 'No good value here right now' : `No ${words.games} fit these filters`}</p>
           {rows.length > 0 ? <Button className="mt-4" onClick={() => { setEdge('all'); setGroup('all'); setRest('all') }}>Clear filters</Button>
-            : later && <p className="mt-1 text-sm text-mute">Next up: {later.games.length} {later.games.length === 1 ? words.game : words.games} on {slateTitle(later.date)}.</p>}
+            : later && <p className="mt-1 text-sm text-mute">Next {words.games}: {slateTitle(later.date)}</p>}
         </div>
-      ) : view === 'risk' ? <RiskSections sport={sport} games={shown.filter((r) => r.state === 'before').map((r) => r.game)} combos={day!.combos} />
-        : view === 'cards' ? (
-          <div className="grid items-start gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,21.5rem),1fr))]">
-            {shown.map((row) => <GameCard key={row.game.id} sport={sport} row={row} tz={timezone} ticked={ticked[row.game.id] ?? NONE} onTick={(ids) => setTicked((t) => ({ ...t, [row.game.id]: ids }))} onOpen={() => setOpenId(row.game.id)} />)}
-          </div>
-        ) : <SportScanner rows={shown} tz={timezone} onOpen={setOpenId} />}
+      )}
       <FloatingTotal groups={totals} onTick={(key, ids) => setTicked((t) => ({ ...t, [key]: ids }))} onClear={() => setTicked({})} />
-      {opened && <Modal side title={vs(opened.game)} onClose={() => setOpenId(null)}><GameAnalysis sport={sport} game={opened.game} combos={day!.combos} open={opened.state === 'before'} /></Modal>}
+      {opened && <Modal side title={vs(opened.game)} onClose={() => setOpenId(null)}><GameAnalysis sport={sport} game={opened.game} combos={combosOf(opened.date)} open={opened.state === 'before'} /></Modal>}
     </>
   )
 }

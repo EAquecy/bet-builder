@@ -1,13 +1,15 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { currentDay, LASTS, nextDay, TESTING, type OtherSport } from '@/lib/sports/config'
-import { stateOf, type GameState } from '@/lib/sports/history'
+import { dateIn } from '@/lib/data/dates'
+import { LASTS, type OtherSport } from '@/lib/sports/config'
+import { shownDays, stateOf, type GameState } from '@/lib/sports/history'
 import type { OpenDay, OpenGame } from '@/lib/sports/pages'
 import type { GameResult, LiveGame, LiveGames, SavedGame } from '@/lib/sports/types'
+import { useApp } from '../app-state'
 import { useNow } from '../use-now'
 
-export interface SportRow { game: OpenGame; state: GameState; live?: LiveGame; result: GameResult | null }
+export interface SportRow { date: string; game: OpenGame; state: GameState; live?: LiveGame; result: GameResult | null }
 
 /** Scores of games in play. The source allows few requests, so they can be up to 15 minutes old in the NBA and 30 in tennis. */
 export function useSportLive(sport: OtherSport, games: readonly Pick<SavedGame, 'start'>[], now: number): LiveGames {
@@ -25,18 +27,17 @@ export function useSportLive(sport: OtherSport, games: readonly Pick<SavedGame, 
   return useMemo(() => (watching ? scores : {}), [watching, scores])
 }
 
-/** The games of the day the sport is on now, or of the day `on`. `ahead` allows the next day while testing. */
-export function useSportDay(sport: OtherSport, days: readonly OpenDay[], { ahead = false, on }: { ahead?: boolean; on?: string } = {}) {
+/** Today's games by the reader's clock, and those of an earlier day that are not over yet. `later` is the next day with games. */
+export function useSportDays(sport: OtherSport, days: readonly OpenDay[]) {
+  const { timezone } = useApp()
   const now = useNow()
-  const today = currentDay(sport, new Date(now))
-  const early = TESTING && ahead && !days.some((d) => d.date === today && d.games.length)
-  const next = nextDay(sport, new Date(now))
-  const date = on ?? (early && days.some((d) => d.date === next) ? next : today)
-  const day = days.find((d) => d.date === date)
-  const scores = useSportLive(sport, useMemo(() => day?.games ?? [], [day]), now)
-  const rows = useMemo(() => (day?.games ?? []).map((game): SportRow => {
-    const [live, result] = [scores[game.id], day!.results?.games[game.id] ?? null]
-    return { game, ...(live && { live }), result, state: stateOf(sport, game, now, result, day!.results?.off.includes(game.id) ?? false, live !== undefined) }
-  }), [sport, day, scores, now])
-  return { date, day, rows, later: days.find((d) => d.date > date) }
+  const today = dateIn(timezone, new Date(now))
+  const dates = shownDays(sport, days, now, today).join(' ')
+  const shown = useMemo(() => days.filter((d) => dates.split(' ').includes(d.date)), [days, dates])
+  const scores = useSportLive(sport, useMemo(() => shown.flatMap((d) => d.games), [shown]), now)
+  const rows = useMemo(() => shown.flatMap((day) => day.games.map((game): SportRow => {
+    const [live, result] = [scores[game.id], day.results?.games[game.id] ?? null]
+    return { date: day.date, game, ...(live && { live }), result, state: stateOf(sport, game, now, result, day.results?.off.includes(game.id) ?? false, live !== undefined) }
+  })), [sport, shown, scores, now])
+  return { today, rows, later: days.find((d) => d.date > today && d.games.length > 0) }
 }

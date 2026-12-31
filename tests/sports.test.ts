@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { currentDay, dayOf, sportOf } from '@/lib/sports/config'
 import { combosFor } from '@/lib/sports/combos'
-import { colorSlips, reviewSlate, settle, slipDay, sportReports, stateOf, withGames } from '@/lib/sports/history'
+import { colorSlips, reviewSlate, settle, shownDays, sportReports, stateOf, withGames } from '@/lib/sports/history'
 import { CARD, drawCard, lands, mark } from '@/lib/sports/markets'
 import { meaningOf } from '@/lib/sports/meaning'
 import { together, totalOf } from '@/lib/sports/price'
@@ -59,18 +59,19 @@ describe('days', () => {
   })
 })
 
-describe('the day on the Bet Builder', () => {
+describe('the days on screen', () => {
   const day = (date: string, start: string) => ({ date, games: [make(1, NBA, start)], results: null })
   const days = [day('2026-12-30', '2026-12-31T03:00:00Z'), day('2026-12-31', '2027-01-01T01:00:00Z')]
-  const at = (t: string, own: string, saved = days) => slipDay('nba', saved, Date.parse(t), own)
-  it('keeps an NBA night past midnight until its last game is over, then shows the new day', () => {
-    expect(at('2026-12-31T00:30:00Z', '2026-12-31')).toBe('2026-12-30')
-    expect(at('2026-12-31T06:00:00Z', '2026-12-31')).toBe('2026-12-30')
-    expect(at('2026-12-31T06:30:00Z', '2026-12-31')).toBe('2026-12-31')
-    expect(at('2026-12-31T00:30:00Z', '2026-12-31', days.slice(1))).toBe('2026-12-31')
+  const at = (t: string, own: string, saved = days) => shownDays('nba', saved, Date.parse(t), own)
+  it('keeps an NBA night past midnight until its last game is over, beside the new day', () => {
+    expect(at('2026-12-31T00:30:00Z', '2026-12-31')).toEqual(['2026-12-30', '2026-12-31'])
+    expect(at('2026-12-31T06:00:00Z', '2026-12-31')).toEqual(['2026-12-30', '2026-12-31'])
+    expect(at('2026-12-31T06:30:00Z', '2026-12-31')).toEqual(['2026-12-31'])
+    expect(at('2026-12-31T00:30:00Z', '2026-12-31', days.slice(1))).toEqual(['2026-12-31'])
   })
-  it('never shows the next day', () => {
-    expect(slipDay('tennis', [{ date: '2027-01-01', games: [make(1, TENNIS, '2027-01-01T09:00:00Z')], results: null }], Date.parse('2026-12-31T12:00:00Z'), '2026-12-31')).toBe('2026-12-31')
+  it('never shows the next day before the reader’s own midnight', () => {
+    expect(at('2027-01-01T04:30:00Z', '2026-12-31')).toEqual(['2026-12-31'])
+    expect(shownDays('tennis', [{ date: '2027-01-01', games: [make(1, TENNIS, '2027-01-01T09:00:00Z')], results: null }], Date.parse('2026-12-31T12:00:00Z'), '2026-12-31')).toEqual(['2026-12-31'])
   })
 })
 

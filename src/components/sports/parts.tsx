@@ -2,7 +2,8 @@
 
 import { Info } from 'lucide-react'
 import { useId } from 'react'
-import type { OtherSport } from '@/lib/sports/config'
+import { slateTitle } from '@/lib/data/dates'
+import { dayWord, WORDS, type OtherSport } from '@/lib/sports/config'
 import type { GameState } from '@/lib/sports/history'
 import { meaningOf } from '@/lib/sports/meaning'
 import { NBA_KITS } from '@/lib/sports/nba/kits'
@@ -54,3 +55,18 @@ export function PickInfo({ pick, game }: { pick: SportPick; game: SavedGame }) {
 
 const STATES: Record<GameState, [text: string, tone: Tone]> = { before: ['Not started', 'plain'], live: ['In play', 'warn'], waiting: ['Waiting for the result', 'plain'], done: ['Finished', 'plain'], off: ['Called off', 'warn'] }
 export const StateBadge = ({ state }: { state: GameState }) => <Badge tone={STATES[state][1]}>{STATES[state][0]}</Badge>
+
+/** Says that a day has no games and when the next ones are, without their picks. */
+export function NoGames({ sport, later }: { sport: OtherSport; later: { date: string } | undefined }) {
+  return (
+    <p className="rounded-2xl border border-line bg-surface px-5 py-14 text-center font-medium">
+      {sport === 'nba' ? 'No NBA games tonight' : 'No ATP or WTA matches today'}
+      {later && <span className="mt-1 block text-sm font-normal text-mute">Next {WORDS[sport].games}: {slateTitle(later.date)}</span>}
+    </p>
+  )
+}
+
+/** Keeps two days on one screen apart. */
+export const DayHeading = ({ sport, date, today }: { sport: OtherSport; date: string; today: string }) => (
+  <h2 className="mb-3 text-2xl font-bold">{dayWord(sport, date, today)}<span className="ml-2 text-base font-medium text-mute">{slateTitle(date)}</span></h2>
+)
