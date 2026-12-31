@@ -138,8 +138,8 @@ export function reviewSlate(day: SavedSlate, results: SlateResults | null): Revi
 const markIn = ({ game, pick }: ReviewedSlip['games'][number]): Mark => (game.off ? 'void' : pick.mark)
 
 /** The likeliest pick of a color on a card. Player picks are left out, because their chance only holds if the player plays. */
-export const slipPick = <T extends SportPick>(card: readonly T[], color: Band | 'any'): T | null =>
-  card.filter((c) => !c.id.startsWith('player:') && (color === 'any' || bandOf(c.p) === color)).toSorted((a, b) => b.p - a.p)[0] ?? null
+export const slipPick = <T extends SportPick>(card: readonly T[], color: Band): T | null =>
+  card.filter((c) => !c.id.startsWith('player:') && bandOf(c.p) === color).toSorted((a, b) => b.p - a.p)[0] ?? null
 
 /** The Bet Builder slips of one color that day, one for each tournament, or one for the NBA. */
 export const colorSlips = (day: ReviewedSlate, color: Band): ReviewedSlip[] =>
