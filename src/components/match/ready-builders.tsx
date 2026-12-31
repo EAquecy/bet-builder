@@ -38,14 +38,14 @@ function Builders({ saved }: { saved: SavedCard[] }) {
       <p className="mt-1 mb-4 max-w-prose text-sm text-mute">One slip per league and color, with the single likeliest pick of that color from each game’s card. A slip stays here until all the league’s games have been played. A game’s pick can change when its real lineups come out, but not after it kicks off. Untick any you don’t want: the more you keep, the less likely they are to all land. Odds with ~ are our estimates, not SportyBet’s prices.</p>
       <div className="mb-5"><Segmented label="Day" value={when} onChange={setWhen} options={[{ value: 'today', label: 'Today' }, { value: 'tomorrow', label: 'Tomorrow' }]} /></div>
       <div className="mb-5">
-        <Segmented label="Color" value={color} onChange={setColor} options={COLORS.map((c) => ({ value: c.value, label: <>{c.value !== 'any' && <span className={cx('size-3 shrink-0 rounded-[3px] ring-1 ring-white/60', bandFill[c.value])} aria-hidden />}{c.name}</> }))} />
-        <p className="mt-1.5 text-sm text-mute">{choice.range ? `Picks with a chance of ${choice.range}.` : 'The likeliest pick from every game, whatever its color.'} Player picks are left out, because they only count if the player starts.</p>
+        <Segmented label="Color" value={color} onChange={setColor} options={COLORS.map((c) => ({ value: c.value, label: <><span className={cx('size-3 shrink-0 rounded-[3px] ring-1 ring-white/60', bandFill[c.value])} aria-hidden />{c.name}</> }))} />
+        <p className="mt-1.5 text-sm text-mute">Picks with a chance of {choice.range}. Player picks are left out, because they only count if the player starts.</p>
       </div>
       {tomorrow && rows.length > 0 && <div className="mb-5"><Notice tone="warn" title="Early picks">Tomorrow’s injuries, lineups and odds are not final, so these picks can change in the morning.</Notice></div>}
       {data?.mode === 'sample' && <div className="mb-5"><Notice tone="warn" title="Sample data">These matches and prices are invented. Do not use them to bet.</Notice></div>}
       {error ? (
         <Notice tone="neg" title="The matches could not be loaded"><p>{error}</p><Button className="mt-3" onClick={retry}>Try again</Button></Notice>
-      ) : !data ? <Skeleton /> : groups.length ? groups.map((g) => <League key={`${g.id}${when}${color}`} choice={choice} slipId={`slip:${g.id}:${shiftDate(today, tomorrow ? 1 : 0)}${color === 'any' ? '' : `:${color}`}`} name={g.name} rows={g.rows} tz={timezone} />) : (
+      ) : !data ? <Skeleton /> : groups.length ? groups.map((g) => <League key={`${g.id}${when}${color}`} choice={choice} slipId={`slip:${g.id}:${shiftDate(today, tomorrow ? 1 : 0)}:${color}`} name={g.name} rows={g.rows} tz={timezone} />) : (
         <p className="rounded-2xl border border-line bg-surface px-5 py-14 text-center font-medium">{league === 'all' ? `No matches ${when} in the leagues we cover` : `No matches ${when} in this league`}</p>
       )}
     </>
@@ -60,7 +60,7 @@ function League({ choice, slipId, name, rows, tz }: { choice: Choice; slipId: st
   const show = slipStays(onSlip.map((r) => r.match.status))
   const games = useMemo(() => onSlip.flatMap((row): Game[] => {
     const { match, analysis, saved } = row
-    const best = (card: readonly CardPick[]) => singlePick(card, match.home.short, match.away.short, choice.value === 'any' ? null : choice.value)
+    const best = (card: readonly CardPick[]) => singlePick(card, match.home.short, match.away.short, choice.value)
     // The card follows the real lineups and is fixed at the game's own kickoff, so the slip is too.
     const pick = best(analysis.card)
     if (!pick) return []
@@ -72,7 +72,7 @@ function League({ choice, slipId, name, rows, tz }: { choice: Choice; slipId: st
   return (
     <section className="mb-8">
       <h2 className="mb-3 text-2xl font-bold">{name}</h2>
-      {show ? games.length > 0 && <Slip key={slipId} id={slipId} title={`${name} bet slip${choice.value === 'any' ? '' : `, ${choice.name.toLowerCase()}`}`} games={games} tz={tz} /> : <p className="text-sm text-mute">All games have been played. Their picks are in <Link href="/history" className="font-semibold text-ink underline">Prediction History</Link>.</p>}
+      {show ? games.length > 0 && <Slip key={slipId} id={slipId} title={`${name} bet slip, ${choice.name.toLowerCase()}`} games={games} tz={tz} /> : <p className="text-sm text-mute">All games have been played. Their picks are in <Link href="/history" className="font-semibold text-ink underline">Prediction History</Link>.</p>}
       {show && without.length > 0 && <p className={cx('max-w-2xl text-sm text-mute', games.length > 0 && 'mt-3')}>{games.length ? `No ${choice.name.toLowerCase()} pick in: ${without.map(vs).join(', ')}.` : `No game here has ${choice.value === 'amber' ? 'an' : 'a'} ${choice.name.toLowerCase()} pick.`}</p>}
       {show && before.length > 0 && <p className="mt-3 text-sm text-mute">Kicked off before this slip was made: {before.map(vs).join(', ')}.</p>}
     </section>

@@ -6,9 +6,8 @@ import type { Band } from '@/lib/bands'
 import { pct } from '@/lib/format'
 import { repositories } from '@/lib/storage'
 
-type Color = Band | 'any'
 /** The slips a day offers, by color. */
-export const COLORS = [{ value: 'green', name: 'Deep green', range: '86% and up' }, { value: 'light', name: 'Light green', range: '76 to 85%' }, { value: 'amber', name: 'Amber', range: '66 to 75%' }, { value: 'any', name: 'Mix', range: null }] as const satisfies readonly { value: Color; name: string; range: string | null }[]
+export const COLORS = [{ value: 'green', name: 'Deep green', range: '86% and up' }, { value: 'light', name: 'Light green', range: '76 to 85%' }, { value: 'amber', name: 'Amber', range: '66 to 75%' }] as const satisfies readonly { value: Band; name: string; range: string }[]
 export type Choice = (typeof COLORS)[number]
 
 /** SportyBet Ghana's front page. No address opens a slip with picks in it, short of a booking code. */

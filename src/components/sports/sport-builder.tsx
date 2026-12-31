@@ -49,11 +49,11 @@ function Builders({ sport, days }: { sport: OtherSport; days: OpenDay[] }) {
         {groups.length > 1 && <select aria-label="Tournament" className="field w-52" value={group} onChange={(e) => setGroup(e.target.value)}><option value="all">All tournaments</option>{groups.map(([g]) => <option key={g}>{g}</option>)}</select>}
       </div>
       <div className="mb-5">
-        <Segmented label="Color" value={color} onChange={setColor} options={COLORS.map((c) => ({ value: c.value, label: <>{c.value !== 'any' && <span className={cx('size-3 shrink-0 rounded-[3px] ring-1 ring-white/60', bandFill[c.value])} aria-hidden />}{c.name}</> }))} />
-        <p className="mt-1.5 text-sm text-mute">{choice.range ? `Picks with a chance of ${choice.range}.` : `The likeliest pick from every ${words.game}, whatever its color.`}{sport === 'nba' && ' Player picks are left out, because they only count if the player plays.'}</p>
+        <Segmented label="Color" value={color} onChange={setColor} options={COLORS.map((c) => ({ value: c.value, label: <><span className={cx('size-3 shrink-0 rounded-[3px] ring-1 ring-white/60', bandFill[c.value])} aria-hidden />{c.name}</> }))} />
+        <p className="mt-1.5 text-sm text-mute">Picks with a chance of {choice.range}.{sport === 'nba' && ' Player picks are left out, because they only count if the player plays.'}</p>
       </div>
       {when === 'tomorrow' && rows.length > 0 && <div className="mb-5"><Notice tone="warn" title="Early picks">{sport === 'nba' ? 'Injury news and odds are not final, so these picks can change on the day.' : 'The odds are not final, so these picks can change on the day.'}</Notice></div>}
-      {shown.length ? shown.map(([name, own]) => <Group key={`${name}${date}${color}`} sport={sport} choice={choice} slipId={`slip:${sport}:${name}:${date}${color === 'any' ? '' : `:${color}`}`} name={name} rows={own} tz={timezone} />)
+      {shown.length ? shown.map(([name, own]) => <Group key={`${name}${date}${color}`} sport={sport} choice={choice} slipId={`slip:${sport}:${name}:${date}:${color}`} name={name} rows={own} tz={timezone} />)
         : <p className="rounded-2xl border border-line bg-surface px-5 py-14 text-center font-medium">{sport === 'nba' ? 'No NBA games' : 'No ATP or WTA matches'} {word(date).toLowerCase()}</p>}
     </>
   )
@@ -69,7 +69,7 @@ function Group({ sport, choice, slipId, name, rows, tz }: { sport: OtherSport; c
     <section className="mb-8">
       <h2 className="mb-3 text-2xl font-bold">{name}</h2>
       {over ? <p className="text-sm text-mute">All {words.games} have been played. Their picks are in <Link href={`/${sport}/history`} className="font-semibold text-ink underline">Prediction History</Link>.</p> : <>
-        {games.length > 0 && <Slip id={slipId} title={`${name} bet slip${choice.value === 'any' ? '' : `, ${color}`}`} games={games} tz={tz} />}
+        {games.length > 0 && <Slip id={slipId} title={`${name} bet slip, ${color}`} games={games} tz={tz} />}
         {without.length > 0 && <p className={cx('max-w-2xl text-sm text-mute', games.length > 0 && 'mt-3')}>{games.length ? `No ${color} pick in: ${without.map((r) => vs(r.game)).join(', ')}.` : `No ${words.game} here has ${choice.value === 'amber' ? 'an' : 'a'} ${color} pick.`}</p>}
       </>}
     </section>
