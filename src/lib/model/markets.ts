@@ -481,7 +481,7 @@ export function pickForCard(legs: readonly Leg[], states: States, count: number,
   const pool = legs
     .filter((l) => l.kind !== 'player' && !l.refund && GROUPS[l.group][2] !== 'none' && worthACard(l.model, l.usual))
     .sort((a, b) => score(b) - score(a))
-  for (const [perTheme, limit, repeat] of [[1, 0.6, false], [2, 0.75, false], [9, 0.95, false], ...(again ? [[9, 0.95, true] as const] : [])] as const)
+  for (const [perTheme, limit, repeat] of [[1, 0.6, false], [2, 0.75, false], [9, 0.95, false], ...(again ? [[9, 0.95, true] as const, [9, 0.99, true] as const] : [])] as const)
     for (const leg of pool) {
       if (chosen.length >= count) return chosen
       const theme = GROUPS[leg.group][2]
