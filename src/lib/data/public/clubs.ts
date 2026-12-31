@@ -77,8 +77,8 @@ const CLUBS: Record<LeagueId, string[][]> = {
     ['Ross County', 'Ross County FC'], ['St Johnstone', 'St. Johnstone FC'], ['St Mirren', 'St. Mirren FC', 'St Mirren FC'],
   ],
   cymru: [
-    ['Airbus UK', 'Airbus'], ['Ammanford'], ['Barry Town', 'Barry'], ['Briton Ferry'], ['Caernarfon'], ['Cambrian United'], ['Cardiff Met', 'Cardiff Metropolitan'],
-    ['Colwyn Bay'], ['Connah’s Quay', 'Connahs Q.'], ['Flint Town', 'Flint'], ['Haverfordwest'], ['Holywell'], ['Llandudno'], ['Penybont'], ['The New Saints', 'TNS'], ['Trefelin'],
+    ['Airbus UK', 'Airbus', 'Airbus UK Broughton'], ['Ammanford'], ['Barry Town', 'Barry', 'Barry Town United FC'], ['Briton Ferry'], ['Caernarfon'], ['Cambrian United'], ['Cardiff Met', 'Cardiff Metropolitan', 'Cardiff Metropolitan University FC'],
+    ['Colwyn Bay'], ['Connah’s Quay', 'Connahs Q.', 'Connah`s Quay Nomads FC'], ['Flint Town', 'Flint'], ['Haverfordwest'], ['Holywell', 'Holywell Town'], ['Llandudno'], ['Penybont'], ['The New Saints', 'TNS', 'The New Saints FC'], ['Trefelin', 'Trefelin BGC'],
   ],
 }
 

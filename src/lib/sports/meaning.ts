@@ -1,6 +1,11 @@
 /** What a pick needs, in plain words. Only for picks whose name does not say it. */
 import type { SavedGame } from './types'
 
+/** SportyBet puts the club's name in its bets on one team's points, where we keep one kind for all teams. */
+const LISTED: Record<string, string> = { 'Los Angeles Clippers': 'LA Clippers' }
+export const eventName = (event: string, game: Pick<SavedGame, 'home' | 'away'>) =>
+  event.replace(/^(Home|Away) Team(?= Over\/Under)/, (_, side) => { const { name } = side === 'Home' ? game.home : game.away; return LISTED[name] ?? name })
+
 const PARTS: Record<string, string> = { hcp: 'at the end', halfhcp: 'at half-time', quarterhcp: 'after the 1st quarter' }
 
 export function meaningOf(id: string, game: Pick<SavedGame, 'home' | 'away'>): string | null {

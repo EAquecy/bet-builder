@@ -383,7 +383,10 @@ export function analyse(match: Match): Analysis {
   const marketStates = marketGrid && matchStates(marketGrid)
   const offered = match.offer && new Set(match.offer.picks)
   // SportyBet counts saves for one named goalkeeper, who is not known until the lineup is out, so saves are never suggested. Earlier saved picks can still be marked.
-  const legs = buildLegs({ home: home.short, away: away.short, states, market: marketStates, counts, marketCorners, odds }).filter((l) => l.group !== 'saves' && (!offered || offered.has(l.id)))
+  const every = buildLegs({ home: home.short, away: away.short, states, market: marketStates, counts, marketCorners, odds }).filter((l) => l.group !== 'saves')
+  const listedLegs = offered ? every.filter((l) => offered.has(l.id)) : every
+  // A very one-sided match can be listed with a few goal lines and nothing on the winner. That is too little for a card, so it keeps its usual picks.
+  const legs = listedLegs.some((l) => l.group === 'result') ? listedLegs : every
   const firstGoal = (1 - grid[0]![0]!) / (goals.home + goals.away)
   const players = [...playerPicks(home, goals.home, match.leagueGoals, firstGoal, match.offer, missing.home, elevenOf(match, 'home')), ...playerPicks(away, goals.away, match.leagueGoals, firstGoal, match.offer, missing.away, elevenOf(match, 'away'))].sort((a, b) => b.score - a.score)
   const ranked = grid.flatMap((row, h) => row.map((p, a): Score => ({ h, a, p }))).sort((x, y) => y.p - x.p)
