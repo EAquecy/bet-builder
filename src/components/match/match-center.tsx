@@ -8,6 +8,7 @@ import { BANDS } from '@/lib/bands'
 import { CARD_SIZE } from '@/lib/model/analyse'
 import type { RotationRisk } from '@/lib/model/schedule'
 import { useApp } from '../app-state'
+import { Banner } from '../banner'
 import { Button, Modal, bandChip, cx, Notice, Segmented } from '../ui'
 import { Stadium } from '../stadium'
 import { MatchCard } from './match-card'
@@ -63,10 +64,9 @@ function Slate({ saved }: { saved: SavedCard[] }) {
 
   return (
     <>
-      <div className="relative -mx-4 -mt-6 mb-5 flex h-36 items-end overflow-hidden sm:-mx-6 sm:h-44">
+      <Banner title="Today’s Slate" date={slateTitle(today)}>
         <Stadium />
-        <h1 className="relative m-4 max-w-[calc(100%-2rem)] rounded-xl bg-night px-4 py-2 text-2xl font-extrabold text-balance text-white sm:mx-6 sm:text-4xl">Today’s Slate — {slateTitle(today)}</h1>
-      </div>
+      </Banner>
 
       {data?.mode === 'sample' && (
         <div className="mb-5">
