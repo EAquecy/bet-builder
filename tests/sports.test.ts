@@ -4,7 +4,7 @@ import { combosFor } from '@/lib/sports/combos'
 import { colorSlips, reviewSlate, settle, shownDays, sportReports, stateOf, withGames } from '@/lib/sports/history'
 import { CARD, drawCard, lands, mark } from '@/lib/sports/markets'
 import { eventName, meaningOf } from '@/lib/sports/meaning'
-import { listedGame, playersWith, withListed, type NbaListed } from '@/lib/sports/nba/listed'
+import { listedGame, playersWith, relist, withListed, type NbaListed } from '@/lib/sports/nba/listed'
 import { meanFor } from '@/lib/sports/nba/model'
 import list from '../data/nba/sportybet.json'
 import { together, totalOf } from '@/lib/sports/price'
@@ -72,6 +72,19 @@ describe('what SportyBet offers on the NBA', () => {
     expect(meanFor('pts', 20.5, 0.5)).toBeGreaterThan(19)
     expect(meanFor('pts', 20.5, 0.5)).toBeLessThan(24)
   })
+  it('works a saved game out again without the feed', () => {
+    const state = { through: '', ratings: { average: 114, teams: {} }, teams: {}, players: {}, rated: [], boxes: [] }
+    const game = make(1, NBA, offer.start)
+    const listed: NbaListed = { checkedAt: '', games: [offer] }
+    const [next] = relist([game, make(2, NBA, '2027-01-05T20:00:00Z')], state, listed, new Date('2026-12-31T10:00:00Z'), {})
+    const [again] = relist([next!], state, listed, new Date('2026-12-31T11:00:00Z'), {})
+    const margin = (g: SavedGame) => { const m = g.model as Extract<GameModel, { sport: 'nba' }>; return m.points[0] - m.points[1] }
+    expect(margin(next!)).toBeLessThan(8)
+    expect(margin(next!)).toBeGreaterThan(2)
+    expect(next!.model).toMatchObject({ players: [{ pts: 20.9, own: { pts: 26 } }] })
+    expect(again!.model).toMatchObject({ players: [{ pts: 20.9, own: { pts: 26 } }] })
+    expect(next!.card).toHaveLength(CARD)
+  }, 30_000)
   it('keeps no prices in the repository', () => {
     expect(JSON.stringify(list)).not.toMatch(/odds|price/i)
     for (const g of list.games) expect(Object.keys(g).sort()).toEqual(['bets', 'margin', 'players', 'start', 'teams', 'total'])
