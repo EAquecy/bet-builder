@@ -1,5 +1,5 @@
 import { safeAround } from './combine'
-import type { Absence, Match, OverUnder, QuoteSet, TeamContext } from '@/lib/data/types'
+import type { Absence, Match, OverUnder, QuoteSet, Referee, TeamContext } from '@/lib/data/types'
 import { devigPower } from '@/lib/quant/odds'
 import { edgeVerdict, expectedValue, probabilityGap } from '@/lib/quant/edge'
 import { PLAYER_LINES, playerChance, type PlayerForm, type PlayerLineId } from '@/lib/data/public/players'
@@ -236,7 +236,7 @@ export function statPicks(legs: readonly Leg[], states: States, counts: Counts, 
 const legPick = (l: Leg): CardPick => ({ id: l.id, label: l.label, p: l.model, ...(l.odds && !l.derived ? { odds: l.odds } : {}) })
 
 /** Four picks everyone looks for, then the ones these teams' and players' numbers point to. Chances include what the app learned from earlier results, so kinds that keep missing lose places. */
-function buildCard(modelLegs: readonly Leg[], states: States, counts: Counts, modelPlayers: readonly PlayerPick[], home: TeamContext, away: TeamContext): CardPick[] {
+function buildCard(modelLegs: readonly Leg[], states: States, counts: Counts, modelPlayers: readonly PlayerPick[], home: TeamContext, away: TeamContext, referee?: Referee): CardPick[] {
   const lessonFor = (id: string, p: number) => adjust(p, kindOf(id, home.short, away.short))
   const legs = modelLegs.map((l) => ({ ...l, model: lessonFor(l.id, l.model) }))
   const players = modelPlayers.map((x) => {
@@ -261,7 +261,11 @@ function buildCard(modelLegs: readonly Leg[], states: States, counts: Counts, mo
   const others = [...fixed.slice(lead.length).map(legPick), ...picked.map((x) => x.pick), ...rest.map(legPick), ...(scorer ? [{ id: `player:${scorer.team}:${scorer.form.name}`, label: `${scorer.form.name} to score`, note: `${scorer.form.goals} in ${scorer.form.appearances}`, p: scorer.score }] : [])]
   const why = (c: CardPick) => {
     const leg = legs.find((l) => l.id === c.id)
-    if (leg) return legEvidence(leg, home, away)?.text
+    if (leg) {
+      const text = legEvidence(leg, home, away)?.text
+      const record = leg.kind === 'cards' ? referee?.record : null
+      return record ? [text, `Referee ${referee!.name}: ${record.own.yellows.toFixed(1)} yellow cards a match, where ${record.usual.yellows.toFixed(1)} is usual.`].filter(Boolean).join(' ') : text
+    }
     const [, team, name, line = 'goals1'] = c.id.split(':')
     const { key, from } = PLAYER_LINES.find((l) => l.id === line)!
     return playerEvidence(players.find((x) => x.team === team && x.form.name === name)!.form, key, from)?.text
@@ -412,7 +416,7 @@ export function analyse(match: Match): Analysis {
     errorBand,
     action,
     actionReason: reason,
-    card: buildCard(legs.filter((l) => canMark(match, l)), states, counts, players, home, away),
+    card: buildCard(legs.filter((l) => canMark(match, l)), states, counts, players, home, away, match.referee),
     legs,
     handicap: fairHandicap(grid),
   }

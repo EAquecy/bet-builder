@@ -10,6 +10,7 @@ import { BSD_CUPS, bsdCup, addMissing, bsdEvents, leagueNumber, liveDetail, onTi
 import { CUPS, cupMatches, type CupMatch } from './cups'
 import history from './history.json'
 import { withOffer, type OfferDay } from './offered'
+import { refereeRecord, withReferees, type RefereeLog } from './referees'
 import { positionRates, regularPlayers, type PlayerForm } from './players'
 import { DIVISION_CODES, fromCsv, fromMatchday, fromOpenFootball, matchdayExtras, matchdayOdds, matchdayPlayers, mergeRecords, seasonOf, type MatchRecord, type OpenFootballMatch } from './records'
 
@@ -30,7 +31,7 @@ export async function load(url: string, headers?: Record<string, string>): Promi
 }
 
 /** Raise the number when the parsed shape or the league list changes, because the host keeps this cache between releases. */
-const CACHE = 'pitchquant-public-11'
+const CACHE = 'pitchquant-public-12'
 const cached = <T>(key: string[], seconds: number, get: () => Promise<T>) =>
   // The daily script runs outside Next.js, where this cache does not exist.
   process.env.PITCHQUANT_SCRIPT === '1' ? get() : unstable_cache(get, [CACHE, ...key], { revalidate: seconds })()
@@ -214,6 +215,45 @@ export const findEvent = (events: readonly BsdEvent[], m: { league: LeagueId; ho
 const bsdCupDays = (league: LeagueId, number: number, day: string) =>
   source(['bsd', 'cup', league, day], 12 * HOUR, async () => bsdCup(await bsd<Parameters<typeof bsdCup>[0]>(`/events/?league_id=${number}&date_from=${shiftDate(day, -30)}&date_to=${shiftDate(day, 30)}&limit=200`), league))
 
+/** Who refereed each finished match of a season. Last season's no longer change. */
+export const refereeLog = (league: LeagueId, season: number, current: boolean) =>
+  source(['bsd', 'referees', league, String(season)], current ? 12 * HOUR : 30 * 24 * HOUR, async (): Promise<RefereeLog[]> => {
+    const out: RefereeLog[] = []
+    for (let offset = 0; offset < 2000; offset += 200) {
+      const page = await bsd<Parameters<typeof bsdEvents>[0] & { next: string | null }>(`/events/?league_id=${leagueNumber(league)}&date_from=${season}-07-01&date_to=${season + 1}-06-30&limit=200&offset=${offset}`)
+      out.push(...bsdEvents(page).flatMap((e) => (e.state === 'finished' && e.referee ? [{ date: e.kickoff.slice(0, 10), home: e.home, away: e.away, referee: e.referee }] : [])))
+      if (!page.next) break
+    }
+    return out
+  })
+
+const refereeName = (id: number) => source(['bsd', 'referee', String(id)], 30 * 24 * HOUR, async () => (await bsd<{ name: string }>(`/referees/${id}/`)).name)
+
+/** Leagues that share their referees. */
+const SHARED: Partial<Record<LeagueId, LeagueId[]>> = { epl: ['epl', 'championship'], championship: ['epl', 'championship'] }
+
+/** Names the referee and moves the expected bookings by how strict they have been. Fouls are only shown, because moving those did not improve the picks. */
+async function addReferees(matches: readonly Match[], events: readonly BsdEvent[], records: ReadonlyMap<LeagueId, readonly MatchRecord[]>, today: string) {
+  const named = matches.flatMap((m) => { const id = findEvent(events, m)?.referee; return id ? [{ m, id }] : [] })
+  const season = seasonOf(today)
+  const leagues = [...new Set(named.flatMap(({ m }) => SHARED[m.league] ?? [m.league]))]
+  const rows = new Map(await Promise.all(leagues.map(async (league) => {
+    const logs = await Promise.all([refereeLog(league, season - 1, false), refereeLog(league, season, true)])
+    const played = (records.get(league) ?? []).filter((r) => r.stats && r.date < today).sort((a, b) => a.date.localeCompare(b.date))
+    // Without the whole list, a referee's record would be from some of their matches only.
+    return [league, logs.every((l) => l !== null) ? withReferees(played.map((r) => ({ ...r, stats: r.stats ?? null })), logs.flatMap((l) => l ?? [])) : null] as const
+  })))
+  await Promise.all(named.map(async ({ m, id }) => {
+    const name = await refereeName(id)
+    const own = (SHARED[m.league] ?? [m.league]).map((l) => rows.get(l) ?? null)
+    if (!name || own.some((r) => r === null)) return
+    const record = refereeRecord(own.flatMap((r) => (r ? [r] : [])), id)
+    m.referee = { name, record }
+    const cards = m.stats?.cards
+    if (cards && record) m.stats = { ...m.stats, cards: { ...cards, home: cards.home * record.strictness, away: cards.away * record.strictness } }
+  }))
+}
+
 const upcoming = () => source(['csv', 'fixtures'], 6 * HOUR, async () => fromCsv(await (await load(`${CSV}/fixtures.csv`)).text()))
 
 async function briefing(): Promise<Briefing | null> {
@@ -232,6 +272,7 @@ export async function publicSlate(tz: string, now = new Date(), ahead = 0, liste
   // Clubs that were in the Premier League last season start the Championship with a stronger rating.
   const topFlight = new Set(past.filter((r) => r.league === 'epl' && r.season === seasonOf(today) - 1).flatMap((r) => [r.home, r.away]))
   const cupsOf = cupLoader(csvSeasons(today).at(-1)!, day)
+  const played = new Map<LeagueId, MatchRecord[]>()
   const slates = await Promise.all(
     LEAGUES.map(async ({ id, name }) => {
       const [fixtures, ...csv] = await Promise.all([
@@ -239,6 +280,7 @@ export async function publicSlate(tz: string, now = new Date(), ahead = 0, liste
         ...(csvEnabled() && DIVISION_CODES[id] ? csvSeasons(today).map((s) => results(id, s)) : []),
       ])
       const records = withDates([...(events ?? []).filter((e) => e.kickoff.slice(0, 10) === day), ...(coming ?? [])], id, mergeRecords(past.filter((r) => r.league === id), fixtures ?? [], ...csv.map((c) => c ?? []), (next ?? []).filter((r) => r.league === id))).map((r) => onTime(events ?? [], id, r))
+      played.set(id, records)
       // Neither offsides, saves nor player figures are published for the Cymru Premier.
       const [more, players] = id === 'cymru' ? [null, null] : await Promise.all([extras(id, csvSeasons(today).at(-1)!), regulars(id, csvSeasons(today).at(-1)!)])
       const cups = await cupsOf(id)
@@ -260,7 +302,10 @@ export async function publicSlate(tz: string, now = new Date(), ahead = 0, liste
       return slate
     }),
   )
-  if (events) await addSheets(slates.flatMap((s) => s.matches), events, now)
+  if (events) {
+    const matches = slates.flatMap((s) => s.matches)
+    await Promise.all([addSheets(matches, events, now), addReferees(matches, events, played, today)])
+  }
   const newsToday = news !== null && news.matches.some((m) => dateIn(tz, m.kickoff) === day)
   if (!next && !newsToday) warnings.push('Only the Premier League has confirmed kickoff times today. Matches in the other leagues may be missing.')
   warnings.push(...slates.flatMap((s) => s.warnings))

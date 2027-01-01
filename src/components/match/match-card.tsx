@@ -153,6 +153,18 @@ function LineupsRow({ match }: { match: Match }) {
   )
 }
 
+/** Who referees and how many yellow cards they show. Left out until they are named. */
+function RefereeRow({ match }: { match: Match }) {
+  const { referee } = match
+  return referee && (
+    <p className="flex min-h-9 items-center gap-2.5 border-t border-line px-4 text-sm">
+      <span className="mx-0.5 h-4 w-3 shrink-0 rounded-[2px] border border-edge bg-sun" aria-hidden />
+      <span className="min-w-0 truncate"><span className="sr-only">Referee: </span>{referee.name}</span>
+      {referee.record && <span className="ml-auto shrink-0 text-xs text-mute"><span className="num font-semibold text-ink">{referee.record.own.yellows.toFixed(1)}</span> yellows a match</span>}
+    </p>
+  )
+}
+
 interface Props {
   match: Match
   analysis: Analysis
@@ -207,6 +219,7 @@ export function MatchCard({ match, analysis, saved, tz, onOpen, ticked, onTick }
       {match.live?.detail ? <LiveSummary match={match} ids={analysis.card.map((c) => c.id)} /> : <Basis match={match} saved={saved} tz={tz} />}
       <Picks match={match} analysis={analysis} ticked={ticked} onTick={onTick} />
       <LineupsRow match={match} />
+      <RefereeRow match={match} />
       <Slip analysis={analysis} ticked={ticked} onTick={onTick}>
         <button type="button" onClick={onOpen} aria-label={`Analysis of ${match.home.short} vs ${match.away.short}`} className="flex shrink-0 items-center gap-0.5 py-1 font-semibold text-pos hover:underline">Analysis<ChevronRight size={16} aria-hidden /></button>
       </Slip>
