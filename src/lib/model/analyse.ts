@@ -387,7 +387,8 @@ export function analyse(match: Match): Analysis {
   const marketStates = marketGrid && matchStates(marketGrid)
   const offered = match.offer && new Set(match.offer.picks)
   // SportyBet counts saves for one named goalkeeper, who is not known until the lineup is out, so saves are never suggested. Earlier saved picks can still be marked.
-  const every = buildLegs({ home: home.short, away: away.short, states, market: marketStates, counts, marketCorners, odds }).filter((l) => l.group !== 'saves')
+  // The Championship has no VAR, so offsides there are never suggested either, at the user's request.
+  const every = buildLegs({ home: home.short, away: away.short, states, market: marketStates, counts, marketCorners, odds }).filter((l) => l.group !== 'saves' && !(l.group === 'offsides' && match.league === 'championship'))
   const listedLegs = offered ? every.filter((l) => offered.has(l.id)) : every
   // A very one-sided match can be listed with a few goal lines and nothing on the winner. That is too little for a card, so it keeps its usual picks.
   const legs = listedLegs.some((l) => l.group === 'result') ? listedLegs : every
