@@ -18,8 +18,12 @@ function part(text: string): string {
   return `${text.replace(/ win$/, '')} win`
 }
 
-/** What a two-part pick needs. Null for a pick with only one part. */
+/** What a two-part pick needs, and SportyBet's 1UP and 2UP. Null for a pick that says it all. */
 export function meaning(id: string, label: string): string | null {
+  const up = /^(.+) (to lead \(1UP\)|win or lead by 2 \(2UP\))$/.exec(label)
+  if (up && id.startsWith('lead:'))
+    return id.endsWith('1') ? `Right as soon as ${up[1]} are a goal ahead at any time, even if they don’t win. Extra time does not count.`
+      : `Right as soon as ${up[1]} are two goals ahead at any time, even if they don’t win. Also right if they win by any score. Extra time does not count.`
   const join = JOIN[id.slice(0, id.indexOf(':'))]
   if (!join) return null
   const word = join === 'or' ? ' or ' : ' & '

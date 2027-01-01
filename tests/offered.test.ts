@@ -26,6 +26,21 @@ describe('what SportyBet offers', () => {
     expect(a.card).toHaveLength(12)
     expect(a.card[0]!.id).toMatch(/^result:/)
   })
+  it('suggests offsides in every league but the Championship, which has no VAR', () => {
+    const offsides = { home: 2, away: 2, spread: 1.2, average: { home: 2, away: 2 } }
+    const picked = (league: 'epl' | 'championship') => {
+      const { legs, card } = analyse({ ...match, league, offer: undefined, stats: { ...match.stats, offsides } })
+      return [...legs, ...card].filter((x) => x.id.startsWith('offsides:')).length
+    }
+    expect(picked('epl')).toBeGreaterThan(0)
+    expect(picked('championship')).toBe(0)
+  })
+  it('puts 1UP and 2UP for the likelier side on the card, except in Wales', () => {
+    const ups = (league: 'epl' | 'cymru') => analyse({ ...match, league, offer: undefined }).card.filter((x) => x.id.startsWith('lead:')).map((x) => x.id)
+    expect(ups('epl')[0]).toMatch(/^lead:(home|away)(1|2up)$/)
+    expect(new Set(ups('epl').map((id) => id.slice(5, 9))).size).toBe(1)
+    expect(ups('cymru')).toEqual([])
+  })
   it('never suggests goalkeeper saves', () => {
     const saves = { home: 3, away: 3, spread: 1.5, average: { home: 3, away: 3 } }
     const { legs, card } = analyse({ ...match, stats: { ...match.stats, saves } })

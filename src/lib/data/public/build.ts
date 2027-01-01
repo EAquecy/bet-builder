@@ -54,7 +54,7 @@ function recentMatches(played: readonly Played[], extras: readonly StatRow[], cu
     // The two sources can date a match a day apart.
     const extra = extras.find((x) => x.home === m.home && x.away === m.away && Math.abs(days(x.date, m.date)) <= 2)
     const stats = { ...m.stats, ...extra?.stats, ...(m.corners ? { corners: m.corners } : {}) }
-    return { date: m.date, opponent: m.home === team ? m.away : m.home, home: m.home === team, thisSeason: m.season === season, ft: own(m.ft), ht: m.ht && own(m.ht), xg: m.xg && own(m.xg), stats: Object.fromEntries(Object.entries(stats).flatMap(([k, n]) => (n ? [[k, own(n)]] : []))) }
+    return { date: m.date, opponent: m.home === team ? m.away : m.home, home: m.home === team, thisSeason: m.season === season, ft: own(m.ft), ht: m.ht && own(m.ht), xg: m.xg && own(m.xg), ...(extra?.lead ? { lead: own(extra.lead) } : {}), stats: Object.fromEntries(Object.entries(stats).flatMap(([k, n]) => (n ? [[k, own(n)]] : []))) }
   })
   // Domestic cups are left out: their scores can include extra time, and many opponents are from far lower divisions.
   const europe = cups.filter((m) => m.ft && m.tag !== 'Cup' && (m.home === team || m.away === team) && seasonOf(m.date) === season).map((m): RecentMatch => {

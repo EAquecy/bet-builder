@@ -143,11 +143,21 @@ export function fromMatchday(league: LeagueId, text: string): MatchRecord[] {
   })
 }
 
-/** Offsides and saves, which only open-matchday counts. */
-export function matchdayExtras(league: LeagueId, text: string): StatRow[] {
+/** Offsides, saves and how far each side was ahead, which only open-matchday has. Its goal list misses some goals, and such a match gets no lead. */
+export function matchdayExtras(league: LeagueId, text: string, goals = ''): StatRow[] {
+  const key = (row: Row) => `${row.date}|${row.home}|${row.away}`
+  const scored = Map.groupBy(parseCsv(goals), key)
+  const leadOf = (row: Row): [number, number] | undefined => {
+    const ft = pair(row, 'ft_home', 'ft_away')
+    if (!ft) return
+    const steps = (scored.get(key(row)) ?? []).flatMap((g) => [pair(g, 'score_home', 'score_away') ?? []]) as [number, number][]
+    const whole = steps.length === ft[0] + ft[1] && steps.every(([h, a], i) => h + a === i + 1 && h <= ft[0] && a <= ft[1])
+    return whole ? [Math.max(0, ...steps.map(([h, a]) => h - a)), Math.max(0, ...steps.map(([h, a]) => a - h))] : undefined
+  }
   return parseCsv(text).flatMap((row) => {
+    const lead = leadOf(row)
     const stats = { offsides: pair(row, 'home_offsides', 'away_offsides') ?? undefined, saves: pair(row, 'home_saves', 'away_saves') ?? undefined }
-    return row.date && row.home && row.away && (stats.offsides || stats.saves) ? [{ date: row.date, home: clubName(league, row.home), away: clubName(league, row.away), stats }] : []
+    return row.date && row.home && row.away && (stats.offsides || stats.saves || lead) ? [{ date: row.date, home: clubName(league, row.home), away: clubName(league, row.away), stats, ...(lead ? { lead } : {}) }] : []
   })
 }
 

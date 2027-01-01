@@ -31,7 +31,7 @@ export async function load(url: string, headers?: Record<string, string>): Promi
 }
 
 /** Raise the number when the parsed shape or the league list changes, because the host keeps this cache between releases. */
-const CACHE = 'pitchquant-public-12'
+const CACHE = 'pitchquant-public-13'
 const cached = <T>(key: string[], seconds: number, get: () => Promise<T>) =>
   // The daily script runs outside Next.js, where this cache does not exist.
   process.env.PITCHQUANT_SCRIPT === '1' ? get() : unstable_cache(get, [CACHE, ...key], { revalidate: seconds })()
@@ -78,7 +78,10 @@ const regulars = (league: LeagueId, season: string) =>
   })
 
 const extras = (league: LeagueId, season: string) =>
-  source(['extras', league, season], 12 * HOUR, async () => matchdayExtras(league, await (await load(`${MATCHDAY}/${FOLDERS[league]}/results_${season}.csv`)).text()))
+  source(['extras', league, season], 12 * HOUR, async () => {
+    const text = async (file: string) => (await load(`${MATCHDAY}/${FOLDERS[league]}/${file}_${season}.csv`)).text()
+    return matchdayExtras(league, ...(await Promise.all([text('results'), text('goals').catch(() => '')])))
+  })
 
 /** The Cymru Premier is covered by neither of the other two sources. */
 const cymru = (season: string) =>

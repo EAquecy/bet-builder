@@ -26,6 +26,13 @@ describe('evidence', () => {
     const early = team('Hull', hull.recent!.map((m, i) => ({ ...m, thisSeason: i > 3 })))
     expect(legEvidence(leg('goals:o1.5'), early, leeds)!.text).toBe('Happened in 10 of Hull’s last 10 matches and 0 of Leeds’ last 10.')
   })
+  it('counts 1UP and 2UP only in matches with every goal time known', () => {
+    const drew = (lead?: [number, number]): RecentMatch[] => recent([2, 2], [6, 2]).map((m) => ({ ...m, ...(lead ? { lead } : {}) }))
+    expect(replay(leg('lead:home1'), drew([1, 0]), 'home')).toEqual({ hits: 10, of: 10 })
+    expect(replay(leg('lead:home2up'), drew([1, 0]), 'home').hits).toBe(0)
+    expect(replay(leg('lead:away2up'), drew([2, 0]), 'away').hits).toBe(10)
+    expect(replay(leg('lead:home1'), drew(), 'home').of).toBe(0)
+  })
   it('adds up a season', () => {
     const [h, a] = [{ ...hull.recent![0]!, ft: [2, 0] as [number, number] }, { ...hull.recent![0]!, home: false, ft: [1, 1] as [number, number] }]
     const s = seasonOf([h, a, { ...h, thisSeason: false }])

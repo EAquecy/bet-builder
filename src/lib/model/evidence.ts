@@ -2,7 +2,7 @@
 import type { PlayerForm } from '@/lib/data/public/players'
 import type { StatKey } from '@/lib/data/public/team-stats'
 import type { RecentMatch, TeamContext } from '@/lib/data/types'
-import { sectionOf, type Leg } from './markets'
+import { RUN, sectionOf, type Leg } from './markets'
 
 export interface Tally {
   hits: number
@@ -16,7 +16,12 @@ const MIN_MATCHES = 6
 export function replay(leg: Leg, recent: readonly RecentMatch[], side: 'home' | 'away'): Tally {
   const place = ([own, other]: readonly [number, number]) => (side === 'home' ? [own, other] : [other, own]) as [number, number]
   const outcomes = recent.flatMap((m): boolean[] => {
-    if (leg.kind === 'player' || leg.order) return []
+    if (leg.kind === 'player') return []
+    if (leg.order) {
+      if (leg.group !== 'lead' || !m.lead) return []
+      const [h, a] = place(m.lead)
+      return [leg.event(...place(m.ft), ...place(m.ht ?? [0, 0]), (h >= 1 ? RUN.homeLed1 : 0) | (h >= 2 ? RUN.homeLed2 : 0) | (a >= 1 ? RUN.awayLed1 : 0) | (a >= 2 ? RUN.awayLed2 : 0))]
+    }
     if (leg.kind !== 'score') {
       const n = m.stats[leg.kind]
       return n ? [leg.event(...place(n), 0, 0, 0)] : []
@@ -43,8 +48,8 @@ export function legEvidence(leg: Leg, home: TeamContext, away: TeamContext): Evi
   const about = [home, away].filter((t) => leg.label.includes(t.short))
   const [team, tally, other, otherTally] = about.length === 1 && about[0] === away ? [away, a, home, h] : [home, h, away, a]
   const all = [home, away].every((t) => t.recent!.every((m) => m.thisSeason))
-  const last = all ? '' : 'last '
-  const first = `Happened in ${tally.hits} of ${possessive(team.short)} ${last}${tally.of} matches${all ? ' this season' : ''}`
+  const last = all || leg.order ? '' : 'last '
+  const first = `Happened in ${tally.hits} of ${possessive(team.short)} ${last}${tally.of} matches${leg.order ? ' with every goal time known' : all ? ' this season' : ''}`
   const came = about.length === 1 ? `${first}. For ${possessive(other.short)} opponents, it was ${otherTally.hits} of ${otherTally.of}.` : `${first} and ${otherTally.hits} of ${possessive(other.short)} ${last}${otherTally.of}.`
   const words = leg.kind !== 'score' && leg.kind !== 'player' ? STAT_WORDS[leg.kind] : undefined
   const mean = (t: TeamContext) => {
