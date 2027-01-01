@@ -77,8 +77,8 @@ const CLUBS: Record<LeagueId, string[][]> = {
     ['Ross County', 'Ross County FC'], ['St Johnstone', 'St. Johnstone FC'], ['St Mirren', 'St. Mirren FC', 'St Mirren FC'],
   ],
   cymru: [
-    ['Airbus UK', 'Airbus', 'Airbus UK Broughton'], ['Ammanford'], ['Barry Town', 'Barry', 'Barry Town United FC'], ['Briton Ferry'], ['Caernarfon'], ['Cambrian United'], ['Cardiff Met', 'Cardiff Metropolitan', 'Cardiff Metropolitan University FC'],
-    ['Colwyn Bay'], ['Connah’s Quay', 'Connahs Q.', 'Connah`s Quay Nomads FC'], ['Flint Town', 'Flint'], ['Haverfordwest'], ['Holywell', 'Holywell Town'], ['Llandudno'], ['Penybont'], ['The New Saints', 'TNS', 'The New Saints FC'], ['Trefelin', 'Trefelin BGC'],
+    ['Airbus UK', 'Airbus', 'Airbus UK Broughton'], ['Ammanford'], ['Barry Town', 'Barry', 'Barry Town United FC'], ['Briton Ferry'], ['Caernarfon', 'Caernarfon Town FC'], ['Cambrian United'], ['Cardiff Met', 'Cardiff Metropolitan', 'Cardiff Metropolitan University FC'],
+    ['Colwyn Bay'], ['Connah’s Quay', 'Connahs Q.', 'Connah`s Quay Nomads FC'], ['Flint Town', 'Flint', 'Flint Town United'], ['Haverfordwest', 'Haverfordwest County AFC'], ['Holywell', 'Holywell Town'], ['Llandudno', 'Llandudno FC'], ['Penybont', 'Pen-y-Bont FC'], ['The New Saints', 'TNS', 'The New Saints FC'], ['Trefelin', 'Trefelin BGC'],
   ],
 }
 
