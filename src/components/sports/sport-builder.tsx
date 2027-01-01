@@ -56,9 +56,10 @@ function Builders({ sport, days }: { sport: OtherSport; days: OpenDay[] }) {
 
 function Group({ sport, choice, slipId, name, rows, tz }: { sport: OtherSport; choice: Choice; slipId: string; name: string; rows: SportRow[]; tz: string }) {
   const words = WORDS[sport]
-  const games = rows.flatMap((row): Game[] => slipPicks(onSlips(row.game.card), choice.value).map((pick) => ({ row, pick, key: `${row.game.id}|${pick.id}` })))
-  const without = rows.filter((r) => !games.some((g) => g.row === r))
-  const over = rows.every((r) => r.state === 'done' || r.state === 'waiting' || r.state === 'off')
+  const playable = rows.filter((r) => r.state !== 'off')
+  const games = playable.flatMap((row): Game[] => slipPicks(onSlips(row.game.card), choice.value).map((pick) => ({ row, pick, key: `${row.game.id}|${pick.id}` })))
+  const without = playable.filter((r) => !games.some((g) => g.row === r))
+  const over = playable.every((r) => r.state === 'done' || r.state === 'waiting')
   const color = choice.name.toLowerCase()
   return (
     <section className="mb-8">
