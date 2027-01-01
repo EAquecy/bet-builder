@@ -1,0 +1,4 @@
+{ "date": "2027-01-01", "off": [], "games": {
+"65296": {"final":{"score":[2,1],"parts":[[4,6],[6,3],[6,4]],"players":{}},"marks":["right","right","wrong","right","right","right","right","right","right","wrong","right","right"],"extra":{"own:0:o12.5":"right"}},
+"65297": {"final":{"score":[0,2],"parts":[[5,7],[3,6]],"players":{}},"marks":["right","right","right","right","right","right","right","right","right","right","right","right"]}
+} }
