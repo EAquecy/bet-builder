@@ -25,6 +25,7 @@ export function savePrediction(match: Match, now: Date): SavedMatch {
     goals: pairOf(a.goals), ratingGoals: pairOf(rating), marketGoals: a.marketGoals && pairOf(a.marketGoals), odds: match.odds?.best.h2h ?? null,
     stats: Object.fromEntries(Object.entries(match.stats ?? {}).map(([k, f]) => [k, { home: round(f.home), away: round(f.away), spread: round(f.spread), average: { home: round(f.average.home), away: round(f.average.away) } }])),
     newsChecked: match.teamNews.checked,
+    ...(match.referee ? { referee: { name: match.referee.name, ...(match.referee.record ? { strictness: round(match.referee.record.strictness) } : {}) } } : {}),
   }
 }
 

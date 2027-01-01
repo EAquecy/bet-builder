@@ -24,9 +24,9 @@ const CLUBS: Record<LeagueId, string[][]> = {
   laliga: [
     ['Athletic Club', 'Ath Bilbao'], ['Osasuna', 'CA Osasuna'], ['Atlético', 'Club Atlético de Madrid', 'Atlético de Madrid', 'Atlético Madrid', 'Ath Madrid', 'Atleti'], ['Alavés', 'Deportivo Alavés', 'Alaves'],
     ['Elche', 'Elche CF'], ['Barcelona', 'FC Barcelona'], ['Getafe', 'Getafe CF'], ['Levante', 'Levante UD'], ['Málaga', 'Málaga CF', 'Malaga'],
-    ['Celta Vigo', 'RC Celta de Vigo', 'Celta'], ['Deportivo La Coruña', 'RC Deportivo La Coruña', 'RC Deportivo', 'Deportivo', 'La Coruna'], ['Espanyol', 'RCD Espanyol de Barcelona', 'Espanol'],
+    ['Celta Vigo', 'RC Celta de Vigo', 'Celta'], ['Deportivo La Coruña', 'RC Deportivo La Coruña', 'Deportivo de A Coruña', 'RC Deportivo', 'Deportivo', 'La Coruna'], ['Espanyol', 'RCD Espanyol de Barcelona', 'Espanol'],
     ['Rayo Vallecano', 'Rayo Vallecano de Madrid', 'Vallecano'], ['Real Betis', 'Real Betis Balompié', 'Betis'], ['Real Madrid', 'Real Madrid CF'],
-    ['Racing Santander', 'Real Racing Club de Santander', 'R. Racing Club', 'Santander'], ['Real Sociedad', 'Real Sociedad de Fútbol', 'Sociedad'], ['Sevilla', 'Sevilla FC'],
+    ['Racing Santander', 'Real Racing Club de Santander', 'R. Racing Club', 'Real Racing Club', 'Santander'], ['Real Sociedad', 'Real Sociedad de Fútbol', 'Sociedad'], ['Sevilla', 'Sevilla FC'],
     ['Valencia', 'Valencia CF'], ['Villarreal', 'Villarreal CF'], ['Leganés', 'CD Leganés', 'Leganes'], ['Cádiz', 'Cádiz CF', 'Cadiz'], ['Girona', 'Girona FC'],
     ['Granada', 'Granada CF'], ['Mallorca', 'RCD Mallorca'], ['Real Oviedo', 'Oviedo'], ['Valladolid', 'Real Valladolid CF'], ['Almería', 'UD Almería', 'Almeria'],
     ['Las Palmas', 'UD Las Palmas'],
@@ -40,27 +40,27 @@ const CLUBS: Record<LeagueId, string[][]> = {
   ],
   bundesliga: [
     ['Köln', '1. FC Köln', 'FC Koln', 'FC Cologne'], ['Union Berlin', '1. FC Union Berlin'], ['Mainz', '1. FSV Mainz 05'], ['Leverkusen', 'Bayer 04 Leverkusen', 'Bayer Leverkusen'],
-    ['Dortmund', 'Borussia Dortmund', 'B. Dortmund'], ['Mönchengladbach', 'Borussia Mönchengladbach', "M'gladbach"], ['Frankfurt', 'Eintracht Frankfurt', 'Ein Frankfurt'],
+    ['Dortmund', 'Borussia Dortmund', 'B. Dortmund'], ['Mönchengladbach', 'Borussia Mönchengladbach', "M'gladbach", "Borussia M'gladbach"], ['Frankfurt', 'Eintracht Frankfurt', 'Ein Frankfurt'],
     ['Augsburg', 'FC Augsburg'], ['Bayern', 'FC Bayern München', 'Bayern München', 'Bayern Munich'], ['Schalke', 'FC Schalke 04', 'Schalke 04'], ['Hamburg', 'Hamburger SV', 'Hamburg SV'],
     ['Leipzig', 'RB Leipzig'], ['Freiburg', 'SC Freiburg'], ['Paderborn', 'SC Paderborn 07'], ['Elversberg', 'SV 07 Elversberg', 'SV Elversberg'], ['Werder Bremen', 'SV Werder Bremen'],
-    ['Hoffenheim', 'TSG 1899 Hoffenheim', 'TSG Hoffenheim'], ['Stuttgart', 'VfB Stuttgart'], ['Heidenheim', '1. FC Heidenheim 1846'], ['St. Pauli', 'FC St. Pauli 1910', 'St Pauli'],
+    ['Hoffenheim', 'TSG 1899 Hoffenheim', 'TSG Hoffenheim'], ['Stuttgart', 'VfB Stuttgart'], ['Heidenheim', '1. FC Heidenheim 1846', '1. FC Heidenheim'], ['St. Pauli', 'FC St. Pauli 1910', 'St Pauli'],
     ['Hertha', 'Hertha BSC'], ['Holstein Kiel'], ['Darmstadt', 'SV Darmstadt 98'], ['Bochum', 'VfL Bochum 1848'], ['Wolfsburg', 'VfL Wolfsburg'],
   ],
   ligue1: [
     ['Auxerre', 'AJ Auxerre'], ['Monaco', 'AS Monaco FC', 'AS Monaco'], ['Angers', 'Angers SCO'], ['Troyes', 'ES Troyes AC', 'ESTAC Troyes'], ['Lorient', 'FC Lorient'],
     ['Le Havre', 'Le Havre AC', 'Havre Athletic Club'], ['Le Mans', 'Le Mans FC'], ['Lille', 'Lille OSC', 'LOSC Lille'], ['Nice', 'OGC Nice'], ['Lyon', 'Olympique Lyonnais'],
     ['Marseille', 'Olympique de Marseille', 'Olympique Marseille'], ['Paris FC'], ['PSG', 'Paris Saint-Germain FC', 'Paris Saint-Germain', 'Paris SG', 'Paris'],
-    ['Strasbourg', 'RC Strasbourg Alsace', 'RC Strasbourg'], ['Lens', 'Racing Club de Lens', 'RC Lens'], ['Brest', 'Stade Brestois 29'],
+    ['Strasbourg', 'RC Strasbourg Alsace', 'RC Strasbourg'], ['Lens', 'Racing Club de Lens', 'RC Lens'], ['Brest', 'Stade Brestois 29', 'Stade Brestois'],
     ['Rennes', 'Stade Rennais FC 1901', 'Stade Rennais', 'Stade Rennais FC'], ['Toulouse', 'Toulouse FC'], ['Ajaccio', 'AC Ajaccio'], ['Saint-Étienne', 'AS Saint-Étienne', 'St Etienne'],
     ['Clermont', 'Clermont Foot 63'], ['Metz', 'FC Metz'], ['Nantes', 'FC Nantes'], ['Montpellier', 'Montpellier HSC'], ['Reims', 'Stade de Reims'],
   ],
   ligaportugal: [
-    ['Académico de Viseu', 'Académico de Viseu FC', 'Academico Viseu', 'Ac. Viseu', 'Académico'], ['Nacional', 'CD Nacional', 'C.D. Nacional'], ['Santa Clara', 'CD Santa Clara'],
+    ['Académico de Viseu', 'Académico de Viseu FC', 'Academico Viseu', 'Ac. Viseu', 'Académico Viseu FC', 'Académico'], ['Nacional', 'CD Nacional', 'C.D. Nacional'], ['Santa Clara', 'CD Santa Clara'],
     ['Estrela da Amadora', 'CF Estrela da Amadora', 'CF Estrela Amadora', 'Estrela Amadora', 'Estrela'], ['Marítimo', 'CS Marítimo', 'Marítimo M.', 'Maritimo'], ['Casa Pia', 'Casa Pia AC'], ['Alverca', 'FC Alverca', 'Alverca Futebol', 'FC Alverca SAD'],
     ['Arouca', 'FC Arouca'], ['Famalicão', 'FC Famalicão', 'FC Famalicao', 'Famalicao'], ['Porto', 'FC Porto'], ['Estoril', 'GD Estoril Praia', 'GD Estoril', 'Estoril Praia'],
     ['Gil Vicente', 'Gil Vicente FC'], ['Moreirense', 'Moreirense FC'], ['Rio Ave', 'Rio Ave FC'], ['Benfica', 'Sport Lisboa e Benfica', 'SL Benfica'],
     ['Braga', 'Sporting Clube de Braga', 'Sporting Braga', 'Sp Braga', 'SC Braga'], ['Sporting', 'Sporting Clube de Portugal', 'Sporting CP', 'Sp Lisbon'],
-    ['Vitória SC', 'Vitória Guimarães', 'Vitória de Guimaraes', 'Vitoria Guimaraes', 'Guimaraes'], ['AVS', 'AFS'], ['Boavista', 'Boavista FC'], ['Tondela', 'CD Tondela'], ['Vizela', 'FC Vizela'], ['Chaves', 'GD Chaves'],
+    ['Vitória SC', 'Vitória Guimarães', 'Vitória de Guimaraes', 'Vitoria Guimaraes', 'Guimaraes'], ['AVS', 'AFS', 'AVS - Futebol SAD'], ['Boavista', 'Boavista FC'], ['Tondela', 'CD Tondela'], ['Vizela', 'FC Vizela'], ['Chaves', 'GD Chaves'],
     ['Paços de Ferreira', 'Pacos Ferreira'], ['Portimonense', 'Portimonense SC'], ['Farense', 'SC Farense'],
   ],
   superlig: [
@@ -77,8 +77,8 @@ const CLUBS: Record<LeagueId, string[][]> = {
     ['Ross County', 'Ross County FC'], ['St Johnstone', 'St. Johnstone FC'], ['St Mirren', 'St. Mirren FC', 'St Mirren FC'],
   ],
   cymru: [
-    ['Airbus UK', 'Airbus', 'Airbus UK Broughton'], ['Ammanford'], ['Barry Town', 'Barry', 'Barry Town United FC'], ['Briton Ferry'], ['Caernarfon'], ['Cambrian United'], ['Cardiff Met', 'Cardiff Metropolitan', 'Cardiff Metropolitan University FC'],
-    ['Colwyn Bay'], ['Connah’s Quay', 'Connahs Q.', 'Connah`s Quay Nomads FC'], ['Flint Town', 'Flint'], ['Haverfordwest'], ['Holywell', 'Holywell Town'], ['Llandudno'], ['Penybont'], ['The New Saints', 'TNS', 'The New Saints FC'], ['Trefelin', 'Trefelin BGC'],
+    ['Airbus UK', 'Airbus', 'Airbus UK Broughton'], ['Ammanford'], ['Barry Town', 'Barry', 'Barry Town United FC'], ['Briton Ferry'], ['Caernarfon', 'Caernarfon Town FC'], ['Cambrian United'], ['Cardiff Met', 'Cardiff Metropolitan', 'Cardiff Metropolitan University FC'],
+    ['Colwyn Bay'], ['Connah’s Quay', 'Connahs Q.', 'Connah`s Quay Nomads FC'], ['Flint Town', 'Flint', 'Flint Town United'], ['Haverfordwest', 'Haverfordwest County AFC'], ['Holywell', 'Holywell Town'], ['Llandudno', 'Llandudno FC'], ['Penybont', 'Pen-y-Bont FC'], ['The New Saints', 'TNS', 'The New Saints FC'], ['Trefelin', 'Trefelin BGC'],
   ],
 }
 

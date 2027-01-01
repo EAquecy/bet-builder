@@ -10,6 +10,7 @@ import { ActionBadge } from './badges'
 import { LineupsView } from './lineups'
 import { withOwnOdds, type OwnOdds } from './own-odds'
 import { BuilderTab } from './tab-builder'
+import { RefereeTab } from './tab-referee'
 import { SeasonTab } from './tab-season'
 import { StakesTab } from './tab-stakes'
 import { PricingTab } from './tab-pricing'
@@ -22,6 +23,7 @@ const TABS = [
   { value: 'stakes', label: 'What’s at stake' },
   { value: 'lineups', label: 'Lineups' },
   { value: 'season', label: 'This season' },
+  { value: 'referee', label: 'Referee' },
   { value: 'tactics', label: 'Coach & formation' },
   { value: 'squad', label: 'H2H & squads' },
   { value: 'availability', label: 'Injuries & fatigue' },
@@ -50,6 +52,7 @@ export function MatchAnalysis({ match }: { match: Match }) {
         {tab === 'stakes' && <StakesTab match={match} />}
         {tab === 'lineups' && <LineupsView match={match} />}
         {tab === 'season' && <SeasonTab match={match} />}
+        {tab === 'referee' && <RefereeTab match={match} />}
         {tab === 'tactics' && <TacticsTab match={match} analysis={analysis} />}
         {tab === 'squad' && <SquadTab match={match} analysis={analysis} />}
         {tab === 'availability' && <AvailabilityTab match={match} analysis={analysis} />}

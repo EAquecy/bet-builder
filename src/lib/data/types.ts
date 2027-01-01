@@ -199,6 +199,20 @@ export interface Zone { label: string; type: string; from: number; to: number }
 /** A league table, best side first, as it was before the day's matches. */
 export interface Standings { rows: StandingRow[]; zones: Zone[]; rounds: number }
 
+/** The referee of a match, with their league matches since the start of last season. */
+export interface Referee {
+  name: string
+  /** Null when they had no match in these leagues. */
+  record: {
+    matches: number
+    /** Averages a match, and what was usual in the same leagues at the time. */
+    own: { yellows: number; reds: number; fouls: number }
+    usual: { yellows: number; reds: number; fouls: number }
+    /** How many times the usual number of bookings we expect. */
+    strictness: number
+  } | null
+}
+
 export interface Match {
   id: string
   source: 'sample' | 'public' | 'live'
@@ -223,6 +237,8 @@ export interface Match {
   odds: MatchOdds | null
   /** Corners, shots, cards and fouls expected from each side. Missing when the source has too few matches. */
   stats?: Partial<Record<StatKey, StatForecast>>
+  /** Missing until the referee is named. The bookings in `stats` already allow for them. */
+  referee?: Referee
   /** What SportyBet offers on this match, on days when its list was sent to us. */
   offer?: Offer
   /** Missing when no source has a reliable table. */
