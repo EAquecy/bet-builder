@@ -1,1 +1,974 @@
-{ "date": "2026-12-31", "checkedAt": "2026-12-31T07:36:39Z", "matches": [] }
+{
+  "date": "2027-01-01",
+  "checkedAt": "2027-01-01T07:37:28Z",
+  "matches": [
+    {
+      "league": "epl",
+      "home": "Leeds",
+      "away": "Everton",
+      "kickoff": "2027-01-01T20:00:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Mateo Joseph",
+            "position": null,
+            "status": "out",
+            "reason": "Knee",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Brenden Aaronson",
+            "position": null,
+            "status": "out",
+            "reason": "Ankle",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Christian Norgaard",
+            "position": null,
+            "status": "out",
+            "reason": "Calf",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/leeds-united/top-four-race/team-news/leeds-vs-everton-injury-suspension-list-predicted-xis_612103.html"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "Millwall",
+      "away": "Wolves",
+      "kickoff": "2027-01-01T12:30:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Alfie Doughty",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Jordi Osei-Tutu",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Zak Sturge",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Thigh",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Adam Armstrong",
+            "position": null,
+            "status": "out",
+            "reason": "Suspended",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Nasser Djiga",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Ladislav Krejci",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Raul Jimenez",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/wolves/preview/millwall-vs-wolves-prediction-team-news-lineups_612058.html"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "Derby",
+      "away": "Blackburn",
+      "kickoff": "2027-01-01T15:00:00Z",
+      "teamNews": {
+        "home": [],
+        "away": [
+          {
+            "player": "Hayden Carter",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Injured late on at Wrexham",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/derby-county/preview/derby-vs-blackburn-prediction-team-news-lineups_612059.html"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "Norwich",
+      "away": "Lincoln",
+      "kickoff": "2027-01-01T15:00:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Kenny McLean",
+            "position": null,
+            "status": "out",
+            "reason": "Suspended",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Anis Ben Slimane",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Oscar Schwartau",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Mohamed Toure",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Tendayi Darikwa",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Deji Elerewe",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Daniel Oyegoke",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Conor McGrandles",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/norwich-city/preview/norwich-vs-lincoln-prediction-team-news-lineups_612060.html",
+        "https://www.skysports.com/football/news/11095/13472178/philippe-clement-norwich-appoint-former-rangers-boss-as-head-coach"
+      ],
+      "coaches": {
+        "home": "Jon Dahl Tomasson"
+      }
+    },
+    {
+      "league": "championship",
+      "home": "Southampton",
+      "away": "Cardiff",
+      "kickoff": "2027-01-01T15:00:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "James Bree",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Welington",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Flynn Downes",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Yousef Salech",
+            "position": null,
+            "status": "out",
+            "reason": "Suspended",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Calum Chambers",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Dylan Lawlor",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Gabriel Osho",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/southampton/preview/southampton-vs-cardiff-prediction-team-news-lineups_612061.html"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "Bristol City",
+      "away": "West Ham",
+      "kickoff": "2027-01-01T15:00:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Gibson Yah",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Cameron Pring",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Scott Twine",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Lorent Tolaj",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Injured",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Edvin Austbo",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Edson Alvarez",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Manor Solomon",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Jarrod Bowen",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/bristol-city/preview/bristol-city-vs-west-ham-prediction-team-news-lineups_612092.html"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "Wrexham",
+      "away": "Bolton",
+      "kickoff": "2027-01-01T15:00:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Nathan Broadhead",
+            "position": null,
+            "status": "out",
+            "reason": "Suspended",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Callum O'Hare",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Josh Windass",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Sam Smith",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Max Cleworth",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Ollie Rathbone",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Ben Sheaf",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Akin Famewo",
+            "position": null,
+            "status": "out",
+            "reason": "Calf",
+            "severity": "Unrated"
+          },
+          {
+            "player": "John McAtee",
+            "position": null,
+            "status": "out",
+            "reason": "Knee",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Gavin Bazunu",
+            "position": "GK",
+            "status": "doubtful",
+            "reason": "Thigh",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/wrexham/preview/wrexham-vs-bolton-prediction-team-news-lineups_612130.html"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "Watford",
+      "away": "QPR",
+      "kickoff": "2027-01-01T15:00:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Jeremy Ngakia",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Jordan Zemura",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Marc Bola",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Nikoloz Chikovani",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Othmane Maamma",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Soumaila Coulibaly",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Luca Kjerrumgaard",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Thigh",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Alfie Lloyd",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Amadou Mbengue",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Dennis Cirkin",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Jake Clarke-Salter",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Jimmy Dunne",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Kwame Poku",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/watford/preview/watford-vs-qpr-prediction-team-news-lineups_612118.html"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "Middlesbrough",
+      "away": "Preston",
+      "kickoff": "2027-01-01T15:00:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Will Lankshear",
+            "position": null,
+            "status": "out",
+            "reason": "Hamstring",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Connor Barron",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Myles Peart-Harris",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Rokas Pukstas",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Callum Lang",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Harry Clarke",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Pol Valentin",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Johnny Kenny",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Liam Gibbs",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Liam Lindsay",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/middlesbrough/championship-promotion-race/preview/middlesbrough-vs-preston-prediction-team-news-lineups_612117.html"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "West Brom",
+      "away": "Stoke",
+      "kickoff": "2027-01-01T15:00:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Harry Whitwell",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Jayson Molumby",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Nat Phillips",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Injured",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Djibril Soumare",
+            "position": null,
+            "status": "out",
+            "reason": "Muscle",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Lamine Cisse",
+            "position": "ST",
+            "status": "out",
+            "reason": "Muscle",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Eric Bocat",
+            "position": null,
+            "status": "out",
+            "reason": "Muscle",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Ato Ampah",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Jack McGlynn",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Injured",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/west-brom-albion/preview/west-brom-vs-stoke-prediction-team-news-lineups_612114.html"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "Birmingham",
+      "away": "Portsmouth",
+      "kickoff": "2027-01-01T15:00:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Ethan Laird",
+            "position": null,
+            "status": "out",
+            "reason": "Knee",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Marc Leonard",
+            "position": null,
+            "status": "out",
+            "reason": "Achilles",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Marko Milovanovic",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Colby Bishop",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Thomas Waddingham",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Luke Brooke-Smith",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Keshi Anderson",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Josh Murphy",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Connor Ogilvie",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Jayden Meghoma",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Benjamin Arthur",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Nicolas Schmid",
+            "position": "GK",
+            "status": "doubtful",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Iyad Mohamed",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Calf",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Marlon Pack",
+            "position": null,
+            "status": "doubtful",
+            "reason": "Illness",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/birmingham-city/preview/birmingham-vs-portsmouth-prediction-team-news-lineups_612110.html"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "Swansea",
+      "away": "Charlton",
+      "kickoff": "2027-01-01T15:00:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Marko Stamenic",
+            "position": null,
+            "status": "out",
+            "reason": "Ankle",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Jay Fulton",
+            "position": null,
+            "status": "out",
+            "reason": "Calf",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Goncalo Franco",
+            "position": null,
+            "status": "out",
+            "reason": "Muscle",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Adam Idah",
+            "position": null,
+            "status": "out",
+            "reason": "Ankle",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Cameron Burgess",
+            "position": "CB",
+            "status": "out",
+            "reason": "Knee",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Collins Sichenje",
+            "position": null,
+            "status": "out",
+            "reason": "Knee",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Harvey Knibbs",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Rob Apter",
+            "position": null,
+            "status": "out",
+            "reason": "Reason not given",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/swansea-city/preview/swansea-vs-charlton-prediction-team-news-lineups_612108.html"
+      ]
+    },
+    {
+      "league": "championship",
+      "home": "Burnley",
+      "away": "Sheffield United",
+      "kickoff": "2027-01-01T17:30:00Z",
+      "teamNews": {
+        "home": [
+          {
+            "player": "Josh Cullen",
+            "position": null,
+            "status": "out",
+            "reason": "Suspended",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Kyle Walker",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Jamie Vardy",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Hjalmar Ekdal",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Jacob Bruun Larsen",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Hannibal Mejbri",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Michael Obafemi",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          }
+        ],
+        "away": [
+          {
+            "player": "Femi Seriki",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Matt Doherty",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Tahith Chong",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Ryan One",
+            "position": null,
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Kalvin Phillips",
+            "position": null,
+            "status": "out",
+            "reason": "Not fully fit",
+            "severity": "Unrated"
+          },
+          {
+            "player": "Michael Cooper",
+            "position": "GK",
+            "status": "out",
+            "reason": "Injured",
+            "severity": "Unrated"
+          }
+        ]
+      },
+      "sources": [
+        "https://www.sportsmole.co.uk/football/burnley/preview/burnley-vs-sheff-utd-prediction-team-news-lineups_612112.html"
+      ]
+    }
+  ]
+}
