@@ -1,6 +1,6 @@
 /** Ready-made bet builders. "Safe" means likelier, never certain. */
 import type { Match } from '@/lib/data/types'
-import { priceBuilder, type Analysis, type CardPick, type Leg, type PlayerPick } from './analyse'
+import { canMark, priceBuilder, type Analysis, type CardPick, type Leg, type PlayerPick } from './analyse'
 import { bestCombination, CANDIDATES, safeEnough, type Mood } from './combine'
 import { learnedJoint, learnedLeg } from './learn'
 import type { LegGroup } from './markets'
@@ -73,7 +73,7 @@ function boldLegs(legs: readonly Leg[]): Leg[] {
 /** The best two or three picks from one match. */
 export function sameMatch(row: Row, mood: Mood): Suggestion | null {
   if (!isOpen(row)) return null
-  const legs = mood === 'safe' ? safeEnough(cardLegs(row)) : boldLegs(row.analysis.legs.filter((l) => l.kind === 'score' && !l.order))
+  const legs = mood === 'safe' ? safeEnough(cardLegs(row)) : boldLegs(row.analysis.legs.filter((l) => l.kind === 'score' && !l.order && canMark(row.match, l)))
   const best = bestCombination(legs, row.analysis.states.model, mood)
   if (!best) return null
   const price = priceBuilder(row.analysis, best.legs)
