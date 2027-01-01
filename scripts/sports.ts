@@ -53,7 +53,8 @@ function save(sport: OtherSport, fresh: readonly SavedGame[], moved: ReadonlyMap
   const dates = [...new Set([...fresh.map((g) => dayOf(sport, g.start)), ...recent(sport)])].sort()
   for (const date of dates) {
     const was = readSlate(sport, date) ?? { date, games: [], combos: [] }
-    const next = withGames(sport, was, fresh, moved, now, combosFor)
+    const off = readSlateResults(sport, date)?.off ?? []
+    const next = withGames(sport, was, fresh, moved, now, (games) => combosFor(games.filter((g) => !off.includes(g.id))))
     if (next) { writeSlate(sport, next); console.log(`${sport} ${date}: ${next.games.length} games saved, ${next.combos.length} combinations.`) }
   }
 }
