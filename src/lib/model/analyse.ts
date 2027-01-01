@@ -9,7 +9,7 @@ import { cornerGrid, impliedGoalMeans, outcomes, probability, scoreGrid, type Gr
 import { legEvidence, agrees, playerEvidence, support, type Evidence } from './evidence'
 import { sameName, starts } from '../data/names'
 import { adjust, kindOf } from './learn'
-import { buildLegs, chance, countModel, leadPicks, matchStates, overlap, pickForCard, sectionOf, standout, themeOf, worthACard, type Counts, type Leg, type States } from './markets'
+import { buildLegs, chance, countModel, leadPicks, matchStates, overlap, pickForCard, sectionOf, standout, themeOf, upPicks, worthACard, type Counts, type Leg, type States } from './markets'
 import { highestRisk, rotationAudit, type RotationAudit, type RotationRisk } from './schedule'
 import { tacticalEdge, type TacticalEdge } from './tactics'
 
@@ -235,7 +235,7 @@ export function statPicks(legs: readonly Leg[], states: States, counts: Counts, 
 
 const legPick = (l: Leg): CardPick => ({ id: l.id, label: l.label, p: l.model, ...(l.odds && !l.derived ? { odds: l.odds } : {}) })
 
-/** Four picks everyone looks for, then the ones these teams' and players' numbers point to. Chances include what the app learned from earlier results, so kinds that keep missing lose places. */
+/** Four picks everyone looks for, 1UP and 2UP for the likelier side, then the ones these teams' and players' numbers point to. Chances include what the app learned from earlier results, so kinds that keep missing lose places. */
 function buildCard(modelLegs: readonly Leg[], states: States, counts: Counts, modelPlayers: readonly PlayerPick[], home: TeamContext, away: TeamContext, referee?: Referee): CardPick[] {
   const lessonFor = (id: string, p: number) => adjust(p, kindOf(id, home.short, away.short))
   const legs = modelLegs.map((l) => ({ ...l, model: lessonFor(l.id, l.model) }))
@@ -250,7 +250,7 @@ function buildCard(modelLegs: readonly Leg[], states: States, counts: Counts, mo
   // The Risk level view takes its safe picks from the card, so the card keeps places for a safe combination.
   const inModel = (from: readonly Leg[]) => modelLegs.filter((l) => from.some((x) => x.id === l.id))
   const safe = safeAround(inModel(lead), inModel(backed), states) ?? safeAround(inModel(lead), modelLegs, states) ?? []
-  const fixed = [...lead, ...legs.filter((l) => safe.some((x) => x.id === l.id) && !lead.includes(l))]
+  const fixed = [...lead, ...legs.filter((l) => safe.some((x) => x.id === l.id) && !lead.includes(l)), ...upPicks(legs)]
   const wanted = CARD_SIZE - fixed.length - Number(Boolean(scorer))
   const picked = statPicks(legs, states, counts, players, home, away, fixed, wanted, scorer)
   const start = [...fixed, ...picked.flatMap((x) => x.leg ?? [])]

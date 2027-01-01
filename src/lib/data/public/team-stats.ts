@@ -8,6 +8,8 @@ export interface StatRow {
   home: string
   away: string
   stats: Partial<Record<StatKey, [number, number]>> | null
+  /** The most goals each side was ahead by at any time. */
+  lead?: [number, number]
 }
 
 export interface StatForecast {

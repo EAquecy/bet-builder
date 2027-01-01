@@ -134,6 +134,8 @@ export interface RecentMatch {
   ft: [own: number, other: number]
   ht: [own: number, other: number] | null
   xg: [own: number, other: number] | null
+  /** The most goals each side was ahead by at any time. Missing when the order of the goals is not known. */
+  lead?: [own: number, other: number]
   stats: Partial<Record<StatKey, [own: number, other: number]>>
 }
 

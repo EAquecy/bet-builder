@@ -35,6 +35,12 @@ describe('what SportyBet offers', () => {
     expect(picked('epl')).toBeGreaterThan(0)
     expect(picked('championship')).toBe(0)
   })
+  it('puts 1UP and 2UP for the likelier side on the card, except in Wales', () => {
+    const ups = (league: 'epl' | 'cymru') => analyse({ ...match, league, offer: undefined }).card.filter((x) => x.id.startsWith('lead:')).map((x) => x.id)
+    expect(ups('epl')[0]).toMatch(/^lead:(home|away)(1|2up)$/)
+    expect(new Set(ups('epl').map((id) => id.slice(5, 9))).size).toBe(1)
+    expect(ups('cymru')).toEqual([])
+  })
   it('never suggests goalkeeper saves', () => {
     const saves = { home: 3, away: 3, spread: 1.5, average: { home: 3, away: 3 } }
     const { legs, card } = analyse({ ...match, stats: { ...match.stats, saves } })

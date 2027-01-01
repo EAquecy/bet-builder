@@ -4,7 +4,7 @@ import { parseBriefing, type Briefing } from '@/lib/data/public/briefing'
 import { leagueSlate } from '@/lib/data/public/build'
 import { cupMatches } from '@/lib/data/public/cups'
 import { isKnownClub, knownClubs } from '@/lib/data/public/clubs'
-import { fromCsv, fromMatchday, fromOpenFootball, mergeRecords, zonedTime, type MatchRecord } from '@/lib/data/public/records'
+import { fromCsv, fromMatchday, fromOpenFootball, matchdayExtras, mergeRecords, zonedTime, type MatchRecord } from '@/lib/data/public/records'
 import { startingRatings } from '@/lib/data/public/ratings'
 import { hasKit, matchKits } from '@/lib/kits'
 import { analyse } from '@/lib/model/analyse'
@@ -75,6 +75,16 @@ describe('free sources', () => {
     expect(warnings).toHaveLength(1)
     expect(matches[0]!.home.position).toBeNull()
   })
+})
+
+describe('how far each side was ahead', () => {
+  const head = 'date,home,away,score_home,score_away\n'
+  const lead = (ft: string, goals: string) => matchdayExtras('epl', `date,home,away,ft_home,ft_away\n2026-12-01,Hull,Leeds,${ft}`, head + goals.split(' ').filter(Boolean).map((g) => `2026-12-01,Hull,Leeds,${g}\n`).join(''))[0]?.lead
+  it('follows the goals', () => {
+    expect(lead('2,2', '1,0 2,0 2,1 2,2')).toEqual([2, 0])
+    expect(lead('0,0', '')).toEqual([0, 0])
+  })
+  it('says nothing when a goal is missing', () => expect(lead('2,1', '1,0 2,1')).toBeUndefined())
 })
 
 describe('the stored briefing', () => {

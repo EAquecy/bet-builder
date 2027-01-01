@@ -53,6 +53,7 @@ describe('meaning', () => {
     ['dcGoals:Leeds or Villao1.5', 'Leeds or Villa & over 1.5 goals', 'Right only if both happen: there is a winner (no draw), and there are 2 or more goals.'],
     ['resultGoals:Leeds winu1.5', 'Leeds win & under 1.5 goals', 'Right only if both happen: Leeds win, and there is 1 goal or none.'],
     ['goalsBtts:overgg', 'Goals over 2.5 & GG', 'Right only if both happen: there are 3 or more goals, and both teams score.'],
+    ['lead:away2up', 'Leeds win or lead by 2 (2UP)', 'Right as soon as Leeds are two goals ahead at any time, even if they don’t win. Also right if they win by any score. Extra time does not count.'],
   ])('%s', (id, label, text) => expect(meaning(id, label)).toBe(text))
   it('leaves picks with one part alone', () => expect(meaning('result:Leeds or draw', 'Leeds or draw')).toBeNull())
 })
