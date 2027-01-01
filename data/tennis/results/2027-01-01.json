@@ -1,4 +1,6 @@
 { "date": "2027-01-01", "off": [], "games": {
 "65296": {"final":{"score":[2,1],"parts":[[4,6],[6,3],[6,4]],"players":{}},"marks":["right","right","wrong","right","right","right","right","right","right","wrong","right","right"],"extra":{"own:0:o12.5":"right"}},
-"65297": {"final":{"score":[0,2],"parts":[[5,7],[3,6]],"players":{}},"marks":["right","right","right","right","right","right","right","right","right","right","right","right"]}
+"65297": {"final":{"score":[0,2],"parts":[[5,7],[3,6]],"players":{}},"marks":["right","right","right","right","right","right","right","right","right","right","right","right"]},
+"65298": {"final":{"score":[2,0],"parts":[[7,5],[6,1]],"players":{}},"marks":["wrong","right","wrong","wrong","wrong","wrong","wrong","right","right","right","right","wrong"],"extra":{"sethcp:0:1.5":"right","own:1:u12.5":"right"}},
+"65299": {"final":{"score":[1,2],"parts":[[6,7],[6,1],[4,6]],"players":{}},"marks":["wrong","right","wrong","right","right","right","right","wrong","wrong","wrong","right","right"],"extra":{"setgames:o9.5":"right","win:0&games:o18.5":"wrong"}}
 } }
