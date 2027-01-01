@@ -27,6 +27,7 @@ interface RawEvent {
   event_date: string
   status: string
   replaced_by: number | null
+  referee_id?: number | null
   current_minute: number | null
   period: string | null
   home_score: number | null
@@ -42,6 +43,8 @@ export interface BsdEvent extends LiveScore {
   away: string
   kickoff: string
   ht: Pair | null
+  /** Null until one is named. */
+  referee?: number | null
 }
 
 const pairOf = (a: number | null | undefined, b: number | null | undefined): Pair | null => (Number.isInteger(a) && Number.isInteger(b) ? [a!, b!] : null)
@@ -58,7 +61,7 @@ export function bsdEvents(raw: { results: RawEvent[] }): BsdEvent[] {
     return [{
       event: e.id, league, home: clubName(league, e.home_team), away: clubName(league, e.away_team), kickoff: new Date(e.event_date).toISOString(),
       state, score: state === 'before' || state === 'off' ? null : score, minute: state === 'live' ? e.current_minute : null, // During the first half this field holds the running score.
-      firstHalf: e.status === '1st_half', ht: e.status === '1st_half' ? null : pairOf(e.home_score_ht, e.away_score_ht),
+      firstHalf: e.status === '1st_half', ht: e.status === '1st_half' ? null : pairOf(e.home_score_ht, e.away_score_ht), referee: e.referee_id ?? null,
     }]
   })
 }

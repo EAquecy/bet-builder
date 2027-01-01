@@ -28,6 +28,8 @@ export interface SavedMatch {
   odds: [number, number, number] | null
   stats: Partial<Record<StatKey, StatForecast>>
   newsChecked: boolean
+  /** Who was due to referee, and how far that moved the expected bookings. Saved since 1 January 2027. */
+  referee?: { name: string; strictness?: number }
 }
 
 /** A safe or daring combination as the Risk level view showed it. It can change until its first match kicks off. */

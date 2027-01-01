@@ -80,6 +80,7 @@ With `BSD_API_KEY` set, the app also uses [Bzzoiro Sports Data](https://sports.b
 
 - Live scores on the match cards and in Prediction History, through `/api/live`. The server keeps one copy a minute, so the number of visitors does not use up the 7,500 free requests a day.
 - Announced lineups, usually about an hour before kickoff. Each card opens both elevens in formation, with the substitutes. An open page asks for them every two minutes from two hours before kickoff, and the server asks the source at most every three minutes per match. The source's predicted lineups are not used. A player pick is flagged when the player does not start.
+- Who referees each match, usually named a day or more before. See "Referees" below.
 - Kickoff times, when a match was moved by a few minutes, for example for TV.
 - Injuries and suspensions, added to the morning briefing. A player the briefing did not name only moves the chances if they have been starting. The list changes after kickoff, so it is not used from then on.
 - Results for `npm run predictions`: scores, goals in order, cards, match figures and player figures, soon after full time.
@@ -87,6 +88,19 @@ With `BSD_API_KEY` set, the app also uses [Bzzoiro Sports Data](https://sports.b
 On the picks from 26 to 28 December 2026, marking with Bzzoiro alone gave the same mark in all 310 cases that could be compared. Two player names could not be matched, and such picks wait for open-matchday.
 
 Its licence allows showing the data in this app but not passing on the raw data. Do not commit its files or the key. `BSD=on` tries it on a local server where the network adds the key.
+
+### Referees
+
+Each match shows its referee and how many yellow cards, red cards and fouls their league matches had since the start of last season, beside what was usual in those leagues (`src/lib/data/public/referees.ts`). Bzzoiro says who refereed each match and football-data.co.uk has the figures. Premier League and Championship referees are shared, so both count. The Cymru Premier has no referee data, and a match without a named referee is forecast from the two teams alone.
+
+The expected bookings are multiplied by how strict the referee has been, with 20 ordinary matches mixed in so that a few matches change little. `scripts/backtest-referees.ts` tested this on lines from 2.5 to 5.5 bookings, each match forecast only from earlier ones. The 20 was chosen on 2025-26 and checked on 2026-27 (log loss, lower is better):
+
+| | Matches | Teams only | With the referee | z |
+| --- | --- | --- | --- | --- |
+| 2025-26 | 2,984 | 0.6046 | 0.5987 | −3.2 |
+| 2026-27 | 1,267 | 0.6092 | 0.6035 | −2.1 |
+
+Bookings rated 60% or more came in 72.2% of the time with the referee and 71.7% without in 2026-27, so the gain is real but small. A player's fouls and cards are left as they were. On 11,589 starts in 2026-27, adjusting them for the referee made no difference that could be told from luck (z between −0.6 and −1.4). The half of a bookings forecast that comes from SportyBet's list, on days when there is one, is not adjusted.
 
 ### Cup and European matches
 
