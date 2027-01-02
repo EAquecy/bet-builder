@@ -63,6 +63,14 @@ const CLUBS: Record<LeagueId, string[][]> = {
     ['Vitória SC', 'Vitória Guimarães', 'Vitória de Guimaraes', 'Vitoria Guimaraes', 'Guimaraes'], ['AVS', 'AFS', 'AVS - Futebol SAD'], ['Boavista', 'Boavista FC'], ['Tondela', 'CD Tondela'], ['Vizela', 'FC Vizela'], ['Chaves', 'GD Chaves'],
     ['Paços de Ferreira', 'Pacos Ferreira'], ['Portimonense', 'Portimonense SC'], ['Farense', 'SC Farense'],
   ],
+  eredivisie: [
+    ['ADO Den Haag', 'Den Haag'], ['Ajax', 'AFC Ajax', 'Ajax Amsterdam'], ['AZ', 'AZ Alkmaar'], ['Cambuur', 'SC Cambuur', 'SC Cambuur-Leeuwarden', 'SC Cambuur Leeuwarden'],
+    ['Excelsior', 'SBV Excelsior', 'Excelsior Rotterdam'], ['Feyenoord', 'Feyenoord Rotterdam'], ['Fortuna Sittard', 'For Sittard', 'Sittard'], ['Go Ahead Eagles', 'G.A. Eagles'],
+    ['Groningen', 'FC Groningen'], ['Heerenveen', 'SC Heerenveen', 'sc Heerenveen'], ['NEC Nijmegen', 'NEC', 'N.E.C.', 'N.E.C. Nijmegen', 'Nijmegen'], ['PEC Zwolle', 'Zwolle'],
+    ['PSV', 'PSV Eindhoven'], ['Sparta Rotterdam'], ['Telstar', 'SC Telstar', 'Telstar 1963'], ['Twente', 'FC Twente', "FC Twente '65", 'FC Twente Enschede'], ['Utrecht', 'FC Utrecht'],
+    ['Willem II', 'Willem II Tilburg'], ['Almere City', 'Almere City FC'], ['Emmen', 'FC Emmen'], ['Heracles', 'Heracles Almelo'], ['NAC Breda'], ['RKC Waalwijk', 'Waalwijk'],
+    ['Vitesse', 'SBV Vitesse'], ['Volendam', 'FC Volendam'],
+  ],
   superlig: [
     ['Alanyaspor'], ['Amedspor', 'Amed SFK'], ['Başakşehir', 'İstanbul Başakşehir', 'Istanbul Basaksehir', 'Başakşehir FK', 'Buyuksehyr'], ['Beşiktaş', 'Beşiktaş JK', 'Besiktas'],
     ['Çorum', 'Çorum FK', 'Corum'], ['Erzurumspor', 'Erzurumspor FK', 'Erzurum BB'], ['Eyüpspor', 'Eyupspor'], ['Fenerbahçe', 'Fenerbahce'], ['Galatasaray'], ['Gaziantep', 'Gaziantep FK'],

@@ -17,7 +17,7 @@ import { DIVISION_CODES, fromCsv, fromMatchday, fromOpenFootball, matchdayExtras
 const HOUR = 3600
 const OPENFOOTBALL = 'https://raw.githubusercontent.com/openfootball/football.json/master'
 /** Leagues with a current fixture list in openfootball. */
-const CODES: Partial<Record<LeagueId, string>> = { epl: 'en.1', championship: 'en.2', laliga: 'es.1', seriea: 'it.1', bundesliga: 'de.1', ligue1: 'fr.1', ligaportugal: 'pt.1' }
+const CODES: Partial<Record<LeagueId, string>> = { epl: 'en.1', championship: 'en.2', laliga: 'es.1', seriea: 'it.1', bundesliga: 'de.1', ligue1: 'fr.1', ligaportugal: 'pt.1', eredivisie: 'nl.1' }
 export const CSV = 'https://football-data.co.uk'
 export const MATCHDAY = 'https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data'
 const BRIEFING_URL = process.env.BRIEFING_URL ?? 'https://raw.githubusercontent.com/eaquecy/bet-builder/main/data/briefing.json'
@@ -31,7 +31,7 @@ export async function load(url: string, headers?: Record<string, string>): Promi
 }
 
 /** Raise the number when the parsed shape or the league list changes, because the host keeps this cache between releases. */
-const CACHE = 'pitchquant-public-13'
+const CACHE = 'pitchquant-public-14'
 const cached = <T>(key: string[], seconds: number, get: () => Promise<T>) =>
   // The daily script runs outside Next.js, where this cache does not exist.
   process.env.PITCHQUANT_SCRIPT === '1' ? get() : unstable_cache(get, [CACHE, ...key], { revalidate: seconds })()
@@ -66,7 +66,7 @@ const results = (league: LeagueId, season: string) =>
 
 export const FOLDERS: Record<LeagueId, string> = {
   epl: 'ENG_1_premier-league', championship: 'ENG_2_championship', laliga: 'ESP_1_la-liga', seriea: 'ITA_1_serie-a', bundesliga: 'GER_1_bundesliga', ligue1: 'FRA_1_ligue-1',
-  ligaportugal: 'POR_1_primeira-liga', superlig: 'TUR_1_super-lig', scotland: 'SCO_1_premiership', cymru: 'WAL_1_cymru-premier',
+  ligaportugal: 'POR_1_primeira-liga', eredivisie: 'NED_1_eredivisie', superlig: 'TUR_1_super-lig', scotland: 'SCO_1_premiership', cymru: 'WAL_1_cymru-premier',
 }
 
 /** Regular starters per club. The full player file is far too large to cache, so only the summary is kept. */

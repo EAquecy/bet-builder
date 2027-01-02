@@ -10,7 +10,7 @@ import { devigPower } from '../src/lib/quant/odds'
 
 const folder = process.argv[2]!
 const SEASONS = ['1617', '1718', '1819', '1920', '2021', '2122', '2223', '2324', '2425', '2526', '2627']
-const DIVISIONS: Record<string, LeagueId> = { E0: 'epl', E1: 'championship', SP1: 'laliga', P1: 'ligaportugal', D1: 'bundesliga', I1: 'seriea', F1: 'ligue1', SC0: 'scotland', T1: 'superlig' }
+const DIVISIONS: Record<string, LeagueId> = { E0: 'epl', E1: 'championship', SP1: 'laliga', P1: 'ligaportugal', D1: 'bundesliga', I1: 'seriea', F1: 'ligue1', N1: 'eredivisie', SC0: 'scotland', T1: 'superlig' }
 const DAY = 86_400_000
 type Three = [number, number, number]
 interface Row { season: string; date: string; home: string; away: string; ft: [number, number]; h2h: Three; total: [number, number] }

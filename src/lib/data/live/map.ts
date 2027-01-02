@@ -2,7 +2,7 @@
 import { findCoach } from '../coaches'
 import type { Absence, Coach, FixtureTag, Formation, H2HMeeting, LeagueId, Match, MatchOdds, OverUnder, QuoteSet, ScheduleEntry, TeamContext } from '../types'
 
-export const API_FOOTBALL_LEAGUES: Record<number, LeagueId> = { 39: 'epl', 40: 'championship', 140: 'laliga', 135: 'seriea', 78: 'bundesliga', 61: 'ligue1', 94: 'ligaportugal', 203: 'superlig', 179: 'scotland', 110: 'cymru' }
+export const API_FOOTBALL_LEAGUES: Record<number, LeagueId> = { 39: 'epl', 40: 'championship', 140: 'laliga', 135: 'seriea', 78: 'bundesliga', 61: 'ligue1', 94: 'ligaportugal', 88: 'eredivisie', 203: 'superlig', 179: 'scotland', 110: 'cymru' }
 
 export const ODDS_API_SPORTS: Partial<Record<LeagueId, string>> = {
   epl: 'soccer_epl',
@@ -12,6 +12,7 @@ export const ODDS_API_SPORTS: Partial<Record<LeagueId, string>> = {
   bundesliga: 'soccer_germany_bundesliga',
   ligue1: 'soccer_france_ligue_one',
   ligaportugal: 'soccer_portugal_primeira_liga',
+  eredivisie: 'soccer_netherlands_eredivisie',
   superlig: 'soccer_turkey_super_league',
   scotland: 'soccer_spl',
 }

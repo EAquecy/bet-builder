@@ -22,7 +22,7 @@ const ENGLAND: readonly Cup[] = [['ENG_CUP_efl-cup', 'Cup'], ['ENG_CUP_fa-cup', 
 export const CUPS: Record<LeagueId, readonly Cup[]> = {
   epl: [...EUROPE, ...ENGLAND], championship: ENGLAND, laliga: [...EUROPE, ['ESP_CUP_copa-del-rey', 'Cup']], seriea: [...EUROPE, ['ITA_CUP_coppa-italia', 'Cup']],
   bundesliga: [...EUROPE, ['GER_CUP_dfb-pokal', 'Cup']], ligue1: [...EUROPE, ['FRA_CUP_coupe-de-france', 'Cup']], ligaportugal: [...EUROPE, ['POR_CUP_taca-de-portugal', 'Cup']],
-  superlig: EUROPE, scotland: [...EUROPE, ['SCO_CUP_league-cup', 'Cup'], ['SCO_CUP_scottish-cup', 'Cup']], cymru: [],
+  eredivisie: [...EUROPE, ['NED_CUP_knvb-beker', 'Cup']], superlig: EUROPE, scotland: [...EUROPE, ['SCO_CUP_league-cup', 'Cup'], ['SCO_CUP_scottish-cup', 'Cup']], cymru: [],
 }
 
 /** Results and fixtures that involve a club of this league. */
