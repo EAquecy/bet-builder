@@ -1,6 +1,7 @@
 /** Every bet the app works out for a game, how each is settled, and which twelve go on the card. */
 import type { Mark } from '../history/types'
 import { adjust, type Lessons } from '../model/learn'
+import { nowNamed } from './meaning'
 import { simulateNba } from './nba/model'
 import { random } from './random'
 import { simulateTennis } from './tennis/model'
@@ -48,11 +49,12 @@ function readTest(id: string): Test {
     case 'half': return inParts((x) => la(sum(x[0]!) + sum(x[1]!)))
     case 'halfhcp': return inParts((x) => lead(x[0]!) + lead(x[1]!) + by > 0)
     case 'quarter': case 'setgames': return inParts((x) => la(sum(x[0]!)))
-    case 'quarterhcp': return inParts((x) => lead(x[0]!) + by > 0)
+    case 'quarterhcp': case 'set1hcp': return inParts((x) => lead(x[0]!) + by > 0)
     case 'games': return inParts((x) => la(sum(add(x))))
     case 'own': return inParts((x) => lb(add(x)[i]))
     case 'gamehcp': return inParts((x) => lead(add(x)) + by > 0)
     case 'set': return inParts((x) => { const s = x[i - 1]; return s ? lead(s, by as 0 | 1) > 0 : null })
+    case 'nil': return inParts((x) => x.some((s) => Math.min(...s) === 0) === (a === 'yes'))
     case 'tiebreak': return inParts((x) => x.some((s) => sum(s) === 13) === (a === 'yes'))
     default: return () => null
   }
@@ -112,20 +114,22 @@ function tennisBets(model: Extract<GameModel, { sport: 'tennis' }>, sides: reado
   const span = five ? 9 : 5
   const own = five ? 18.5 : 11.5
   return [
-    ...both.map((i) => ({ id: `win:${i}`, group: 'win', event: 'Winner', option: i ? '2' : '1', label: `${sides[i].short} wins` })),
-    ...lines(middle - span, middle + span).flatMap((x) => ou('games:', 'games', 'Total Games Over/Under', x, (s, at) => `${s} ${at} games`)),
-    ...both.map((i) => ({ id: `set:1:${i}`, group: 'set1', event: '1st Set - Winner', option: i ? '2' : '1', label: `${sides[i].short} wins the 1st set` })),
-    ...both.map((i) => ({ id: `set:2:${i}`, group: 'set2', event: '2nd Set - Winner', option: i ? '2' : '1', label: `${sides[i].short} wins the 2nd set` })),
-    ...both.flatMap((i) => lines(five ? -9.5 : -6.5, five ? 9.5 : 6.5).filter((x) => Math.abs(x) > 1).map((x) => ({ id: `gamehcp:${i}:${x}`, group: 'gamehcp', event: 'Game Handicap', option: signed(x), label: `${sides[i].short} ${signed(x)} games` }))),
+    ...both.map((i) => ({ id: `win:${i}`, group: 'win', event: 'Winner', option: i ? 'Away' : 'Home', label: `${sides[i].short} wins` })),
+    ...lines(middle - span, middle + span).flatMap((x) => ou('games:', 'games', 'Total games', x, (s, at) => `${s} ${at} games`)),
+    ...both.map((i) => ({ id: `set:1:${i}`, group: 'set1', event: '1st set - winner', option: i ? 'Away' : 'Home', label: `${sides[i].short} wins the 1st set` })),
+    ...both.map((i) => ({ id: `set:2:${i}`, group: 'set2', event: '2nd set - winner', option: i ? 'Away' : 'Home', label: `${sides[i].short} wins the 2nd set` })),
+    ...both.flatMap((i) => lines(five ? -9.5 : -6.5, five ? 9.5 : 6.5).filter((x) => Math.abs(x) > 1).map((x) => ({ id: `gamehcp:${i}:${x}`, group: 'gamehcp', event: 'Game handicap', option: spread(i, x), label: `${sides[i].short} ${signed(x)} games` }))),
     ...both.flatMap((i) => (five ? [-2.5, -1.5, 1.5, 2.5] : [-1.5, 1.5]).map((x) => ({
-      id: `sethcp:${i}:${x}`, group: 'sethcp', event: 'Set Handicap', option: signed(x),
+      id: `sethcp:${i}:${x}`, group: 'sethcp', event: 'Set handicap', option: spread(i, x),
       label: x === (five ? 2.5 : 1.5) ? `${sides[i].short} wins a set` : x === (five ? -2.5 : -1.5) ? `${sides[i].short} wins in straight sets` : `${sides[i].short} ${signed(x)} sets`,
     }))),
-    ...(five ? [3.5, 4.5] : [2.5]).flatMap((x) => ou('sets:', 'sets', 'Total Sets Over/Under', x, (s, at) => `${s} ${at} sets`)),
-    ...both.flatMap((i) => lines(own - 5, own + 5).flatMap((x) => ou(`own:${i}:`, `own${i}`, 'Player Total Games Over/Under', x, (s, at) => `${sides[i].short} ${s.toLowerCase()} ${at} games`))),
-    ...[8.5, 9.5, 10.5].flatMap((x) => ou('setgames:', 'setgames', '1st Set - Total Games', x, (s, at) => `1st set ${s.toLowerCase()} ${at} games`)),
-    ...(['yes', 'no'] as const).map((x) => ({ id: `tiebreak:${x}`, group: 'tiebreak', event: 'Tie-Break in Match', option: x === 'yes' ? 'Yes' : 'No', label: x === 'yes' ? 'A tie-break in the match' : 'No tie-break in the match' })),
-    ...both.flatMap((i) => lines(middle - span + 1, middle + span - 1).flatMap((x) => ou(`win:${i}&games:`, 'wingames', 'Winner & Total Games', x, (s, at) => `${sides[i].short} wins & ${s.toLowerCase()} ${at} games`))),
+    ...(five ? [3.5, 4.5] : [2.5]).flatMap((x) => ou('sets:', 'sets', 'Total sets', x, (s, at) => `${s} ${at} sets`)),
+    ...both.flatMap((i) => lines(own - 5, own + 5).flatMap((x) => ou(`own:${i}:`, `own${i}`, 'Player total games', x, (s, at) => `${sides[i].short} ${s.toLowerCase()} ${at} games`))),
+    ...[8.5, 9.5, 10.5].flatMap((x) => ou('setgames:', 'setgames', '1st set - total games', x, (s, at) => `1st set ${s.toLowerCase()} ${at} games`)),
+    ...both.flatMap((i) => lines(-3.5, 3.5).map((x) => ({ id: `set1hcp:${i}:${x}`, group: 'set1hcp', event: '1st set - game handicap', option: spread(i, x), label: `${sides[i].short} ${signed(x)} games in the 1st set` }))),
+    ...both.map((i) => ({ id: `set:1:${i}&win:${i}`, group: 'double', event: 'Double result (1st set/match)', option: i ? 'Away/Away' : 'Home/Home', label: `${sides[i].short} wins the 1st set & the match` })),
+    ...(['yes', 'no'] as const).map((x) => ({ id: `nil:${x}`, group: 'nil', event: 'Any set to nil', option: x === 'yes' ? 'Yes' : 'No', label: x === 'yes' ? 'A set ends 6–0' : 'No set ends 6–0' })),
+    ...both.flatMap((i) => lines(middle - span + 1, middle + span - 1).flatMap((x) => ou(`win:${i}&games:`, 'wingames', 'Winner & total', x, (s, at) => `${sides[i].short} wins & ${s.toLowerCase()} ${at} games`).map((b) => ({ ...b, option: `${i ? 'Away' : 'Home'} & ${b.option.toLowerCase()}` })))),
   ]
 }
 
@@ -147,7 +151,10 @@ const share = (id: string, games: readonly Outcome[]) => {
   return n ? yes / n : 0
 }
 /** Overs and unders miss in opposite directions, so the app learns about them apart. */
-export const kindOf = (pick: Pick<SportPick, 'event' | 'option'>) => (/^(Over|Under) /.test(pick.option) ? `${pick.event}: ${pick.option.split(' ')[0]}` : pick.event)
+export const kindOf = (pick: Pick<SportPick, 'event' | 'option'>) => {
+  const side = /(?:^|& )(over|under) /i.exec(pick.option)?.[1]
+  return `${nowNamed(pick.event)}${side ? `: ${side.toLowerCase() === 'over' ? 'Over' : 'Under'}` : ''}`
+}
 
 const logit = (p: number) => Math.log(p / (1 - p))
 
@@ -161,7 +168,9 @@ export function drawCard(model: GameModel, sides: readonly [Side, Side], prices:
   const games = play(model, count)
   const usual = usualGames(model)
   const every = model.sport === 'nba' ? nbaBets(model, sides) : tennisBets(model, sides)
-  const all = every.filter((b) => !offered || offered.has(b.id)).map((b): Priced => {
+  // SportyBet adds the players' bets late, so a list without any says nothing about them.
+  const early = offered && ![...offered].some((id) => id.startsWith('player'))
+  const all = every.filter((b) => !offered || offered.has(b.id) || (early && b.id.startsWith('player'))).map((b): Priced => {
     const raw = share(b.id, games)
     return { ...b, raw, p: raw > 0 && raw < 1 ? adjust(raw, kindOf(b), lessons) : raw, usual: b.id.startsWith('player') ? 0.5 : share(b.id, usual) }
   })
@@ -200,6 +209,8 @@ export function drawCard(model: GameModel, sides: readonly [Side, Side], prices:
   for (const { b } of rest) put(b)
   // Short of twelve, a second line of a kind already there fills up, far enough from the first to say something else.
   for (const g of groups.keys()) for (const t of [0.9, 0.62]) if (card.length < CARD && !g.startsWith('win')) put(nearest(g, t, (x) => x.p >= 0.55 && !card.some((c) => c.group === g && (Math.abs(c.p - x.p) < 0.12))))
+  // A close match has few offered lines that are likely. Then the best of what is left follows, still better than even.
+  if (offered) for (const b of all.filter((x) => x.group !== 'win' && x.p >= 0.5 && x.p <= TOP).toSorted((x, y) => y.p - x.p)) if (!card.some((c) => c.group === b.group && Math.abs(c.p - b.p) < 0.03)) put(b)
   if (offered && (card.length < CARD || card[0]!.group !== 'win')) return drawCard(model, sides, prices, lessons, null, count)
   const out = ({ id, event, option, label, p, raw, why }: Priced): SportPick => ({
     id, event, option, label, p: Math.round(p * 1e4) / 1e4, ...(Math.abs(p - raw) > 5e-5 && { raw: Math.round(raw * 1e4) / 1e4 }), ...(prices.has(id) && { odds: prices.get(id)! }), ...(why && { why }),

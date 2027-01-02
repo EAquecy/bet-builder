@@ -15,7 +15,8 @@
     "predictions": "PITCHQUANT_SCRIPT=1 NODE_USE_ENV_PROXY=1 tsx --conditions=react-server scripts/predictions.ts",
     "sports": "PITCHQUANT_SCRIPT=1 NODE_USE_ENV_PROXY=1 tsx --conditions=react-server scripts/sports.ts",
     "sportybet": "PITCHQUANT_SCRIPT=1 NODE_USE_ENV_PROXY=1 tsx --conditions=react-server scripts/sportybet-list.ts",
-    "sportybet-nba": "PITCHQUANT_SCRIPT=1 tsx --conditions=react-server scripts/sportybet-nba.ts"
+    "sportybet-nba": "PITCHQUANT_SCRIPT=1 tsx --conditions=react-server scripts/sportybet-nba.ts",
+    "sportybet-tennis": "PITCHQUANT_SCRIPT=1 tsx --conditions=react-server scripts/sportybet-tennis.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.0",
