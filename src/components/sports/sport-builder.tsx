@@ -95,7 +95,7 @@ function Slip({ id, title, games, tz }: { id: string; title: string; games: Game
       {adding && (
         <div className="border-b border-line bg-canvas px-4 py-2.5 text-sm">
           <p className="flex items-center gap-3"><span className="min-w-0 flex-1 font-semibold" aria-live="polite">{done === steps.length ? 'All added. Now get your code in SportyBet.' : `${done} of ${steps.length} added`}</span>{done > 0 && <button type="button" onClick={() => change({ off, added: [] })} className="font-semibold text-accent hover:underline">Start again</button>}</p>
-          <p className="mt-0.5 text-mute">Open each game on SportyBet and tap the pick. Tick it here once you’ve added it.{several && SEVERAL}{games[0]?.row.game.model.sport === 'tennis' && ' The names below are the usual ones, which we have not checked on SportyBet yet.'} <a href={SPORTYBET} target="_blank" rel="noreferrer" className="font-semibold whitespace-nowrap text-accent underline">Open SportyBet</a></p>
+          <p className="mt-0.5 text-mute">Open each game on SportyBet and tap the pick. Tick it here once you’ve added it.{several && SEVERAL} <a href={SPORTYBET} target="_blank" rel="noreferrer" className="font-semibold whitespace-nowrap text-accent underline">Open SportyBet</a></p>
           {begun > 0 && <p className="mt-0.5 text-mute">{begun} {begun === 1 ? 'game has' : 'games have'} started, so left out here.</p>}
         </div>
       )}
@@ -110,7 +110,7 @@ function Slip({ id, title, games, tz }: { id: string; title: string; games: Game
                 <input type="checkbox" className={cx(box, adding && 'size-5')} checked={on} aria-label={adding ? `${pick.label} added` : undefined} onChange={() => change(adding ? { off, added: toggled(added, g.key) } : { off: toggled(off, g.key), added: added.filter((x) => x !== g.key) })} />
                 <span className={cx('min-w-0 flex-1', adding && on && 'line-through')}>
                   <span className={list[i - 1]?.row === g.row ? 'sr-only' : 'mb-0.5 block text-xs text-mute'}>{line(g)}</span>
-                  {adding && <span className="block text-mute">{eventName(pick.event, g.row.game)}</span>}
+                  {adding && <span className="block text-mute">{eventName(pick, g.row.game)}</span>}
                   <span className={cx('block font-medium', adding && 'text-base font-semibold')}>{adding ? `${pick.option} (${pick.label})` : pick.label}</span>
                   {!adding && means && <span className="mt-0.5 block text-xs text-mute">{means}</span>}
                 </span>
@@ -122,7 +122,7 @@ function Slip({ id, title, games, tz }: { id: string; title: string; games: Game
       </ul>
       <div className="flex min-h-14 items-center gap-3 bg-canvas px-4 py-2 text-sm">
         <p aria-live="polite" className="min-w-0 flex-1">{total ? <><Odds price={total} className="text-xl font-bold" /><span className="ml-2 whitespace-nowrap text-mute"><span className="num">{chance(total.p)}</span> chance it all lands</span></> : kept.length ? 'These cannot all land' : 'Tick at least one pick'}</p>
-        <CopyButton label="Copy slip" text={[title, ...kept.map((g) => `${vs(g.row.game)}\n${g.pick.label}: ${eventName(g.pick.event, g.row.game)} › ${g.pick.option}`)].join('\n\n')} disabled={!kept.length} />
+        <CopyButton label="Copy slip" text={[title, ...kept.map((g) => `${vs(g.row.game)}\n${g.pick.label}: ${eventName(g.pick, g.row.game)} › ${g.pick.option}`)].join('\n\n')} disabled={!kept.length} />
       </div>
       <div className="bg-canvas px-4 pb-3"><Button className="w-full" onClick={() => setAdding(!adding)} disabled={!adding && !steps.length}>{adding ? 'Back to the slip' : 'Add it in SportyBet, step by step'}</Button></div>
       <Code id={id} />

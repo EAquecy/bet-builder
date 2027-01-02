@@ -1,7 +1,7 @@
 /**
  * The daily NBA and tennis run: reads the last days' results, marks our picks, learns from the marks, then saves the next picks.
  * `npm run sports` does both sports; `npm run sports -- nba` or `-- tennis` does one. Commit data/nba and data/tennis afterwards.
- * `npm run sports -- --list` only works saved NBA games out again with SportyBet's list, after `npm run sportybet-nba`, and uses no requests.
+ * `npm run sports -- --list` only works saved games out again with SportyBet's lists, after `npm run sportybet-nba` or `npm run sportybet-tennis`, and uses no requests.
  * Safe to run again. Picks of a game that has not started are worked out anew each time, and stay as they are from two minutes before it starts.
  */
 import { lessonFrom, type Counted, type Lessons } from '../src/lib/model/learn'
@@ -13,6 +13,7 @@ import { kindOf } from '../src/lib/sports/markets'
 import { relist, type NbaListed } from '../src/lib/sports/nba/listed'
 import { nbaGames, nbaResults, type Finals } from '../src/lib/sports/nba/run'
 import { readJson, readLearned, readSlate, readSlateResults, slateDates, writeJson, writeSlate, writeSlateResults } from '../src/lib/sports/store'
+import { relistTennis, type TennisListed } from '../src/lib/sports/tennis/listed'
 import { tennisGames, tennisResults } from '../src/lib/sports/tennis/run'
 import type { NbaState } from '../src/lib/sports/state'
 import type { SavedGame } from '../src/lib/sports/types'
@@ -79,6 +80,9 @@ if (asked.includes('--list')) {
   const list = readJson<NbaListed>('nba', 'sportybet.json')
   const saved = recent('nba').flatMap((d) => readSlate('nba', d)!.games).filter((g) => Date.parse(g.start) > now.getTime())
   if (list) save('nba', relist(saved, readJson<NbaState>('nba', 'state.json')!, list, now, readLearned('nba').lessons), new Map())
+  const tennis = readJson<TennisListed>('tennis', 'sportybet.json')
+  const matches = recent('tennis').flatMap((d) => readSlate('tennis', d)!.games).filter((g) => Date.parse(g.start) > now.getTime())
+  if (tennis) save('tennis', relistTennis(matches, tennis, now, readLearned('tennis').lessons), new Map())
   process.exit()
 }
 const unknown = asked.filter((x) => !isOther(x))

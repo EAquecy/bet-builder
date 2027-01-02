@@ -2,7 +2,7 @@
 
 Formerly PitchQuant. Settings that start with `PITCHQUANT_` and what browsers have saved under `pitchquant:` keep the old name, so nothing is lost.
 
-Football tactical analysis and quantitative sports pricing for today's matches in the Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Liga Portugal, the Turkish Süper Lig, the English Championship, the Scottish Premiership and the Cymru Premier.
+Football tactical analysis and quantitative sports pricing for today's matches in the Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Liga Portugal, the Dutch Eredivisie, the Turkish Süper Lig, the English Championship, the Scottish Premiership and the Cymru Premier.
 
 For education only. Not financial or betting advice.
 
@@ -76,7 +76,7 @@ All viewers share one copy, and matches are only read while someone has the page
 
 ### Bzzoiro Sports Data
 
-With `BSD_API_KEY` set, the app also uses [Bzzoiro Sports Data](https://sports.bzzoiro.com) for nine leagues, all but the Cymru Premier. `src/lib/data/public/bsd.ts` reads it.
+With `BSD_API_KEY` set, the app also uses [Bzzoiro Sports Data](https://sports.bzzoiro.com) for ten leagues, all but the Cymru Premier. `src/lib/data/public/bsd.ts` reads it.
 
 - Live scores on the match cards and in Prediction History, through `/api/live`. The server keeps one copy a minute, so the number of visitors does not use up the 7,500 free requests a day.
 - Announced lineups, usually about an hour before kickoff. Each card opens both elevens in formation, with the substitutes. An open page asks for them every two minutes from two hours before kickoff, and the server asks the source at most every three minutes per match. The source's predicted lineups are not used. A player pick is flagged when the player does not start.
@@ -142,11 +142,11 @@ The switch in the menu (in the top bar on a phone) moves between football, the N
 
 **NBA model.** Ratings for each team's attack and defense from 3,133 games, corrected for home court and for a second game in two nights. Where there are odds, they count for 85% of the expected points; that share is a judgment, not tested. A simulation then plays each game 24,000 times, by quarter and by player. On 1,813 past games the ratings alone scored a log loss of 0.607 on the winner (a coin flip scores 0.693). How much players' figures scatter was fitted on 334 player games of December 2026; on those same games, picks said to land 60% of the time or more landed within about 3 points of that for points and rebounds, 5 for assists, and up to 11 for threes. That is a small sample and not an independent test.
 
-**SportyBet's list.** `npm run sportybet-nba -- <file>` reads a JSON list of every bet SportyBet has on NBA games into `data/nba/sportybet.json`, without prices: which of our bets it offers, and the margin, total and players' averages its prices expect. The next `npm run sports`, or `npm run sports -- --list` at once and without any request to the feed, then shows only bets it offers on those games, takes the margin and total as one more set of odds, and moves players' averages 85% of the way to its lines, because those know about injuries and new roles. That share is a judgment. A game without a list, or with one too short for twelve picks, is worked out as usual.
+**SportyBet's list.** `npm run sportybet-nba -- <file>` reads a JSON list of every bet SportyBet has on NBA games into `data/nba/sportybet.json`, without prices: which of our bets it offers, and the margin, total and players' averages its prices expect. The next `npm run sports`, or `npm run sports -- --list` at once and without any request to the feed, then shows only bets it offers on those games, takes the margin and total as one more set of odds, and moves players' averages 85% of the way to its lines, because those know about injuries and new roles. That share is a judgment. A game without a list, or with one too short for twelve picks, is worked out as usual. A list without any player bets, which SportyBet adds late, leaves our player picks as they are. `npm run sportybet-tennis -- <file>` does the same for singles matches into `data/tennis/sportybet.json`: the winner's chance counts as one more bookmaker, and the lines on total games set 85% of the serve strength, again a judgment. Players are matched by name, whichever of them SportyBet puts first.
 
 **Tennis model.** The odds give the winner's chance, from which serve strength follows, and every match is played out point by game by set. On 5,491 past matches our own Elo ratings added nothing to the odds, so they only count when there are none. On 887 past matches the card's picks came in about as often as we said; Total Games Under was the weakest (67.8% said, 64.1% came).
 
-**Limits.** No confirmed NBA lineups before tip-off, so the fives shown are likely ones. Live scores are up to 15 minutes old in the NBA and 30 in tennis, without player figures. No aces. The tennis bet names are the usual ones and have not been checked on SportyBet.
+**Limits.** No confirmed NBA lineups before tip-off, so the fives shown are likely ones. Live scores are up to 15 minutes old in the NBA and 30 in tennis, without player figures. No aces. SportyBet has no bet on a tie-break in the match, so there is none here. Three tennis bets added on 2 January 2027 (1st set game handicap, 1st set and match, a set to nil) come from the same simulation but were not tested on past matches.
 
 ## Screens
 
@@ -231,7 +231,7 @@ The player, offsides and saves settings were chosen on the same 2026-27 matches,
 - `BACKTEST=1 npx vitest run tests/builders.backtest.test.ts --disable-console-intercept`
 - `node scripts/backtest-stats.mjs <folder>` and `node scripts/backtest-players.mjs <folder>`; each file explains which downloads it needs.
 
-These check the chances, not profit. Small groups are noisy: GG/NG picks landed 54% against 60% estimated, over 184 picks. Wales was not part of any test. The Süper Lig was tested on its own when it was added: 5,009 card picks from 421 matches in 2025-26 and 2026-27 were expected to land 75.4% of the time and did 76.0%. On 450 matches from the same seasons, the 85% weight on the odds gave a log loss of 0.954 for win, draw and loss, against 0.986 without odds.
+These check the chances, not profit. Small groups are noisy: GG/NG picks landed 54% against 60% estimated, over 184 picks. Wales was not part of any test. The Süper Lig was tested on its own when it was added: 5,009 card picks from 421 matches in 2025-26 and 2026-27 were expected to land 75.4% of the time and did 76.0%. On 450 matches from the same seasons, the 85% weight on the odds gave a log loss of 0.954 for win, draw and loss, against 0.986 without odds. The Eredivisie, added in January 2027, was tested the same way: 5,090 card picks from 433 matches were expected to land 74.4% of the time and did 75.2%. Booking points did worse there, 65% against 72% expected over 211 picks. On 456 matches the 85% weight gave 0.988 against 0.991 without odds.
 
 Left out because no free source has the figures: anything in the first half other than goals (corners, bookings, shots), the first corner and first booking, player passes and tackles, throw-ins, goal kicks, woodwork, headers, goals from outside the box, penalties and goals by a substitute, and bets on the minute of a goal. The first player to be carded is left out as too close to a guess.
 

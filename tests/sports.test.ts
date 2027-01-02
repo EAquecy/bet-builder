@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { currentDay, dayOf, sportOf } from '@/lib/sports/config'
 import { combosFor } from '@/lib/sports/combos'
 import { colorSlips, reviewSlate, settle, shownDays, sportReports, stateOf, withGames } from '@/lib/sports/history'
-import { CARD, drawCard, lands, mark } from '@/lib/sports/markets'
+import { CARD, drawCard, kindOf, lands, mark } from '@/lib/sports/markets'
 import { eventName, meaningOf } from '@/lib/sports/meaning'
 import { listedGame, playersWith, relist, withListed, type NbaListed } from '@/lib/sports/nba/listed'
+import { listedMatch, marketWith, relistTennis, tennisModel, turned, type TennisListed } from '@/lib/sports/tennis/listed'
+import tennisList from '../data/tennis/sportybet.json'
 import { meanFor } from '@/lib/sports/nba/model'
 import list from '../data/nba/sportybet.json'
 import { together, totalOf } from '@/lib/sports/price'
@@ -52,10 +54,14 @@ describe('what SportyBet offers on the NBA', () => {
   const offer = { start: '2026-12-31T20:00:00Z', teams: [1, 2] as [number, number], margin: 2, total: 220, bets: all, players: { 9: { pts: 20 } } }
   it('puts only offered bets on the card, and the usual twelve when the list is too short', () => {
     const first = drawCard(NBA, [home, away], new Map(), {}, null, 4000).card[1]!.id
-    const { card, more } = drawCard(NBA, [home, away], new Map(), {}, new Set(Array.from({ length: 60 }, (_, i) => [`total:o${200.5 + i}`, `total:u${200.5 + i}`, `half:o${90.5 + i}`, `half:u${90.5 + i}`, `team:0:o${100.5 + i}`, `team:1:o${95.5 + i}`, `hcp:0:${i - 24.5}`, `quarter:o${40.5 + i}`, `halfhcp:0:${i - 12.5}`, `quarterhcp:0:${i - 6.5}`, 'win:0', 'win:1']).flat().filter((x) => x !== first)), 4000)
+    const { card, more } = drawCard(NBA, [home, away], new Map(), {}, new Set(Array.from({ length: 60 }, (_, i) => [`total:o${200.5 + i}`, `total:u${200.5 + i}`, `half:o${90.5 + i}`, `half:u${90.5 + i}`, `team:0:o${100.5 + i}`, `team:1:o${95.5 + i}`, `hcp:0:${i - 24.5}`, `quarter:o${40.5 + i}`, `halfhcp:0:${i - 12.5}`, `quarterhcp:0:${i - 6.5}`, 'win:0', 'win:1', 'player:0:pts:o9.5']).flat().filter((x) => x !== first)), 4000)
     expect(card).toHaveLength(CARD)
     expect([...card, ...more].some((c) => c.id === first || c.id.startsWith('player'))).toBe(false)
     expect(drawCard(NBA, [home, away], new Map(), {}, new Set(['win:0', 'win:1']), 4000).card).toHaveLength(CARD)
+  })
+  it('keeps our player picks when the list has no player bets yet', () => {
+    const team = all.filter((id) => !id.startsWith('player'))
+    expect(drawCard(NBA, [home, away], new Map(), {}, new Set(team), 4000).card.some((c) => c.id.startsWith('player'))).toBe(true)
   })
   it('finds the game by its teams and day', () => {
     const listed: NbaListed = { checkedAt: '', games: [offer] }
@@ -89,7 +95,7 @@ describe('what SportyBet offers on the NBA', () => {
     expect(JSON.stringify(list)).not.toMatch(/odds|price/i)
     for (const g of list.games) expect(Object.keys(g).sort()).toEqual(['bets', 'margin', 'players', 'start', 'teams', 'total'])
   })
-  it('names one team’s points as SportyBet does', () => expect(eventName('Away Team Over/Under (incl. overtime)', { home, away: { id: 3, name: 'Los Angeles Clippers', short: 'Clippers' } })).toBe('LA Clippers Over/Under (incl. overtime)'))
+  it('names one team’s points as SportyBet does', () => expect(eventName({ id: 'team:1:o100.5', event: 'Away Team Over/Under (incl. overtime)' }, { home, away: { id: 3, name: 'Los Angeles Clippers', short: 'Clippers' } })).toBe('LA Clippers Over/Under (incl. overtime)'))
 })
 
 describe('days', () => {
@@ -159,5 +165,48 @@ describe('plain words', () => {
   it('agrees with the settling', () => {
     const lose = (by: number): Outcome => ({ score: [100, 100 + by], parts: null, players: {} })
     expect([lands('hcp:0:9.5', lose(9)), lands('hcp:0:9.5', lose(10))]).toEqual([true, false])
+  })
+})
+
+describe('what SportyBet offers on tennis', () => {
+  const list = tennisList as unknown as TennisListed
+  const sides = [{ id: 1, name: 'Tomas Martin Etcheverry', short: 'T. Etcheverry' }, { id: 2, name: 'Jiri Lehečka', short: 'J. Lehečka' }] as const
+  const offer = { start: '2027-01-02T10:00:00Z', players: ['Tomas Martin Etcheverry', 'Jiri Lehecka'] as [string, string], win: 0.3, hold: 0.9, bets: ['win:0', 'win:1', 'set:1:1', 'set:2:1', 'set:1:1&win:1', 'sethcp:1:-1.5', 'sethcp:1:1.5', 'sethcp:0:1.5', 'gamehcp:1:-2.5', 'gamehcp:1:-3.5', 'gamehcp:0:3.5', 'games:o23.5', 'games:u23.5', 'games:u24.5', 'games:u25.5', 'own:0:u12.5', 'own:1:o12.5', 'sets:u2.5', 'setgames:o8.5', 'setgames:o9.5', 'setgames:u10.5', 'nil:no', 'win:1&games:u23.5'] }
+  const day = { checkedAt: '', games: [offer] }
+  it('finds a match whichever player comes first, and turns its bets', () => {
+    expect(listedMatch(day, sides[0].name, sides[1].name, offer.start)).toMatchObject({ win: 0.3, swapped: false })
+    const other = listedMatch(day, sides[1].name, sides[0].name, offer.start)!
+    expect([other.win, other.swapped]).toEqual([0.7, true])
+    expect(other.bets).toContain('gamehcp:0:-2.5')
+    expect(listedMatch(day, sides[0].name, 'Someone Else', offer.start)).toBeNull()
+    expect(listedMatch(day, sides[0].name, sides[1].name, '2027-01-04T10:00:00Z')).toBeNull()
+    expect(['set:1:0&win:0', 'win:1&games:u21.5', 'games:o21.5', 'set1hcp:0:-1.5'].map(turned)).toEqual(['set:1:1&win:1', 'win:0&games:u21.5', 'games:o21.5', 'set1hcp:1:-1.5'])
+  })
+  it('counts as one more bookmaker, and sets the serve strength', () => {
+    expect(marketWith([2, 2], listedMatch(day, sides[0].name, sides[1].name, offer.start))).toBeCloseTo(0.4)
+    expect(marketWith(null, null)).toBeNull()
+    expect(tennisModel('ATP', 'hard', 0.3, 3, { ...offer, swapped: false }).base).toBeCloseTo(0.8895)
+    expect(tennisModel('ATP', 'hard', 0.3, 3, null).base).toBe(0.83)
+  })
+  it('works a saved match out again with twelve offered bets, and "Home" as SportyBet has it', () => {
+    const was = { ...make(3, TENNIS, offer.start), home: sides[1], away: sides[0] }
+    const [next] = relistTennis([was], day, new Date(offer.start), {})
+    const offered = new Set(offer.bets.map(turned))
+    expect(next!.card).toHaveLength(CARD)
+    expect(next!.card.every((c) => offered.has(c.id))).toBe(true)
+    expect(next!.card[0]).toMatchObject({ id: 'win:0', option: 'Away', label: 'J. Lehečka wins' })
+  })
+  it('uses its names, also for picks saved earlier', () => {
+    const game = { home: sides[0], away: sides[1] }
+    expect(eventName({ id: 'own:0:o12.5', event: 'Player Total Games Over/Under' }, game)).toBe('Etcheverry, Tomas Martin total games')
+    expect(eventName({ id: 'games:o22.5', event: 'Total Games Over/Under' }, game)).toBe('Total games')
+    expect(kindOf({ event: 'Winner & Total Games', option: 'Under 22.5' })).toBe(kindOf({ event: 'Winner & total', option: 'Home & under 22.5' }))
+  })
+  it('settles the added bets', () => {
+    expect(['nil:no', 'nil:yes', 'set1hcp:0:-1.5', 'set1hcp:0:-2.5', 'set:1:0&win:0'].map((id) => lands(id, sets))).toEqual([true, false, true, false, true])
+  })
+  it('keeps no prices in the repository', () => {
+    expect(JSON.stringify(list)).not.toMatch(/odds|price/i)
+    for (const g of list.games) expect(Object.keys(g).sort()).toEqual(['bets', 'hold', 'players', 'start', 'win'])
   })
 })

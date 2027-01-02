@@ -2,7 +2,6 @@
 import 'server-only'
 import { currentDay, dayOf, nextDay } from '../config'
 import { feed, pages, requestsLeft, type RawMatch, type RawPlayer } from '../feed'
-import { drawCard } from '../markets'
 import type { Finals } from '../nba/run'
 import { writeTennis } from '../save'
 import type { TennisMemory, Tournaments } from '../state'
@@ -10,8 +9,8 @@ import { readJson } from '../store'
 import type { Outcome, Pair, SavedGame, Side } from '../types'
 import type { Lessons } from '../../model/learn'
 import { shiftDate } from '../../data/dates'
-import { devigPower } from '../../quant/odds'
-import { eloChance, gapFor, holdBase, rateTennis, rating } from './model'
+import { drawTennis, listedMatch, marketWith, tennisModel, type TennisListed } from './listed'
+import { eloChance, rateTennis, rating } from './model'
 
 /** Left over for the live scores on the site. */
 const RESERVE = 50
@@ -74,6 +73,7 @@ export async function tennisGames({ state, listed, tournaments }: TennisDay, now
   const days = [currentDay('tennis', now), nextDay('tennis', now)]
   const rank = (m: RawMatch) => Math.min(m.player1!.current_ranking?.position ?? 9999, m.player2!.current_ranking?.position ?? 9999)
   const matches = listed.filter((m) => m.status === 'scheduled' && tournaments[m.tournament!.id] && !/qualif/i.test(m.round_name) && days.includes(dayOf('tennis', m.match_date)) && Date.parse(m.match_date) - now.getTime() > 120_000).toSorted((a, b) => rank(a) - rank(b))
+  const list = readJson<TennisListed>('tennis', 'sportybet.json')
   let asked = 0
   const out: SavedGame[] = []
   for (const m of matches) {
@@ -81,19 +81,20 @@ export async function tennisGames({ state, listed, tournaments }: TennisDay, now
     const surface = m.tournament!.surface || t.surface || 'hard'
     const [a, b] = [state.players[m.player1!.id], state.players[m.player2!.id]]
     const priced = m.odds_player1 && m.odds_player2 && m.odds_player1 > 1 && m.odds_player2 > 1 ? ([m.odds_player1, m.odds_player2] as [number, number]) : null
-    if (!priced && Math.min(a?.n ?? 0, b?.n ?? 0) < KNOWN) continue
+    const offer = listedMatch(list, m.player1!.name, m.player2!.name, m.match_date)
+    const market = marketWith(priced, offer)
+    if (market === null && Math.min(a?.n ?? 0, b?.n ?? 0) < KNOWN) continue
     const own = eloChance(rating(a, surface), rating(b, surface))
-    const market = priced && devigPower(priced).p[0]!
     const tour = m.player1!.name && t.name === 'United Cup' ? (m.player1!.gender === 'F' ? 'WTA' : 'ATP') : t.tour
-    const [base, best] = [holdBase(tour, surface), bestOf(tour, t.level, m.round_name)]
+    const best = bestOf(tour, t.level, m.round_name)
     // On 5,491 matches our own ratings added nothing to the odds, so they only count where there are none.
-    const model = { sport: 'tennis' as const, base, gap: Math.round(gapFor(market ?? own, base, best) * 1e4) / 1e4, bestOf: best }
+    const model = tennisModel(tour, surface, market ?? own, best, offer)
     const sides = [side(m.player1!), side(m.player2!)] as [Side, Side]
     let h2h = saved.get(m.id)?.facts.tennis?.h2h ?? null
     if (!h2h && asked < MEETINGS && requestsLeft('tennis') > RESERVE) { asked++; h2h = await meetings(m).catch(() => null) }
     const prices = new Map(priced ? [['win:0', priced[0]], ['win:1', priced[1]]] as const : [])
     out.push({
-      id: m.id, group: `${t.name} (${tour === 'ATP' ? 'men' : 'women'})`, home: sides[0], away: sides[1], start: m.match_date, savedAt: now.toISOString(), model, market, own, best: priced, ...drawCard(model, sides, prices, lessons),
+      id: m.id, group: `${t.name} (${tour === 'ATP' ? 'men' : 'women'})`, home: sides[0], away: sides[1], start: m.match_date, savedAt: now.toISOString(), model, market, own, best: priced, ...drawTennis(model, sides, prices, lessons, offer),
       facts: { tennis: { surface, round: m.round_name, form: [a?.form ?? '', b?.form ?? ''], rating: [Math.round(rating(a, surface)), Math.round(rating(b, surface))], played: [a?.n ?? 0, b?.n ?? 0], h2h } },
     })
   }

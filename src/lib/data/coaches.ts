@@ -74,6 +74,14 @@ const TEAM_COACHES: Record<LeagueId, Record<string, CoachKey | { name: string }>
       Norwich: 'Ryan Garry', Wolves: 'César Peixoto', Swansea: 'Freyr Alexandersson',
     }).map(([club, name]) => [club, { name }]),
   ),
+  // From Bzzoiro's fixtures of 2 January 2027.
+  eredivisie: Object.fromEntries(
+    Object.entries({
+      'ADO Den Haag': 'Maurice Steijn', Ajax: 'Míchel', AZ: 'Leeroy Echteld', Cambuur: 'Johan Plat', Excelsior: 'Ruben den Uil', Feyenoord: 'Pascal Jansen', 'Fortuna Sittard': 'Danny Buijs',
+      'Go Ahead Eagles': 'Joseph Oosting', Groningen: 'Dick Lukkien', Heerenveen: 'Robin Veldman', 'NEC Nijmegen': 'Christian Titz', 'PEC Zwolle': 'Alex Pastoor', PSV: 'Peter Bosz',
+      'Sparta Rotterdam': 'Rogier Meijer', Telstar: 'Henk Brugge', Twente: 'John van den Brom', Utrecht: 'Mark Otten', 'Willem II': 'Jurgen Streppel',
+    }).map(([club, name]) => [club, { name }]),
+  ),
   // Çorum let two coaches go before the winter break, so theirs is left open.
   superlig: Object.fromEntries(
     Object.entries({

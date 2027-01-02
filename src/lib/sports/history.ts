@@ -4,6 +4,7 @@ import type { Mark } from '../history/types'
 import { outcome, type Outcome as SlipOutcome } from '../history/slips'
 import { record, type EventRecord, type Fault } from '../history/analytics'
 import { dayOf, LASTS, WORDS, type OtherSport } from './config'
+import { nowNamed } from './meaning'
 import { mark, STAT_WORDS } from './markets'
 import type { GameResult, Outcome, PlayerStat, SavedGame, SavedSlate, SlateResults, SportCombo, SportPick } from './types'
 
@@ -174,7 +175,7 @@ export function sportReports(sport: OtherSport, days: readonly ReviewedSlate[]):
   const games = days.flatMap((d) => d.games).filter((g) => g.picks.some((p) => p.mark === 'right' || p.mark === 'wrong'))
   if (!games.length) return []
   const one = (id: string, name: string, own: readonly ReviewedGame[]): SportReport => {
-    const counted = own.map((g) => g.picks.filter((p) => p.mark === 'right' || p.mark === 'wrong'))
+    const counted = own.map((g) => g.picks.filter((p) => p.mark === 'right' || p.mark === 'wrong').map((p) => ({ ...p, event: nowNamed(p.event) })))
     const events = [...new Set(counted.flat().map((p) => p.event))].map((event) => {
       const options = Map.groupBy(counted.flat().filter((p) => p.event === event), (p) => p.option)
       return { ...record(event, counted.map((ps) => ps.filter((p) => p.event === event))), options: [...options].map(([o, ps]) => ({ name: o, marked: ps.length, right: ps.filter((p) => p.mark === 'right').length })).toSorted((a, b) => b.marked - a.marked) }

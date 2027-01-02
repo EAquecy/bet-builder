@@ -22,7 +22,7 @@ const CLUBS: Record<LeagueId, string[][]> = {
     ['West Brom', 'West Bromwich Albion FC', 'West Bromwich'], ['West Ham', 'West Ham United FC'], ['Wigan', 'Wigan Athletic FC'], ['Wolves', 'Wolverhampton Wanderers FC', 'Wolverhampton'], ['Wrexham', 'Wrexham AFC'],
   ],
   laliga: [
-    ['Athletic Club', 'Ath Bilbao'], ['Osasuna', 'CA Osasuna'], ['Atlético', 'Club Atlético de Madrid', 'Atlético de Madrid', 'Atlético Madrid', 'Ath Madrid', 'Atleti'], ['Alavés', 'Deportivo Alavés', 'Alaves'],
+    ['Athletic Club', 'Ath Bilbao'], ['Osasuna', 'CA Osasuna'], ['Atlético', 'Club Atlético de Madrid', 'Atlético de Madrid', 'Atlético Madrid', 'Ath Madrid', 'Atletico Madrid', 'Atleti'], ['Alavés', 'Deportivo Alavés', 'Alaves'],
     ['Elche', 'Elche CF'], ['Barcelona', 'FC Barcelona'], ['Getafe', 'Getafe CF'], ['Levante', 'Levante UD'], ['Málaga', 'Málaga CF', 'Malaga'],
     ['Celta Vigo', 'RC Celta de Vigo', 'Celta'], ['Deportivo La Coruña', 'RC Deportivo La Coruña', 'Deportivo de A Coruña', 'RC Deportivo', 'Deportivo', 'La Coruna'], ['Espanyol', 'RCD Espanyol de Barcelona', 'Espanol'],
     ['Rayo Vallecano', 'Rayo Vallecano de Madrid', 'Vallecano'], ['Real Betis', 'Real Betis Balompié', 'Betis'], ['Real Madrid', 'Real Madrid CF'],
@@ -55,13 +55,21 @@ const CLUBS: Record<LeagueId, string[][]> = {
     ['Clermont', 'Clermont Foot 63'], ['Metz', 'FC Metz'], ['Nantes', 'FC Nantes'], ['Montpellier', 'Montpellier HSC'], ['Reims', 'Stade de Reims'],
   ],
   ligaportugal: [
-    ['Académico de Viseu', 'Académico de Viseu FC', 'Academico Viseu', 'Ac. Viseu', 'Académico Viseu FC', 'Académico'], ['Nacional', 'CD Nacional', 'C.D. Nacional'], ['Santa Clara', 'CD Santa Clara'],
+    ['Académico de Viseu', 'Académico de Viseu FC', 'Academico Viseu', 'Ac. Viseu', 'Académico Viseu FC', 'Académico'], ['Nacional', 'CD Nacional', 'C.D. Nacional'], ['Santa Clara', 'CD Santa Clara', 'Santa Clara Azores'],
     ['Estrela da Amadora', 'CF Estrela da Amadora', 'CF Estrela Amadora', 'Estrela Amadora', 'Estrela'], ['Marítimo', 'CS Marítimo', 'Marítimo M.', 'Maritimo'], ['Casa Pia', 'Casa Pia AC'], ['Alverca', 'FC Alverca', 'Alverca Futebol', 'FC Alverca SAD'],
     ['Arouca', 'FC Arouca'], ['Famalicão', 'FC Famalicão', 'FC Famalicao', 'Famalicao'], ['Porto', 'FC Porto'], ['Estoril', 'GD Estoril Praia', 'GD Estoril', 'Estoril Praia'],
     ['Gil Vicente', 'Gil Vicente FC'], ['Moreirense', 'Moreirense FC'], ['Rio Ave', 'Rio Ave FC'], ['Benfica', 'Sport Lisboa e Benfica', 'SL Benfica'],
     ['Braga', 'Sporting Clube de Braga', 'Sporting Braga', 'Sp Braga', 'SC Braga'], ['Sporting', 'Sporting Clube de Portugal', 'Sporting CP', 'Sp Lisbon'],
     ['Vitória SC', 'Vitória Guimarães', 'Vitória de Guimaraes', 'Vitoria Guimaraes', 'Guimaraes'], ['AVS', 'AFS', 'AVS - Futebol SAD'], ['Boavista', 'Boavista FC'], ['Tondela', 'CD Tondela'], ['Vizela', 'FC Vizela'], ['Chaves', 'GD Chaves'],
     ['Paços de Ferreira', 'Pacos Ferreira'], ['Portimonense', 'Portimonense SC'], ['Farense', 'SC Farense'],
+  ],
+  eredivisie: [
+    ['ADO Den Haag', 'Den Haag'], ['Ajax', 'AFC Ajax', 'Ajax Amsterdam'], ['AZ', 'AZ Alkmaar'], ['Cambuur', 'SC Cambuur', 'SC Cambuur-Leeuwarden', 'SC Cambuur Leeuwarden'],
+    ['Excelsior', 'SBV Excelsior', 'Excelsior Rotterdam'], ['Feyenoord', 'Feyenoord Rotterdam'], ['Fortuna Sittard', 'For Sittard', 'Sittard'], ['Go Ahead Eagles', 'G.A. Eagles'],
+    ['Groningen', 'FC Groningen'], ['Heerenveen', 'SC Heerenveen', 'sc Heerenveen'], ['NEC Nijmegen', 'NEC', 'N.E.C.', 'N.E.C. Nijmegen', 'Nijmegen'], ['PEC Zwolle', 'Zwolle'],
+    ['PSV', 'PSV Eindhoven'], ['Sparta Rotterdam'], ['Telstar', 'SC Telstar', 'Telstar 1963'], ['Twente', 'FC Twente', "FC Twente '65", 'FC Twente Enschede'], ['Utrecht', 'FC Utrecht'],
+    ['Willem II', 'Willem II Tilburg'], ['Almere City', 'Almere City FC'], ['Emmen', 'FC Emmen'], ['Heracles', 'Heracles Almelo'], ['NAC Breda'], ['RKC Waalwijk', 'Waalwijk'],
+    ['Vitesse', 'SBV Vitesse'], ['Volendam', 'FC Volendam'],
   ],
   superlig: [
     ['Alanyaspor'], ['Amedspor', 'Amed SFK'], ['Başakşehir', 'İstanbul Başakşehir', 'Istanbul Basaksehir', 'Başakşehir FK', 'Buyuksehyr'], ['Beşiktaş', 'Beşiktaş JK', 'Besiktas'],

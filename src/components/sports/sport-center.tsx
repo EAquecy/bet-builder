@@ -35,7 +35,7 @@ function HowTo({ sport }: { sport: OtherSport }) {
       <ul className="mt-2 max-w-prose list-disc space-y-1 pl-5">
         {sport === 'nba'
           ? <li>Each game has 12 picks. The first four are the winner, total points, one team’s points and a handicap. The rest are players, halves and quarters. Player picks assume the player takes part as usual.</li>
-          : <li>Each match has 12 picks. The first four are the winner, total games, the first set and a game handicap. The rest are sets, tie-breaks and each player’s games.</li>}
+          : <li>Each match has 12 picks. The first four are the winner, total games, the first set and a game handicap. The rest are sets, set handicaps and each player’s games.</li>}
         <li>The percentage is the chance we give a pick, from thousands of simulated {games}. The info sign says what a pick needs.</li>
         <li>{sport === 'nba' ? 'A plus, as in “Hornets +9.5”, is a head start: they can lose by up to 9 points and it still lands. With a minus they must win by more than that.' : 'A plus, as in “+3.5 games”, is a head start: the player can win 3 games fewer than the opponent and it still lands. With a minus they must win by more than that.'}</li>
         <li>Odds with ~ are our estimate of what a bookmaker would pay. Odds without it are the best bookmaker price we found. Neither is SportyBet’s own price.</li>
