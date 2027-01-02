@@ -1,3 +1,5 @@
-{ "date": "2027-01-02", "off": [65381], "games": {
-
+{ "date": "2027-01-02", "off": [65381,65378], "games": {
+"65379": {"final":{"score":[1,2],"parts":[[4,6],[6,1],[3,6]],"players":{}},"marks":["right","right","right","right","right","right","wrong","right","right","wrong","right","right"],"extra":{"sethcp:0:1.5":"right","own:1:u12.5":"wrong"}},
+"65380": {"final":{"score":[0,2],"parts":[[4,6],[6,7]],"players":{}},"marks":["right","right","right","right","right","right","right","right","right","wrong","right","right"],"extra":{"games:o17.5":"right","own:0:u12.5":"right"}},
+"65542": {"final":{"score":[0,2],"parts":[[1,6],[0,6]],"players":{}},"marks":["right","wrong","right","right","right","right","right","right","right","wrong","wrong","wrong"],"extra":{"own:0:u15.5":"right","own:1:u12.5":"right"}}
 } }
