@@ -11,7 +11,7 @@ import { seasonOf, type MatchRecord } from './records'
 import type { StatRow } from './team-stats'
 
 /** It has no Cymru Premier. */
-const LEAGUE_IDS: Record<number, LeagueId> = { 1: 'epl', 2: 'ligaportugal', 3: 'laliga', 4: 'seriea', 5: 'bundesliga', 6: 'ligue1', 11: 'superlig', 12: 'championship', 13: 'scotland' }
+const LEAGUE_IDS: Record<number, LeagueId> = { 1: 'epl', 2: 'ligaportugal', 3: 'laliga', 4: 'seriea', 5: 'bundesliga', 6: 'ligue1', 10: 'eredivisie', 11: 'superlig', 12: 'championship', 13: 'scotland' }
 
 export const leagueNumber = (league: LeagueId) => Object.keys(LEAGUE_IDS).find((id) => LEAGUE_IDS[Number(id)] === league) ?? null
 
