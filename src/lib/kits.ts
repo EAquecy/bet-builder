@@ -53,6 +53,12 @@ const KITS: Record<string, `${Color} ${Color} ${Pattern}`> = {
   'Casa Pia': 'black white plain', Alverca: 'red blue plain', Arouca: 'yellow blue plain', 'Famalicão': 'white blue plain', Porto: 'blue white stripes', Estoril: 'yellow blue plain', 'Gil Vicente': 'red blue plain',
   Moreirense: 'green white plain', 'Rio Ave': 'green white stripes', Benfica: 'red white plain', Braga: 'red white sleeves', Sporting: 'green white hoops', 'Vitória SC': 'white black plain', AVS: 'red white plain',
   Boavista: 'black white hoops', Tondela: 'yellow green plain', Vizela: 'blue white plain', Chaves: 'blue red stripes', 'Paços de Ferreira': 'yellow green plain', Portimonense: 'black white stripes', Farense: 'black white plain',
+  // Eredivisie
+  'ADO Den Haag': 'green yellow plain', Ajax: 'white red band', AZ: 'red white plain', Cambuur: 'yellow blue plain', Excelsior: 'red black halves', Feyenoord: 'red white halves',
+  'Fortuna Sittard': 'yellow green plain', 'Go Ahead Eagles': 'red yellow plain', Groningen: 'white green plain', Heerenveen: 'blue white stripes', 'NEC Nijmegen': 'red black plain',
+  'PEC Zwolle': 'blue white plain', PSV: 'red white stripes', 'Sparta Rotterdam': 'red white stripes', Telstar: 'white navy plain', Twente: 'red white plain', Utrecht: 'red white halves',
+  'Willem II': 'red blue stripes', 'Almere City': 'red black plain', Emmen: 'red white plain', Heracles: 'black white stripes', 'NAC Breda': 'yellow black plain', 'RKC Waalwijk': 'yellow blue plain',
+  Vitesse: 'yellow black stripes', Volendam: 'orange black plain',
   // Süper Lig
   Alanyaspor: 'orange green plain', Amedspor: 'green red plain', 'Başakşehir': 'orange navy plain', 'Beşiktaş': 'white black plain', 'Çorum': 'red black plain', Erzurumspor: 'blue white plain',
   'Eyüpspor': 'purple yellow plain', 'Fenerbahçe': 'navy yellow stripes', Galatasaray: 'red gold halves', Gaziantep: 'red black plain', 'Gençlerbirliği': 'red black halves', 'Göztepe': 'yellow red plain',

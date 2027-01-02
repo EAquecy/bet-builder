@@ -3,6 +3,7 @@ import { formationRows } from '@/lib/data/lineups'
 import { findPlayer, starts } from '@/lib/data/names'
 import { addMissing, bsdCup, bsdEvents, bsdFinal, bsdPlayers, onTime, withDates, teamSheet } from '@/lib/data/public/bsd'
 import { leagueSlate, matchId } from '@/lib/data/public/build'
+import { clubName, isKnownClub } from '@/lib/data/public/clubs'
 import { liveFor, statusNow } from '@/lib/data/status'
 
 const event = { id: 1, league_id: 1, home_team: 'Hull City', away_team: 'Tottenham Hotspur', event_date: '2026-12-26T15:00:00+00:00', status: 'finished', replaced_by: null, current_minute: null, period: '', home_score: 2, away_score: 1, home_score_ht: 1, away_score_ht: 0 }
@@ -116,5 +117,16 @@ describe('the Süper Lig', () => {
     const slate = (last: string, today: string) => leagueSlate('superlig', 'Süper Lig', [row(last, [0, 2]), row(today, null)], null, 'UTC', new Date(`${today}T08:00:00Z`))
     expect(slate('2026-12-21', '2027-01-15').warnings).toEqual([])
     expect(slate('2026-10-21', '2026-11-15').warnings).toHaveLength(1)
+  })
+})
+
+describe('the Eredivisie', () => {
+  it('reads each club by one name from every source', () => {
+    const dutch = { ...event, league_id: 10, home_team: 'SC Telstar', away_team: 'NEC Nijmegen', event_date: '2027-01-16T15:30:00+00:00' }
+    expect(bsdEvents({ results: [dutch] })[0]).toMatchObject({ league: 'eredivisie', home: 'Telstar', away: 'NEC Nijmegen' })
+    const same = [['AZ', 'AZ Alkmaar'], ['Ajax', 'AFC Ajax', 'Ajax Amsterdam'], ['Fortuna Sittard', 'For Sittard', 'Sittard'], ['NEC Nijmegen', 'N.E.C. Nijmegen', 'N.E.C.', 'Nijmegen'], ['Twente', "FC Twente '65"], ['ADO Den Haag', 'Den Haag']]
+    for (const names of same) expect(new Set(names.map((n) => clubName('eredivisie', n)))).toEqual(new Set([names[0]]))
+    // Amateur clubs in the cup share part of a name.
+    for (const other of ["Excelsior '31", 'Sparta Nijkerk', 'Ajax Amateurs', 'RKAV Volendam']) expect(isKnownClub('eredivisie', other)).toBe(false)
   })
 })

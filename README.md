@@ -2,7 +2,7 @@
 
 Formerly PitchQuant. Settings that start with `PITCHQUANT_` and what browsers have saved under `pitchquant:` keep the old name, so nothing is lost.
 
-Football tactical analysis and quantitative sports pricing for today's matches in the Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Liga Portugal, the Turkish Süper Lig, the English Championship, the Scottish Premiership and the Cymru Premier.
+Football tactical analysis and quantitative sports pricing for today's matches in the Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Liga Portugal, the Dutch Eredivisie, the Turkish Süper Lig, the English Championship, the Scottish Premiership and the Cymru Premier.
 
 For education only. Not financial or betting advice.
 
@@ -76,7 +76,7 @@ All viewers share one copy, and matches are only read while someone has the page
 
 ### Bzzoiro Sports Data
 
-With `BSD_API_KEY` set, the app also uses [Bzzoiro Sports Data](https://sports.bzzoiro.com) for nine leagues, all but the Cymru Premier. `src/lib/data/public/bsd.ts` reads it.
+With `BSD_API_KEY` set, the app also uses [Bzzoiro Sports Data](https://sports.bzzoiro.com) for ten leagues, all but the Cymru Premier. `src/lib/data/public/bsd.ts` reads it.
 
 - Live scores on the match cards and in Prediction History, through `/api/live`. The server keeps one copy a minute, so the number of visitors does not use up the 7,500 free requests a day.
 - Announced lineups, usually about an hour before kickoff. Each card opens both elevens in formation, with the substitutes. An open page asks for them every two minutes from two hours before kickoff, and the server asks the source at most every three minutes per match. The source's predicted lineups are not used. A player pick is flagged when the player does not start.
@@ -231,7 +231,7 @@ The player, offsides and saves settings were chosen on the same 2026-27 matches,
 - `BACKTEST=1 npx vitest run tests/builders.backtest.test.ts --disable-console-intercept`
 - `node scripts/backtest-stats.mjs <folder>` and `node scripts/backtest-players.mjs <folder>`; each file explains which downloads it needs.
 
-These check the chances, not profit. Small groups are noisy: GG/NG picks landed 54% against 60% estimated, over 184 picks. Wales was not part of any test. The Süper Lig was tested on its own when it was added: 5,009 card picks from 421 matches in 2025-26 and 2026-27 were expected to land 75.4% of the time and did 76.0%. On 450 matches from the same seasons, the 85% weight on the odds gave a log loss of 0.954 for win, draw and loss, against 0.986 without odds.
+These check the chances, not profit. Small groups are noisy: GG/NG picks landed 54% against 60% estimated, over 184 picks. Wales was not part of any test. The Süper Lig was tested on its own when it was added: 5,009 card picks from 421 matches in 2025-26 and 2026-27 were expected to land 75.4% of the time and did 76.0%. On 450 matches from the same seasons, the 85% weight on the odds gave a log loss of 0.954 for win, draw and loss, against 0.986 without odds. The Eredivisie, added in January 2027, was tested the same way: 5,090 card picks from 433 matches were expected to land 74.4% of the time and did 75.2%. Booking points did worse there, 65% against 72% expected over 211 picks. On 456 matches the 85% weight gave 0.988 against 0.991 without odds.
 
 Left out because no free source has the figures: anything in the first half other than goals (corners, bookings, shots), the first corner and first booking, player passes and tackles, throw-ins, goal kicks, woodwork, headers, goals from outside the box, penalties and goals by a substitute, and bets on the minute of a goal. The first player to be carded is left out as too close to a guess.
 
