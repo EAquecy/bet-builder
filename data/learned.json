@@ -1,4 +1,4 @@
-{"through":"2027-01-01","practice":3904,"own":1009, "lessons": {
+{"through":"2027-01-01","practice":3904,"own":1011, "lessons": {
 "1X2": {"picks":1886,"right":1194,"expected":1184.1533000000002,"shift":0.018887493360051192},
 "1X2 & Over/Under 1.5: Over": {"picks":1,"right":1,"expected":0.7055,"shift":0.0029388975498350354},
 "1X2 & Over/Under 2.5: Over": {"picks":1,"right":1,"expected":0.8563,"shift":0.0014352348420368464},
@@ -44,7 +44,7 @@
 "Away Team to Win Either Half": {"picks":31,"right":20,"expected":18.202900000000003,"shift":0.016719308273301613},
 "Away or Over 2.5": {"picks":7,"right":7,"expected":5.43,"shift":0.015514357647694755},
 "Away or Under 2.5": {"picks":17,"right":11,"expected":13.325500000000003,"shift":-0.022607653059309795},
-"Booking Points-Over/Under: Over": {"picks":1324,"right":1028,"expected":1046.6666000000005,"shift":-0.05825976521813139},
+"Booking Points-Over/Under: Over": {"picks":1325,"right":1029,"expected":1047.4935000000005,"shift":-0.05769946009533498},
 "Booking Points-Over/Under: Under": {"picks":1270,"right":1003,"expected":999.6825,"shift":0.010746085354220822},
 "Bookings 1X2": {"picks":32,"right":18,"expected":19.24,"shift":-0.011520385607715662},
 "Corner Handicap": {"picks":742,"right":575,"expected":590.2536000000001,"shift":-0.06937910378955822},
@@ -87,7 +87,7 @@
 "Over/Under & GG/NG": {"picks":2,"right":1,"expected":1.2538999999999998,"shift":-0.0025273382437574522},
 "Over/Under: Over": {"picks":2622,"right":2071,"expected":2046.8006,"shift":0.045555140231229085},
 "Over/Under: Under": {"picks":1688,"right":1280,"expected":1294.3967999999993,"shift":-0.035789709641184546},
-"Player Fouls": {"picks":596,"right":429,"expected":447.50910000000016,"shift":-0.08743815321583437},
+"Player Fouls": {"picks":597,"right":430,"expected":448.30310000000014,"shift":-0.08640746153840166},
 "Player Saves: Over": {"picks":47,"right":33,"expected":37.983999999999995,"shift":-0.046433047905020085},
 "Player goals (incl. overtime)": {"picks":495,"right":188,"expected":203.82130000000004,"shift":-0.0737337579167399},
 "Player shots (incl. overtime)": {"picks":637,"right":442,"expected":470.55459999999994,"shift":-0.12873083400821175},
